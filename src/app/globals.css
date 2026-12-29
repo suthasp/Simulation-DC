@@ -21,10 +21,12 @@ html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-f
 /* กรอบ HUD ของแถบปุ่ม การ์ดข้อมูล และหน้าต่างเลือกตัวละคร: มุมตัด เป็นภาพ 9 ส่วน */
 :root{--hud:'Chakra Petch','Noto Sans Thai','Segoe UI',sans-serif;
   --frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none'%3E%3Cpath d='M15 1H65L79 15V65L65 79H15L1 65V15Z' fill='%23081422' fill-opacity='.92' stroke='%233f6488' stroke-width='1.5'/%3E%3Cpath d='M2 19V15L15 2H19M61 2H65L78 15V19M78 61V65L65 78H61M19 78H15L2 65V61' stroke='%2346d9d0' stroke-width='3'/%3E%3C/svg%3E");
-  /* กรอบแบบโปร่ง ใช้กับแถบปุ่มด้านล่าง */
-  --glass:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none'%3E%3Cpath d='M15 1H65L79 15V65L65 79H15L1 65V15Z' fill='%23081422' fill-opacity='.3' stroke='%233f6488' stroke-width='1.5'/%3E%3Cpath d='M2 19V15L15 2H19M61 2H65L78 15V19M78 61V65L65 78H61M19 78H15L2 65V61' stroke='%2346d9d0' stroke-width='3'/%3E%3C/svg%3E")}
+  /* กรอบแบบโปร่ง: --glass แถบปุ่มด้านล่าง / --glass2 การ์ดข้อมูล */
+  --glass:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none'%3E%3Cpath d='M15 1H65L79 15V65L65 79H15L1 65V15Z' fill='%23081422' fill-opacity='.3' stroke='%233f6488' stroke-width='1.5'/%3E%3Cpath d='M2 19V15L15 2H19M61 2H65L78 15V19M78 61V65L65 78H61M19 78H15L2 65V61' stroke='%2346d9d0' stroke-width='3'/%3E%3C/svg%3E");
+  --glass2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none'%3E%3Cpath d='M15 1H65L79 15V65L65 79H15L1 65V15Z' fill='%23081422' fill-opacity='.6' stroke='%233f6488' stroke-width='1.5'/%3E%3Cpath d='M2 19V15L15 2H19M61 2H65L78 15V19M78 61V65L65 78H61M19 78H15L2 65V61' stroke='%2346d9d0' stroke-width='3'/%3E%3C/svg%3E")}
 .bar,.card{border:14px solid transparent;border-image:var(--frame) 20 fill/20px}
 .bar{border-image-source:var(--glass)}
+.card{border-image-source:var(--glass2);text-shadow:0 1px 2px #04101c,0 0 5px rgba(4,16,28,.9)}
 
 /* การ์ดข้อมูล: หม้อแปลงสีเหลือง Generator สีเขียวน้ำทะเล ตรงกับสีปุ่ม */
 .card{--a:#f7cf46;position:fixed;right:20px;top:18px;width:290px;padding:2px 4px;color:#eaf5ff;font-family:var(--hud);font-weight:600}
@@ -35,7 +37,7 @@ html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-f
 .card dl{display:grid;grid-template-columns:auto auto;font-size:14px;line-height:1.45}
 .card :is(dt,dd){padding:5px 0;border-bottom:1px solid rgba(124,196,245,.2)}
 .card :is(dt,dd):nth-last-of-type(1){border-bottom:0}
-.card dt{padding-right:12px;color:#a9c6dd}
+.card dt{padding-right:12px;color:#cfe3f3}
 .card dd{text-align:right;font-variant-numeric:tabular-nums}
 
 /* แถบปุ่มสไตล์ HUD: ปุ่มรูปตัดมุมพื้นโปร่ง (::before = สีพื้น --f, ::after = เส้นขอบ --e หนา --w) */
@@ -94,10 +96,10 @@ html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-f
 .wx small{display:block;font-size:12px;color:#cfe3f3}
 .wx[hidden]{display:none}
 /* มุมมองคนยืน: ปุ่มหุ่นคน (ลากไปวางในฉาก) หุ่นที่ลอยตามเมาส์ระหว่างลาก และปุ่มออก */
-.peg{position:fixed;left:20px;top:262px;width:60px;height:56px;padding:9px;cursor:grab;touch-action:none;--e:#c9a63a;--f:#332a10;--on:#f7cf46;
+.peg{position:fixed;left:20px;top:262px;width:60px;height:56px;padding:9px;cursor:grab;touch-action:none;--e:#d9b443;--f:rgba(51,42,16,.45);--on:#f7cf46;
   --cut:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
   --ring:polygon(evenodd,25% 0,calc(100% - 25%) 0,100% 50%,calc(100% - 25%) 100%,25% 100%,0 50%,25% 0,calc(25% + .6*var(--w)) var(--w),calc(100% - 25% - .6*var(--w)) var(--w),calc(100% - 1.14*var(--w)) 50%,calc(100% - 25% - .6*var(--w)) calc(100% - var(--w)),calc(25% + .6*var(--w)) calc(100% - var(--w)),calc(1.14*var(--w)) 50%,calc(25% + .6*var(--w)) var(--w))}
-.peg:hover{--f:#57471a}
+.peg:hover{--f:rgba(87,71,26,.85)}
 .peg[aria-pressed="true"]{--e:#fff;--f:#8a6c14}
 .peg svg,.pegf svg{display:block;width:100%;height:100%}
 .pegf{position:fixed;left:0;top:0;width:40px;height:54px;pointer-events:none;transform:translate(-50%,-92%);z-index:30;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
