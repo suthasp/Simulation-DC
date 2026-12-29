@@ -5,9 +5,9 @@ import { InfoCards } from './InfoCards';
 
 /**
  * UI ทับบนฉาก 3 มิติ: React วาดโครงครั้งเดียว แล้ว createSimulation() ผูกปุ่มและเติมข้อความผ่าน id
- * จึงต้องเป็น memo ที่ไม่มี props / state ไม่ให้ React เขียนทับข้อความที่เปลี่ยนภาษาแล้ว
+ * จึงต้องเป็น memo ที่ไม่มี state และรับเฉพาะ callback ที่ไม่เปลี่ยน ไม่ให้ React เขียนทับข้อความที่เปลี่ยนภาษาแล้ว
  */
-export const Hud = memo(function Hud() {
+export const Hud = memo(function Hud({ onCharacters }: { onCharacters: () => void }) {
   return (
     <>
       <div className="title">
@@ -18,7 +18,7 @@ export const Hud = memo(function Hud() {
       <InfoCards />
       <Nameplate />
       <Mantra />
-      <ViewMenu />
+      <ViewMenu onCharacters={onCharacters} />
       <Tools />
     </>
   );

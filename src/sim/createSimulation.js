@@ -11,7 +11,7 @@ const RE_DIRECT = 'RE_Direct( directLight, geometryPosition, geometryNormal, geo
 
 /**
  * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera }} ctx
- * @returns {{ frame(now: number): void, resized(): void, dispose(): void, setAvatar(rig: import('../avatars/rig').AvatarRig | null): void, startWalk(): void }}
+ * @returns {{ frame(now: number): void, resized(): void, dispose(): void, setAvatar(rig: import('../avatars/rig').AvatarRig | null): void, startWalk(): void, pickView(on: boolean): void }}
  */
 export function createSimulation({ renderer, scene, camera }){
 const canvas = renderer.domElement;
@@ -6779,7 +6779,7 @@ function svUI(){ $('peg').setAttribute('aria-pressed', sv.on||svPlace); canvas.c
   $('peg').title = L('ลากหุ่นคนไปวางในฉากเพื่อดูใกล้ ๆ ระดับสายตา (หรือกดแล้วคลิกจุดที่ต้องการ)','Drag the person into the scene for a street-level view (or click, then click a spot)');
   $('peg').setAttribute('aria-label', L('มุมมองคนยืน','Street-level view')); }
 $('svx').onclick = () => svExit();
-// ══ ตัวละครที่เลือกจากหน้า /characters: เดินในฉากระหว่างมุมมองคนยืน โดยกล้องตามหลัง (ซูมเข้าสุด = มองจากสายตา)
+// ══ ตัวละครที่เลือกจากหน้าต่างเลือกตัวละคร: เดินในฉากระหว่างมุมมองคนยืน โดยกล้องตามหลัง (ซูมเข้าสุด = มองจากสายตา)
 //   การชนและหาพื้นใช้เฉพาะสามเหลี่ยมรอบตัว (รัศมี NR ม.) ที่คัดไว้ล่วงหน้า เพราะยิง ray ใส่ทั้งฉากช้าเกินไปสำหรับทุกก้าว
 const walker = (() => {
   const NR=16, V0=1.7, V1=3.6, held=new Set(), nr=new THREE.Raycaster(), D=new THREE.Vector3(), O=new THREE.Vector3();
@@ -6832,10 +6832,16 @@ const walker = (() => {
   listen(window, 'keyup', e => w.key(e,false)); listen(window, 'blur', () => held.clear());
   onDispose(() => { w.set(null); near?.geometry.dispose(); nearM.dispose(); });
   return w; })();
-// เริ่มเดินทันทีเมื่อมาจากหน้าเลือกตัวละคร
+// หน้าต่างเลือกตัวละคร: ฉากหลังเป็นมุมมองหน้า TOC-RST  ปิดโดยไม่เลือก = กลับไปยืนที่เดิม (ถ้ากำลังเดินอยู่)
+let pickBack=null;
+function pickView(on){
+  if(on){ pickBack = sv.on ? {goal:{...goal}, back:sv.back, r:sv.r} : null; goFront(false); return; }
+  const b=pickBack; pickBack=null; if(!b){ canvas.focus(); return; }
+  sv.on=true; sv.back=b.back; sv.r=b.r; svUI(); go(b.goal, true); walker.reset(); canvas.focus(); touched=true; }
+// เริ่มเดินทันทีหลังเลือกตัวละคร
 let crowdT=0;
 const WALK_START = {x:-6, y:1.6, z:112, az:0, el:.13, r:4.6};   // ลานหน้าอาคาร หันหน้าเข้าตึก
-function startWalk(){ sv.back=frontView(); sv.on=true; svPlace=false; svUI(); go({...WALK_START}, true); walker.reset(); canvas.focus(); touched=true; }
+function startWalk(){ pickBack=null; sv.back=frontView(); sv.on=true; svPlace=false; svUI(); go({...WALK_START}, true); walker.reset(); canvas.focus(); touched=true; }
 { const pg=$('peg'), pf=$('pegf'); let dn=null, dragged=false;
   listen(pg, 'pointerdown', e => { if(e.button!==0) return; dn={x:e.clientX,y:e.clientY}; dragged=false; try{ pg.setPointerCapture(e.pointerId); }catch(_){} });
   listen(pg, 'pointermove', e => { if(!dn) return; if(!dragged && Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>6){ dragged=true; pf.hidden=false; pg.style.cursor='grabbing'; }
@@ -7562,5 +7568,5 @@ function dispose(){
   for(const m of mats){ for(const v of Object.values(m)) if(v?.isTexture) v.dispose(); m.dispose(); }
   scene.environment?.dispose(); scene.environment = null; scene.fog = null; scene.clear();
 }
-return { frame, resized, dispose, setAvatar: walker.set, startWalk };
+return { frame, resized, dispose, setAvatar: walker.set, startWalk, pickView };
 }

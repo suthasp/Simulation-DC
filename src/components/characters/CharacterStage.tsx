@@ -99,12 +99,13 @@ const DPR: [number, number] = [1, 2];
 
 export default function CharacterStage(props: { avatar: AvatarInfo; onStatus: (s: Status) => void }) {
   return (
-    <Canvas camera={CAMERA} gl={GL} dpr={DPR}>
+    // legacy ต้องตรงกับฉากหลัก: ColorManagement ของ three เป็นค่ารวมทั้งหน้า ถ้าต่างกันสีในฉากจะเพี้ยน
+    <Canvas legacy camera={CAMERA} gl={GL} dpr={DPR}>
       <Framing />
-      <hemisphereLight args={['#efe4ff', '#5a3f60', 2.3]} />
+      <hemisphereLight args={['#f2f6fa', '#6a6a62', 2.3]} />
       <directionalLight position={[2, 3, 4]} intensity={2.6} color="#ffe9d8" />
-      <directionalLight position={[-3, 2.4, -2.5]} intensity={3.2} color="#d07bff" />
-      <directionalLight position={[3, 1.5, -3]} intensity={2} color="#ffb070" />
+      <directionalLight position={[-3, 2.4, -2.5]} intensity={3.2} color="#a8cdf0" />
+      <directionalLight position={[3, 1.5, -3]} intensity={2} color="#ffd9a8" />
       <Avatar {...props} />
     </Canvas>
   );

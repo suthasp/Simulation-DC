@@ -31,7 +31,7 @@ npm run build    # ทดสอบ production build
 | `src/avatars/rig.ts` | โหลดโมเดล ท่ายืน และท่าเดิน |
 | `src/avatars/crowd.ts` | สวมโมเดล Rocketbox ให้คนในฉาก (ท่าทาง การโหลดตามระยะ) เลือกตัวละครของแต่ละคนที่ `folk(...)` ใน `createSimulation.js` |
 | `public/avatars/crowd/` | โมเดลและท่าทางของคนในฉาก (ย่อขนาดจาก Rocketbox) |
-| `src/components/characters/` | หน้าเลือกตัวละคร `/characters` |
+| `src/components/characters/` | หน้าต่างเลือกตัวละคร (เปิดทับฉากหลัก) |
 | `src/components/Hud.tsx` และไฟล์ข้างเคียง | เมนู การ์ดข้อมูล เข็มทิศ |
 
 ## ทดลองสภาพอากาศและมุมมองผ่าน URL
@@ -41,7 +41,7 @@ npm run build    # ทดสอบ production build
 
 ## ตัวละคร
 
-เลือกที่ `/characters` แล้วกด "เดินใน TOC-RST" หรือวางหุ่นคนในฉากหลักก็ได้ ตัวที่เลือกจะจำไว้ในเบราว์เซอร์
+กดปุ่ม "เลือกตัวละคร" (หรือเปิด `/characters`) แล้วกด "เดินใน TOC-RST" หรือวางหุ่นคนในฉากหลักก็ได้ ตัวที่เลือกจะจำไว้ในเบราว์เซอร์
 
 - คลิกพื้น หรือ `W` `A` `S` `D` = เดิน, `Shift` = เร็วขึ้น, ลาก = หันมอง, ล้อเมาส์ = ซูม (ซูมเข้าสุด = มองจากสายตา)
 - เพิ่มตัวละคร: วาง `<id>.glb` ใน `public/avatars/models/` และ `<id>.webp` ใน `public/avatars/thumbs/` แล้วเพิ่มใน `src/avatars/catalog.ts` โมเดลต้องใช้โครงกระดูกของ Rocketbox

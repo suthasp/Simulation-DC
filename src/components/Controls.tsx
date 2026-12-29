@@ -1,7 +1,5 @@
-import Link from 'next/link';
-
 /** เมนูมุมมอง */
-export function ViewMenu() {
+export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
   return (
     <>
       <button className="burger" id="bMenu" type="button" aria-expanded="false" aria-controls="menu" aria-label="เมนู">
@@ -21,7 +19,7 @@ export function ViewMenu() {
         <button id="bSky" type="button" data-en="Sun / Moon">ดวงอาทิตย์/ดวงจันทร์</button>
         <button id="bFence" type="button" aria-pressed="true" data-en="Show fence">แสดงรั้ว</button>
         <button id="bGate" type="button">เปิดประตู</button>
-        <Link href="/characters" data-en="Choose character">เลือกตัวละคร</Link>
+        <button id="bChar" type="button" aria-haspopup="dialog" data-en="Choose character" onClick={onCharacters}>เลือกตัวละคร</button>
         <button id="bLang" type="button"></button>
       </nav>
     </>

@@ -1,11 +1,6 @@
-import type { Metadata } from 'next';
-import { CharacterSelect } from '@/components/characters/CharacterSelect';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: 'เลือกตัวละคร | ระบบจำลอง TOC-RST',
-  description: 'เลือกตัวละคร 3 มิติเพื่อเดินสำรวจ TOC-RST',
-};
-
+/** ลิงก์เดิมของหน้าเลือกตัวละคร: ตอนนี้เป็นหน้าต่างในฉากหลัก */
 export default function Page() {
-  return <CharacterSelect />;
+  redirect('/?characters');
 }
