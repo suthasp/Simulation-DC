@@ -1,23 +1,31 @@
-.screen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;color:#f3f2ea;background:linear-gradient(#17283b,#0d1722);
+.screen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;color:#eaf7ff;background:radial-gradient(ellipse at center,#0b3556,#061a30 75%);
   transition:opacity .5s ease .3s}
 .screen[data-done]{opacity:0;pointer-events:none}
-.panel{width:min(440px,100%)}
-.name{font-size:44px;font-weight:800;line-height:1.15}
-.sub{font-size:16px;line-height:1.6;color:#b9c7d6}
-.sub span{margin-left:10px;font-size:14px;color:#8fa2b6}
-.row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:44px 0 12px}
-.stage{font-size:15px;font-weight:600;line-height:1.5}
-.stage span{display:block;font-size:13px;font-weight:400;color:#8fa2b6}
-.percent{font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
-.percent small{margin-left:3px;font-size:18px;color:#b9c7d6}
-.track{height:6px;border-radius:3px;overflow:hidden;background:rgba(243,242,234,.16)}
+.panel{width:min(560px,100%);text-align:center}
+.name{font-size:40px;font-weight:800;line-height:1.15}
+.sub{font-size:16px;line-height:1.6;color:#b5d3e8}
+.sub span{margin-left:10px;font-size:14px;color:#86aeca}
+
+.head{position:relative;margin-top:44px;color:#35b6f2}
+.head svg{display:block;width:100%;height:auto}
+.head span{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);font-size:20px;font-weight:600;line-height:1;color:#ff5470}
+
+.frame{margin-top:6px;padding:5px;border:2px solid #35b6f2;background:#04142a}
+/* ส่วนที่ยังไม่ถึง: ช่องสี่เหลี่ยมเว้นระยะ */
+.track{position:relative;height:36px;overflow:hidden;background:repeating-linear-gradient(90deg,#17598a 0 14px,transparent 14px 22px)}
 /* transform เคลื่อนบน compositor จึงลื่นแม้ main thread กำลังสร้างฉาก */
-.fill{height:100%;background:#f2d94a;transform-origin:left;transition:transform .4s ease-out;will-change:transform}
+.fill,.percent{position:absolute;inset:0;transition:transform .4s ease-out;will-change:transform}
+.fill{background:linear-gradient(#35aef0,#1580c6);border-right:4px solid #04142a}
+.percent{padding-right:14px;text-align:right;font-size:19px;font-weight:800;line-height:36px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;text-shadow:0 0 3px #04142a,0 1px 4px #04142a}
+
+.stage{margin-top:16px;font-size:15px;font-weight:600;line-height:1.5}
+.stage span{display:block;font-size:13px;font-weight:400;color:#86aeca}
 
 @media (max-width:480px){
-  .name{font-size:36px}
+  .name{font-size:34px}
   .sub span{display:block;margin-left:0}
+  .head span{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){
-  .screen,.fill{transition:none}
+  .screen,.fill,.percent{transition:none}
 }

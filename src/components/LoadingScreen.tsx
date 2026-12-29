@@ -42,20 +42,31 @@ export function LoadingScreen({ ref }: { ref: Ref<LoadingHandle> }) {
       <div className={styles.panel}>
         <p className={styles.name}>TOC-RST</p>
         <p className={styles.sub}>ระบบจำลอง 3 มิติ<span lang="en">3D System Simulation</span></p>
-        <div className={styles.row}>
-          <p className={styles.stage} role="status">{th}<span lang="en">{en}</span></p>
-          <p className={styles.percent} aria-hidden="true">{percent}<small>%</small></p>
+        <div className={styles.head} aria-hidden="true">
+          {/* เส้นตกแต่งเหนือแถบ: ขีดประสองข้างและกรอบคางหมูครอบคำว่า LOADING */}
+          <svg viewBox="0 0 560 44" fill="none" stroke="currentColor">
+            <path d="M150 31H190L212 9H348L370 31H410" strokeWidth="2" />
+            <path d="M232 4H328" strokeWidth="4" />
+            <path d="M58 31H88M98 31H140M420 31H462M472 31H502" strokeWidth="4" />
+            <path d="M0 42V37H44M560 42V37H516" strokeWidth="2" />
+          </svg>
+          <span lang="en">LOADING</span>
         </div>
         <div
-          className={styles.track}
+          className={styles.frame}
           role="progressbar"
           aria-label="ความคืบหน้าการโหลด / Loading progress"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
         >
-          <div className={styles.fill} style={{ transform: `scaleX(${percent / 100})` }} />
+          <div className={styles.track}>
+            <div className={styles.fill} style={{ transform: `translateX(${percent - 100}%)` }} />
+            {/* ตัวเลขเกาะปลายแถบ แต่ไม่หลุดขอบซ้ายตอนเริ่ม */}
+            <div className={styles.percent} style={{ transform: `translateX(calc(max(${percent}%, 72px) - 100%))` }}>{percent} %</div>
+          </div>
         </div>
+        <p className={styles.stage} role="status">{th}<span lang="en">{en}</span></p>
       </div>
     </div>
   );
