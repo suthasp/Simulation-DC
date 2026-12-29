@@ -3323,8 +3323,11 @@ function mscGround(p){
     { const sh=new THREE.Shape(); sh.moveTo(0,0); sh.lineTo(0,-.3); sh.lineTo(.34,-.15); sh.closePath();
       const g=new THREE.ShapeGeometry(sh); g.rotateY(-Math.PI/2); mesh(G, g, yl, xe+.1, fl+2.44, fz+.012); }
     span(G, std(0xc0262c,.6,0), xe,xe+.012, fl+1.45,fl+1.75, fz-.25,fz+.2); span(G, pap, xe+.012,xe+.016, fl+1.48,fl+1.72, fz-.22,fz+.17); }   // ป้ายกรอบแดงใต้ธง
+  { const w=1.2, L=2.0, g=new THREE.Group(); g.position.set(mx(1284)-w/2,0,mz(2653)); g.rotation.y=Math.PI/2; G.add(g);              // ทางลาดจากทางเดินขึ้นห้อง MDB / UPS 16: เสมอพื้นยกที่ช่องประตู แล้วลาดลงไปทางใต้ (ในกลุ่ม: +x = ทางใต้)
+    const at=x=>fr-rf*(x-.08)/L; prism(g, M.conc, [[0,fl],[L+.08,fl],[.08,fr],[0,fr]], 0,w);
+    for(let x=.28;x<L-.05;x+=.2) prism(g, M.joint, [[x,at(x)],[x+.02,at(x+.02)],[x+.02,at(x+.02)+.004],[x,at(x)+.004]], .1,w-.1); }   // ร่องกันลื่น
   // ขั้นบันไดหน้าประตูห้องพื้นยก: [ix,iy, ทิศลง 'x+'|'z+'|'z-', กว้าง]
-  for(const [a,b,d,w] of [[2653,1284,'z-',1.2],[3269,1749,'z-',1.0],[2620,2025,'x+',1.0]]){
+  for(const [a,b,d,w] of [[3269,1749,'z-',1.0],[2620,2025,'x+',1.0]]){
     const x=mx(b), z=mz(a); for(let k=0;k<3;k++){ const L=(3-k)*.3, y=fl+.2*(k+1);
       if(d==='x+') span(G, M.conc, x+.08,x+.08+L, fl,y, z-w/2,z+w/2); else if(d==='z+') span(G, M.conc, x-w/2,x+w/2, fl,y, z+.08,z+.08+L); else span(G, M.conc, x-w/2,x+w/2, fl,y, z-.08-L,z-.08); } }
   // ช่องท่อ/ช่องบันไดในแบบ (พื้นที่แรเงา) และลิฟต์
