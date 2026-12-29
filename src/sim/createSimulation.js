@@ -3262,7 +3262,7 @@ function mscGround(p){
   const {fl,rf,top}=MSC, fr=fl+rf, R=(a0,b0,a1,b1)=>[mx(b0),mx(b1),mz(a1),mz(a0)];   // R(ix0,iy0,ix1,iy1) → [x0,x1,z0,z1]
   const WM=std(0xe9ebe6,.85,0), RF=std(0xd3d7d2,.6,.05, tex(cv(64,64,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.strokeStyle='#9aa09c'; g.lineWidth=3; g.strokeRect(0,0,w,h); }), true), .6),
     EP=std(0x8b968c,.55,0), GY=std(0xa9aeaa,.7,0), WC=std(0xdfe4e6,.45,0), D=std(0x33383c,.55,.35), UP=std(0x2b2f34,.5,.3), PA=std(0xeef0ec,.5,.1),
-    BR=std(0x1e2124,.6,.3), BC=std(0x59616a,.5,.1), IS=std(0x9aa1a7,.5,.3), sk=std(0x1c1f22,.6,.3), fan=std(0x2a2d30,.5,.4), fanY=std(0xe3b324,.5,.1), scr=std(0x0c1612,.3,.2);
+    BR=std(0x1e2124,.6,.3), BC=std(0x59616a,.5,.1), IS=std(0x9aa1a7,.5,.3), sk=std(0x1c1f22,.6,.3), fan=std(0x2a2d30,.5,.4), fanY=std(0xe3b324,.5,.1);
   // ป้ายชื่อ (ตัวหนังสือรวมในภาพเดียว ลดจำนวนวัสดุ): วางราบบนหลังตู้/พื้น อ่านตามทิศของแบบ (บน = ตะวันออก)
   const LC=document.createElement('canvas'); LC.width=LC.height=2048; const lg=LC.getContext('2d'), LT=tex(LC);
   const LM=new THREE.MeshStandardMaterial({map:LT, roughness:.7, transparent:true, polygonOffset:true, polygonOffsetFactor:-2}); LM.userData.noCast=true; LM.userData.uv=0;
@@ -3606,6 +3606,67 @@ function mscGround(p){
     for(const [u,t] of [[600,1580],[645,1665],[712,1665],[52,1690],[52,1810],[748,1390]]) kn(bk,.007,.004,u,t,0);
     put(sheet(cv(512,150,(c,W,H)=>{ c.fillStyle='#e8ebeb'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 140px Arial,sans-serif'; c.fillText('GEN.4',W/2,H/2+6,W-10); }),.6), 584,754,1764,1816, .003);
     return (y0+y1)/2; };
+  // ตู้ควบคุม GEN No.3 (แบบรูปถ่าย): ตู้ตั้งพื้นสีน้ำเงินข้างไดชาร์จ หน้าบนเอียง ติด Basler DGC-2020 หันไปทาง +z
+  //   U,W = พิกัดในรูปถ่ายหน้าตู้ (กรอบ DGC-2020 u 150–945, v 495–1050) -> ตำแหน่งบนหน้าเอียง
+  const dgcBox=(v,cu,cx,zb,F)=>{ const w=.4, yb=1.07, HF=.42, sl=.09, k=.000528, U=u=>-.2+(u-150)*k, W=t=>HF-(t-488)*k, T=Math.PI*2;
+    const bk=std(0x16181a,.45,.3), al=std(0xb9bfc3,.35,.6), yel=std(0xf0c419,.45,.1), red=std(0xd3202b,.4,.1);
+    span(v, bk, cx-w,cx+w, .02,.12, zb,F-.03); span(v, cu, cx-w,cx+w, .12,yb-.02, zb,F); span(v, bk, cx-w+.005,cx+w-.005, yb-.02,yb, zb,F-.012);        // ฐาน ตู้ล่าง ร่องดำ
+    { const m=prism(v, cu, [[zb-F,yb],[-.01,yb],[-.01-sl,yb+HF],[zb-F,yb+HF]], 0,2*w); m.rotation.y=-Math.PI/2; m.position.set(cx+w,0,F); }          // ตู้บนหน้าเอียง
+    span(v, bk, cx-w-.006,cx+w+.006, yb+HF,yb+HF+.014, zb-.004,F-sl-.004);
+    const g=new THREE.Group(); g.position.set(cx,yb,F-.01); g.rotation.x=-Math.atan2(sl,HF); v.add(g);
+    const kn=(m,r,h,u,t,z)=>cyl(g,m,r,h,U(u),W(t),z+h/2,'z'), put=(m,a,b,c,d,z)=>mesh(g,new THREE.PlaneGeometry((b-a)*k,(d-c)*k),m,(U(a)+U(b))/2,(W(c)+W(d))/2,z);
+    const tri=(c,x,y,r,f)=>{ c.beginPath(); c.moveTo(x,y-r); c.lineTo(x+r,y+r*.8); c.lineTo(x-r,y+r*.8); c.closePath(); c.fillStyle=f||'#f6a21a'; c.fill(); c.strokeStyle='#17191b'; c.lineWidth=r*.12; c.lineJoin='round'; c.stroke(); };
+    const zap=(c,x,y,r)=>{ c.fillStyle='#17191b'; c.beginPath(); c.moveTo(x+r*.12,y-r*.55); c.lineTo(x-r*.3,y+r*.15); c.lineTo(x,y+r*.12); c.lineTo(x-r*.12,y+r*.62); c.lineTo(x+r*.34,y-r*.1); c.lineTo(x+r*.05,y-r*.08); c.closePath(); c.fill(); };
+    put(sheet(cv(2272,1192,c=>{ c.scale(1.5,1.5); c.translate(228,-488); c.lineJoin=c.lineCap='round';                                                    // เส้นขาว สติกเกอร์ บนหน้าเอียง
+      c.strokeStyle='#e6eaec'; c.lineWidth=5; const P=[[-190,528],[70,528],[70,1066],[1240,1066],[1240,1250],[-190,1250]]; c.beginPath(); c.moveTo(-60,528); for(let i=1;i<=6;i++) c.arcTo(...P[i%6],...P[(i+1)%6],18); c.closePath(); c.stroke();
+      tri(c,-130,1195,30,'#f6d912'); zap(c,-130,1195,30); tri(c,1190,1220,30,'#f6d912'); zap(c,1190,1220,30);
+      c.fillStyle='#f4f4f2'; c.fillRect(972,536,88,316); c.fillStyle='#f6a21a'; c.fillRect(974,538,84,36); c.strokeStyle='#17191b'; c.lineWidth=2; c.strokeRect(974,538,84,36); tri(c,994,557,14); c.fillStyle='#17191b'; c.fillRect(1022,548,28,18);   // สติกเกอร์คำเตือน 2 แถว
+      for(let i=0;i<7;i++){ const y=596+i*39, x=1036; tri(c,993,y+1,17); c.fillStyle=c.strokeStyle='#17191b'; c.lineWidth=2.4; if(i===1) zap(c,993,y+2,15); else if(i===0){ c.fillRect(991.5,y-7,3.5,12); c.fillRect(991.5,y+8,3.5,3.5); } else if(i===3){ c.beginPath(); c.moveTo(993,y-8); c.quadraticCurveTo(1003,y+3,993,y+11); c.quadraticCurveTo(983,y+3,993,y-8); c.fill(); } else { c.fillRect(984,y+6,18,4); c.beginPath(); c.arc(993+(i%2?-3:3),y,3.6,0,T); c.fill(); }
+        if(i<4){ c.beginPath(); c.arc(x,y,17,0,T); c.fillStyle='#1c4f9c'; c.fill(); c.strokeStyle='#fff'; c.fillStyle='#fff'; if(i===0){ c.fillRect(x-10,y-6,9,12); c.fillRect(x+1,y-6,9,12); } else if(i===1) c.strokeRect(x-9,y-5,18,11); else if(i===2){ c.beginPath(); c.arc(x,y,8,0,T); c.fill(); c.fillStyle='#1c4f9c'; c.fillRect(x-7,y-3,14,4); } else { c.beginPath(); c.arc(x,y-9,3.6,0,T); c.fill(); c.fillRect(x-4.5,y-4,9,9); c.fillRect(x-4.5,y+4,3.6,8); c.fillRect(x+1,y+4,3.6,8); } }
+        else if(i<6){ c.beginPath(); c.arc(x,y,15,0,T); c.fillStyle='#fff'; c.fill(); c.fillStyle='#17191b'; c.fillRect(x-6,y-3,12,6); c.strokeStyle='#d3202b'; c.lineWidth=4; c.beginPath(); c.arc(x,y,15,0,T); c.moveTo(x-10,y-10); c.lineTo(x+10,y+10); c.stroke(); }
+        else { tri(c,x,y+1,17); c.fillStyle='#17191b'; c.beginPath(); c.arc(x,y,5,0,T); c.fill(); c.fillRect(x-3,y+3,6,5); } }
+      c.fillStyle='#f4f4f2'; c.fillRect(916,1083,64,30); c.strokeStyle='#d3202b'; c.lineWidth=3; c.beginPath(); c.arc(948,1100,8,-1,4.14); c.moveTo(948,1088); c.lineTo(948,1099); c.stroke();                 // ป้ายปุ่มหยุดฉุกเฉิน
+      c.save(); c.beginPath(); c.rect(916,1113,64,52); c.clip(); c.fillStyle='#f2a01e'; c.fillRect(916,1113,64,52); c.strokeStyle='#17191b'; c.lineWidth=10; for(let i=0;i<7;i++){ c.beginPath(); c.moveTo(890+i*22,1175); c.lineTo(960+i*22,1105); c.stroke(); } c.restore(); }),.6), -228,1286.67,488,1282.67, .002);
+    // หน้าปัด DGC-2020
+    { const sh=new THREE.Shape(), x0=U(150),x1=U(945),y0=W(1050),y1=W(495),r=.018; sh.moveTo(x0+r,y0); sh.lineTo(x1-r,y0); sh.quadraticCurveTo(x1,y0,x1,y0+r); sh.lineTo(x1,y1-r); sh.quadraticCurveTo(x1,y1,x1-r,y1); sh.lineTo(x0+r,y1); sh.quadraticCurveTo(x0,y1,x0,y1-r); sh.lineTo(x0,y0+r); sh.quadraticCurveTo(x0,y0,x0+r,y0);
+      mesh(g, new THREE.ExtrudeGeometry(sh,{depth:.022,bevelEnabled:false}), bk, 0,0,0); }
+    const zf=.022;
+    put(sheet(cv(1590,1110,c=>{ c.scale(2,2); c.translate(-150,-495); c.lineCap=c.lineJoin='round'; c.textBaseline='middle';
+      const rr=(a,b,d,e,r,f,st,lw)=>{ c.beginPath(); c.roundRect(a,b,d-a,e-b,r); if(f){ c.fillStyle=f; c.fill(); } if(st){ c.strokeStyle=st; c.lineWidth=lw; c.stroke(); } }, K='#1b1d20', B='#2a3580';
+      const tx=(t,x,y,sz,al,f,w)=>{ c.font=(w||500)+' '+sz+'px Arial,sans-serif'; c.textAlign=al||'center'; c.fillStyle=f||K; c.fillText(t,x,y); };
+      const ln=(w,...q)=>{ c.strokeStyle=K; c.lineWidth=w; for(const a of q){ c.beginPath(); a.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke(); } }, arc=(x,y,r,a,b,w)=>{ c.strokeStyle=K; c.lineWidth=w; c.beginPath(); c.arc(x,y,r,a,b); c.stroke(); };
+      rr(157,502,938,1043,24,'#f3f2ee'); rr(192,562,900,978,12,'#a9afb5');
+      ['Digital','Genset','Controller'].forEach((t,i)=>tx(t,195,521+i*14,12,'left',K,700)); tx('DGC-2020',764,545,13,'center',B,700);
+      c.save(); c.translate(853,531); c.rotate(-Math.PI/2); tx('Basler',0,0,12,'center',B,700); c.restore(); c.strokeStyle=B; c.lineWidth=2.2; for(const [y,w] of [[516,25],[532,29]]){ c.beginPath(); c.roundRect(862,y,w,14.5,[0,6,6,0]); c.moveTo(862,y+4.8); c.lineTo(862+w-6,y+4.8); c.moveTo(862,y+9.6); c.lineTo(862+w-6,y+9.6); c.stroke(); }   // โลโก้ Basler
+      rr(303,631,492,736,5,'#1f2417');
+      for(const [x,y,a] of [[396,820,0],[437,858,1],[396,897,2],[356,858,3]]){ c.save(); c.translate(x,y); c.rotate(a*Math.PI/2); c.save(); c.rotate(Math.PI/4); rr(-21,-21,21,21,5,'#f5f5f3',B,2); c.restore(); c.fillStyle=K; c.beginPath(); c.moveTo(-15,-9); c.quadraticCurveTo(0,-13,15,-9); c.lineTo(0,-24); c.closePath(); c.fill(); c.restore(); }   // ปุ่มลูกศร
+      const key=(x,y)=>rr(x-23,y-23,x+23,y+23,4,'#f5f5f3',B,2.2);
+      for(const [x,y,t] of [[317,906,'Edit'],[471,906,'Reset'],[626,908,'Run'],[694,908,'Off'],[763,908,'Auto']]){ key(x,y); tx(t,x,y+40,14); }
+      ln(2.2,[[330,897],[330,912],[303,912]],[[309,907],[303,912],[309,917]],[[459,915],[459,898],[486,898]],[[480,893],[486,898],[480,903]],[[626,898],[626,918]]); arc(694,908,11,0,T,2.2); arc(763,909,11,-1,4.14,2.2); ln(2.2,[[763,895],[763,908]]);
+      key(694,762); key(762,762); tx('Alarm',694,799,13); tx('Silence',694,813,13); tx('Lamp',762,799,13); tx('Test',762,813,13);
+      arc(694,762,15,0,T,2.2); ln(2,[[684,773],[704,751]],[[684,758],[690,758],[701,753],[701,771],[690,766],[684,766],[684,758]]); arc(762,760,6,0,T,1.8); ln(1.8,[[759,767],[759,772],[765,772],[765,767]]); for(let i=0;i<4;i++){ const a=i*T/4, p=(r,b)=>[762+r*Math.cos(a+b),762+r*Math.sin(a+b)]; ln(1.8,[p(15,-.4),p(19,0),p(15,.4)]); }
+      for(const [y,a,b] of [[731,'Supplying','Load'],[761,'Alarm',''],[791,'Not In','Auto']]){ if(b){ tx(a,586,y-4,8.5,'right'); tx(b,586,y+5,8.5,'right'); } else tx(a,586,y,8.5,'right'); }
+      ln(1.5,[[595,723],[612,723],[612,740],[595,740],[595,723]],[[595,740],[612,723]],[[603,753],[594,769],[612,769],[603,753]],[[596,784],[611,799]],[[611,784],[596,799]]); arc(603.5,792,6.5,0,T,1.5);
+      for(const [x,y] of [[626,731],[626,761],[626,791],[626,862],[694,862],[762,862]]){ c.beginPath(); c.arc(x,y,5,0,T); c.fillStyle='#e6e8e4'; c.fill(); c.strokeStyle='#8b9095'; c.lineWidth=.8; c.stroke(); }
+      c.clearRect(306,634,183,99); }),.5), 150,945,495,1050, zf+.002);
+    const lcd=run=>tex(cv(732,396,(c,W0,H)=>{ c.fillStyle='#8fe31a'; c.fillRect(0,0,W0,H); c.fillStyle='#2f5a10'; c.font='700 48px "Courier New",monospace'; c.textBaseline='middle'; const X=t=>(t-306)*4, Y=t=>(t-634)*4, t=(q,x,y,a)=>{ c.textAlign=a; c.fillText(q,X(x),Y(y)); };
+      [['VOLT',328],['AMP',381],['PH',417],['Hz',457]].forEach(([q,x])=>t(q,x,646,'center')); c.fillRect(X(312),Y(653),X(482)-X(312),4); t(run?'RUNNING':'READY',397,662,'center'); t('ENGINE HR: 394:45',397,683,'center');
+      (run?[['4.5',331],['1500',375],['82',421],['27.4',464]]:[['0.0',331],['0',385],['30',421],['27.0',464]]).forEach(([q,x])=>t(q,x,706,'center')); c.fillRect(X(312),Y(713),X(482)-X(312),4); [['OIL',331],['RPM',372],['TEMP',417],['BATT',463]].forEach(([q,x])=>t(q,x,722,'center')); }));
+    const t0=lcd(false), t1=lcd(true); onDispose(()=>{ t0.dispose(); t1.dispose(); });
+    const sc=std(0xffffff,.35,0); sc.map=sc.emissiveMap=t0; sc.emissive=new THREE.Color(0xffffff); sc.emissiveIntensity=.35; put(sc, 306,489,634,733, zf+.0012);
+    const led=(on,c)=>{ const m=std(c,.5,0); m.emissive=new THREE.Color(0x20d800); m.emissiveIntensity=on; return m; }, ls=led(0,0xb4bab0); kn(led(.9,0x0a140a),.0028,.002,762,862,zf+.002); kn(ls,.0028,.002,626,731,zf+.002);   // ไฟ Auto / Supplying Load
+    MSC.pc3=r=>{ ls.color.set(r?0x0a140a:0xb4bab0); sc.map=sc.emissiveMap=r?t1:t0; sc.emissiveIntensity=r?.6:.35; ls.emissiveIntensity=r?.9:0; };
+    // มาตรวัดน้ำมัน ปุ่มหยุดฉุกเฉิน กุญแจ หัวน็อต
+    kn(bk,.04,.018,750,1172,0); put(sheet(cv(256,256,c=>{ c.translate(128,128); c.beginPath(); c.arc(0,0,122,0,T); c.fillStyle='#101214'; c.fill(); c.strokeStyle=c.fillStyle='#e9ecec'; c.lineWidth=4; c.beginPath(); c.arc(0,10,86,-2.75,-.4); c.stroke(); for(let i=0;i<=8;i++){ const a=-2.75+i*2.35/8, r=i%4?76:68; c.beginPath(); c.moveTo(86*Math.cos(a),10+86*Math.sin(a)); c.lineTo(r*Math.cos(a),10+r*Math.sin(a)); c.stroke(); }
+      c.lineWidth=7; c.beginPath(); c.moveTo(26,14); c.lineTo(-92,-16); c.stroke(); c.beginPath(); c.arc(0,8,12,0,T); c.fill(); c.font='700 20px Arial,sans-serif'; c.textAlign='center'; c.fillText('FUEL',-48,28); c.fillText('DATCON',0,72); c.fillRect(50,0,20,28); c.lineWidth=4; c.strokeRect(72,6,9,18); }),.3), 688,812,1110,1234, .0195);
+    kn(yel,.026,.02,948,1200,0); kn(red,.018,.03,948,1200,.02); kn(red,.031,.024,948,1200,.045); kn(bk,.013,.006,-60,810,0); kn(al,.0095,.014,-60,810,0);
+    for(const [u,t] of [[960,530],[960,770],[960,1016]]) kn(bk,.003,.003,u,t,0);
+    // ตู้ล่าง: ป้ายห้าม แถวเบรกเกอร์ ฝาครอบ
+    const pf=(m,a,b,x,y)=>mesh(v,new THREE.PlaneGeometry(a,b),m,cx+x,y,F+.003);
+    pf(sheet(cv(128,128,c=>{ c.beginPath(); c.arc(64,64,58,0,T); c.fillStyle='#f4f4f2'; c.fill(); c.fillStyle='#17191b'; c.fillRect(38,52,34,24); c.fillRect(76,44,10,40); c.strokeStyle='#d3202b'; c.lineWidth=11; c.beginPath(); c.arc(64,64,56,0,T); c.moveTo(25,25); c.lineTo(103,103); c.stroke(); }),.6), .06,.06, -.35,1.0);
+    span(v, bk, cx-.35,cx+.35, .85,.92, F-.002,F+.004); pf(sheet(cv(1400,140,(c,W0,H)=>{ c.fillStyle='#e9e6dc'; c.fillRect(0,0,390,H); c.fillStyle='#15171a'; c.fillRect(390,0,330,H); c.fillStyle='#e9e6dc'; c.fillRect(720,0,680,H); c.strokeStyle='#bdb9ab'; c.lineWidth=3; for(let x=720;x<1400;x+=34){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
+      for(let i=0;i<5;i++){ c.strokeRect(8+i*46,8,44,H-16); c.fillStyle='#23262a'; c.fillRect(20+i*46,52,20,34); } c.fillStyle='#c9ccca'; c.fillRect(240,4,96,H-8); c.fillStyle='#d3202b'; c.fillRect(250,20,36,58); c.fillStyle='#23262a'; c.fillRect(296,30,28,60); }),.6), .7,.07, 0,.885); v.children[v.children.length-1].position.z=F+.006;
+    cyl(v, al, .009,.012, cx+.34,.99,F+.006,'z'); };
   const xw=BLD.x0+.3;
   // [ชื่อปุ่ม, ป้าย, ix กลางเครื่อง, iy แท่นเริ่ม-จบ, กว้าง, ยี่ห้อ, มีกล่องลดเสียงหน้าหม้อน้ำ]
   for(const [n,t,ic,i0,i1,W,B,att] of [['Gen1 Cummins','GEN No.1\n2000 kVA',3581,755,1080,2.2,CU,1],['Gen2 Cummins','GEN No.2\n2000 kVA',3398,755,1080,2.2,CU,1],
@@ -3641,14 +3702,12 @@ function mscGround(p){
     const g4=n[3]==='4', py=g4 ? pc4Box(v, B.E, a1+.02,cz,a0+.25, ay+ar*.8+.02) : 0;                            // GEN4: กล่องต่อสาย + บอร์ดควบคุมท้ายเครื่อง
     if(!g4) span(v, B.A, a0+.25,a1-.4, ay+ar-.15,ay+ar+.38, cz-w*.5,cz+w*.5);
     decal(v, B.b, .9,.26, a1+.125,ay,cz, Math.PI/2);                                                         // ยี่ห้อที่ฝาท้ายไดชาร์จ
-    const px0=a0+.05, px1=a0+.7, pz0=cz+w+.03, pz1=cz+w+.45;                                                  // ตู้ควบคุมข้างไดชาร์จ
     if(att) pcBox(v, B.E, a0-.12, cz+w+.05, n[3]);                                                             // GEN1/2: ตู้ PowerCommand
-    else if(!g4){ for(const z of [pz0+.06,pz1-.06]) span(q, sk, px0+.25,px0+.35, .15,.7, z-.04,z+.04);
-    span(q, sk, px0,px1, .7,2.05, pz0,pz1); span(q, scr, px1,px1+.01, 1.55,1.82, pz0+.1,pz1-.1); }
+    else if(!g4) dgcBox(v, B.E, a0+.76, cz+w+.04,cz+w+.5);                                                     // GEN3: ตู้ Basler DGC-2020 (พ้นปลายถังน้ำมัน GEN No.4)
     // ท่อลมร้อนหน้าหม้อน้ำถึงผนัง (GEN1/2 มีกล่องลดเสียงตามแบบ)
     if(att){ const xa=mx(700), aw=1.6; span(q, M.duct, xw,xa, .2,2.95, cz-aw,cz+aw); frust(q, M.duct, xa,[.45,2.85,cz-aw+.1,cz+aw-.1], x0-.02,[.45,H-.05,cz-w,cz+w]); lab(t, xw+.2,xa-.2,cz-aw+.1,cz+aw-.1, fl+2.96, true); }
     else { frust(q, M.duct, xw,[.3,2.9,cz-1.2,cz+1.2], x0-.02,[.45,H-.05,cz-w,cz+w]); lab(t, xw+.1,x0-.6,cz-1.1,cz+1.1, fl+2.92, true); }
-    MSC.gens.push({n, no:+n[3], x:(x0+x1)/2, z:cz, ...(att?{px:a0+.35, pz:cz+w+.4}:g4?{px:a1+.1, pz:cz+.1, py, da:-.12}:{})}); }   // no: เลขเครื่อง ใช้ดึงข้อมูลการ์ดจาก GEN
+    MSC.gens.push({n, no:+n[3], x:(x0+x1)/2, z:cz, ...(att?{px:a0+.35, pz:cz+w+.4}:g4?{px:a1+.1, pz:cz+.1, py, da:-.12}:{px:a0+.76, pz:cz+w+.4, py:1.3})}); }   // no: เลขเครื่อง ใช้ดึงข้อมูลการ์ดจาก GEN
   // ตู้ GB11 / TIE / GB12 / GB13 / TIE / GB14 / ตู้ควบคุมชิดผนัง / กล่องลดเสียงลมเข้า ตามแบบ
   for(const [a0,a1,b0,b1,h,t,m] of [[3193,3268,718,765,2.1,'GB11',M.cab],[3193,3268,767,803,2.1,'',M.cab],[3193,3268,805,850,2.1,'TIE',M.cab],[3193,3268,852,900,2.1,'GB12',M.cab],
       [3215,3268,903,955,2.1,'GB13',M.cab],[3215,3268,957,1010,2.1,'',M.cab],[3215,3268,1012,1062,2.1,'TIE',M.cab],[3215,3268,1064,1115,2.1,'GB14',M.cab],[2845,2880,1075,1095,1.2,'BUSBAR',M.cab],
@@ -7626,7 +7685,7 @@ const genRun = (() => { const N=56, P=[], D=[], S=[];
     vertexShader:'attribute vec3 dir; attribute vec4 sd; uniform float t,h,on,dk; varying float a; void main(){ float g=fract(t*.2+sd.x); vec3 q=position+dir*(1.6*sqrt(g)+.6*dk*g)+vec3(sd.y*1.1+1.6,6.*g,sd.z*1.1+.7)*g; vec4 p=viewMatrix*vec4(q,1.); float d=length(p.xyz); a=on*pow(1.-g,1.3)*smoothstep(0.,.05,g)*(.62+.3*dk); gl_Position=projectionMatrix*p; gl_PointSize=clamp((.45+(3.4+1.6*dk)*g)*sd.w*h*1.2/d,1.,h*.5); }',
     fragmentShader:'uniform float dk,lt; varying float a; void main(){ vec2 c=gl_PointCoord-.5; float r=length(c)*2.; float k=smoothstep(1.,.15,r)*(.85+.15*sin(c.x*19.+c.y*13.)); vec3 col=mix(vec3(.80,.80,.78),vec3(.16,.15,.14),dk)*lt; gl_FragColor=vec4(col,k*a); }'}));
   o.frustumCulled=false; o.visible=false; o.renderOrder=5; scene.add(o);
-  const r={on:false, t0:0, k:0, w:0, tl:0, set(v){ if(r.on===v) return; r.on=v; r.t0=performance.now(); if(v) o.visible=true; GENRM.scr.emissiveIntensity=v?.9:0; if(MSC.scr) MSC.scr.emissiveIntensity=v?1.3:0; if(MSC.pc4) MSC.pc4(v); if(v) genSnd.start(); else genSnd.stop(); genText(); dirty=true; },
+  const r={on:false, t0:0, k:0, w:0, tl:0, set(v){ if(r.on===v) return; r.on=v; r.t0=performance.now(); if(v) o.visible=true; GENRM.scr.emissiveIntensity=v?.9:0; if(MSC.scr) MSC.scr.emissiveIntensity=v?1.3:0; if(MSC.pc4) MSC.pc4(v); if(MSC.pc3) MSC.pc3(v); if(v) genSnd.start(); else genSnd.stop(); genText(); dirty=true; },
     step(now){ const dt=Math.min(.05,(now-(r.tl||now))/1000); r.tl=now; if(r.on) genSnd.step();
       if(r.on || r.w>0){ r.w=clamp(r.w+(r.on?dt/2.5:-dt/7),0,1);                              // ความเร็วพัดลม 0..1: เร่งเต็ม 2.5 วิ หมุนค้างจนหยุด 7 วิ
         const t=now/1000, A=still||!r.on?0:(.007+.03*Math.exp(-(now-r.t0)/900))*Math.min(1,r.w*4);   // สั่นแรงช่วงสตาร์ท แล้วสั่นเบาๆ ต่อเนื่อง
