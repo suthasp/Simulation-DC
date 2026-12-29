@@ -24,6 +24,8 @@ export type Folk = {
   /** แขนของหุ่นเดิม: มุมหมุนที่ไหล่ใช้เป็นทิศของแขน ข้างขวาอยู่ที่ x < 0 */
   arms?: Object3D[];
   elbows?: Object3D[];
+  /** ศีรษะของหุ่นเดิม: มุมหันและก้ม (y, x) บวกเพิ่มจากท่าของคลิป */
+  head?: Object3D;
   /** ท่าพักของแขนเมื่อไม่หมุน: ห้อยลง หรืองอศอกยื่นมือมาข้างหน้า */
   rest?: 'down' | 'forward';
   /** จุดที่ข้อมือไปจับ [ขวา, ซ้าย] ในพิกัดของ node */
@@ -53,6 +55,7 @@ type Rig = {
   walk: AnimationAction;
   arms: Limb[]; // [ขวา, ซ้าย]
   legs: Limb[];
+  head: Object3D;
   /** กระดูกที่ถูกปรับทับ พร้อมค่าจากคลิปล่าสุด */
   touched: Map<Object3D, Quaternion>;
 };
@@ -192,6 +195,7 @@ export function createCrowd({ scene, folk, prepare, release, clipped, changed }:
     return {
       root, body, mixer, pose, walk, touched: new Map(),
       arms: ['R', 'L'].map((s) => limb(s, 'UpperArm', 'Forearm', 'Hand')),
+      head: bone('Head'),
       legs: ['R', 'L'].map((s) => limb(s, 'Thigh', 'Calf', 'Foot')),
     };
   }
@@ -246,6 +250,15 @@ export function createCrowd({ scene, folk, prepare, release, clipped, changed }:
     r.walk.setEffectiveTimeScale(p.speed > 0.05 ? p.speed / WALK_SPEED : 1);
     r.mixer.update(dt);
     r.root.updateMatrixWorld(true);
+    if (p.head && (p.head.rotation.x || p.head.rotation.y)) {
+      r.touched.set(r.head, r.head.quaternion.clone());
+      // หมุนรอบแกนของคนทั้งตัว ไม่ใช่แกนของกระดูกซึ่งเอียงตามโครง Rocketbox
+      p.node.getWorldQuaternion(q1);
+      q1.multiply(p.head.quaternion).multiply(p.node.getWorldQuaternion(q2).invert());
+      r.head.parent!.getWorldQuaternion(q2);
+      r.head.quaternion.premultiply(q2).premultiply(q1).premultiply(q2.invert());
+      r.head.updateMatrixWorld(true);
+    }
     if (p.blend < 0.5) driveArms(p, r);
     p.hands?.forEach((h, k) => {
       pole.set(k ? 0.5 : -0.5, -1, -0.3).transformDirection(p.node.matrixWorld);

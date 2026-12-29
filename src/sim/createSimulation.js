@@ -6020,7 +6020,7 @@ const f4Crew = (() => {
   const dark=IN(std(0x0d1017,.6,.3)), GL=c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).convertSRGBToLinear(), toneMapped:false});
   const make=crewKit({b:CIN(std(0xffffff,.6,.08),{vertexColors:true,envMapIntensity:.5}), f:CIN(std(0xe4dad4,.8,0,tex(crewFace())),{envMapIntensity:.5}), h:CIN(std(0xffffff,.55,0),{vertexColors:true,envMapIntensity:.5}), g:GL(CREW_C.glow)});
   const crewM=['business-male-06','male-adult-08','construction-male-05','male-adult-14','business-female-02','business-male-07']; let nC=0;
-  const lit=CIN({}).onBeforeCompile, mk=()=>{ const c=make(); c.g.visible=false; scene.add(c.g); folk(c.g, {id:crewM[nC++], arms:c.arms, elbows:c.elbows, patch:lit, order:-1}); return c; };
+  const lit=CIN({}).onBeforeCompile, mk=o=>{ const c=make(); c.g.visible=false; scene.add(c.g); folk(c.g, {id:crewM[nC++], arms:c.arms, elbows:c.elbows, head:c.head, patch:lit, order:-1, ...o}); return c; };
   // ท่าเดิน: งอเข่าขาที่ก้าวไปข้างหน้า งอศอก และลดตัวลงตามช่วงก้าว (s = ระยะสะสม, mv = กำลังเดิน)
   const gait=(w,s,mv)=>{ const ph=s*Math.PI/.75, c=Math.cos(ph), k=mv?1:0; w.legs.forEach((l,i)=>{ l.rotation.x*=.93; w.knees[i].rotation.x=k*(.08+.85*Math.pow(Math.max(0,i?c:-c),1.4)); }); w.arms.forEach((a,i)=>{ a.rotation.x*=.85; w.elbows[i].rotation.x=-.15-.25*k; });
     let lo=9; w.legs.forEach((l,i)=>{ const h=l.rotation.x, f=h+w.knees[i].rotation.x; for(const z of [-.082,.187]) lo=Math.min(lo, -.37*Math.cos(h)-.5*Math.cos(f)-z*Math.sin(f)); }); return -.87-lo; };   // จุดต่ำสุดของพื้นรองเท้า (ส้น/ปลายเท้า) แตะพื้นพอดี
@@ -6034,7 +6034,7 @@ const f4Crew = (() => {
     [[L(xa('C')-.7,(zc(1)+zc(2))/2), L(xb('C')+.3,(zc(1)+zc(2))/2)], 13],         // ทางเดินลมร้อน (หลังตู้) แถบ C
   ].map(([pts,ph])=>{ const w=yPath({...mk(), pts}); w.ph=ph; return w; });
   // ยืนเช็คตู้ Network แถบ B กลุ่ม 5 (คนหนึ่งถือแท็บเล็ต อีกคนยืนดู)
-  const xm=(xa('B')+xb('B'))/2, S=[mk(), mk()];
+  const xm=(xa('B')+xb('B'))/2, TAB=[[-.15,1.13,.27],[.15,1.13,.27]], S=[mk({clip:'listen', hands:TAB}), mk({clip:'talk'})];   // TAB: จุดที่สองมือจับแท็บเล็ต [ขวา, ซ้าย]
   // ประตูตู้ Rack ที่กำลังเช็ค: บานพับด้านตะวันออก เปิดออกเข้าทางเดินลมเย็น (เห็นหน้า Server ข้างใน)
   const DO=F4.door, dc=DO.x+DO.w/2, dz=DO.zf, ds=DO.s, door=new THREE.Group(); door.position.copy(L(DO.x+.04,dz-ds*.006)); door.position.y=top+.05; door.visible=false; scene.add(door);
   { const m=DO.DR.clone(), f=Object.prototype.hasOwnProperty.call(DO.DR,'onBeforeCompile')?DO.DR.onBeforeCompile:null; m.onBeforeCompile=(sh,r)=>{ if(f) f(sh,r); INSH(sh); };
@@ -6047,13 +6047,28 @@ const f4Crew = (() => {
     const pn=mesh(scene, new THREE.PlaneGeometry(DO.w-.1,DO.h-.12), sv, dc+DX, top+DO.h/2, dz-ds*.003+DZ); if(ds<0) pn.rotation.y=0; else pn.rotation.y=Math.PI;
     pn.visible=false; door.userData.pn=pn; door.traverse(o=>{ if(o.isMesh) o.renderOrder=-1; }); pn.renderOrder=-1; }
   door.userData.a=F4_DOOR_OPEN; door.rotation.y=ds<0?-F4_DOOR_OPEN:F4_DOOR_OPEN;
-  S[0].g.position.copy(L(dc+.1,zc(4)-.05)); S[0].g.rotation.y=Math.PI; S[1].g.position.copy(L(xm+.45,zc(4)+.15)); S[1].g.rotation.y=Math.PI*.82;
+  S[0].g.position.copy(L(dc+.1,zc(4)-.05)); S[0].g.rotation.y=Math.PI; S[1].g.position.copy(L(xm+.65,zc(4)+.15)); S[1].g.rotation.y=Math.PI*.82;
   for(const s of S) s.g.position.y=top;
   S[0].arms.forEach((a,i)=>{ const q=i?1:-1; a.rotation.set(-.25,0,q*.1); S[0].elbows[i].rotation.set(-1.2,0,-q*.2); }); S[0].head.rotation.x=0;   // สองมือถือแท็บเล็ต
   { const t=new THREE.Group(); t.userData.keep=true; t.position.set(0,1.16,.35); t.rotation.x=.5; S[0].g.add(t); span(t, dark, -.135,.135, -.006,.006, -.09,.09);
     const sc=mesh(t, new THREE.PlaneGeometry(.245,.155), GL(0x7fd4ff), 0,.008,0); sc.rotation.x=-Math.PI/2; sc.renderOrder=-1; t.children[0].renderOrder=-1; }
   S[1].arms[0].rotation.set(-1.15,0,-.05); S[1].elbows[0].rotation.set(-.25,0,0); S[1].arms[1].rotation.set(.05,0,.12); S[1].elbows[1].rotation.set(-.25,0,0);   // ชี้ไปที่ตู้
   const all=[...W, ...S];
+  // สองคนที่ยืนเช็คตู้: คนชี้ (S1) ชี้ตู้ที่เปิด → หันมาคุย → ก้าวไปชี้ตู้ถัดไป → คุย → เดินกลับ   คนถือแท็บเล็ต (S0) มองตาม ก้มจดด้วยมือขวา หันมาฟัง
+  const DUO_T=26, DUO_STEP=.75, duo=(()=>{ const [a,b]=S, A0=a.g.position.clone(), B0=b.g.position.clone(), ya=a.g.rotation.y, yb=b.g.rotation.y, out=Math.sign(B0.x-A0.x)||1;
+    const ease=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); }, win=(k,p,q,f=.7)=>ease((k-p)/f)*(1-ease((k-q)/f)), turn=(g,y,m)=>{ const d=y-g.rotation.y; g.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*m; };
+    let t0=null; return (t,dt)=>{ if(t0===null) t0=t; const k=(t-t0)%DUO_T, m=Math.min(1,dt*4);
+      const go=win(k,10,22.5,1.6), walkOut=k>9.6&&k<11.6, walkIn=k>22.1&&k<24.1;                       // ก้าวออกไปตู้ถัดไป แล้วกลับที่เดิม
+      b.g.position.x=B0.x+out*DUO_STEP*go;
+      const face=Math.atan2(a.g.position.x-b.g.position.x, a.g.position.z-b.g.position.z), talk=win(k,5,9)+win(k,17,21.5);
+      turn(b.g, walkOut?out*Math.PI/2 : walkIn?-out*Math.PI/2 : talk>.5?face : yb, m);
+      const pt=win(k,.3,4.6)+win(k,12,16.6), sw=Math.sin(t*1.7);                                     // ชี้: แขนขวายกขึ้น ปลายนิ้วไล่ตามช่องในตู้
+      b.arms[0].rotation.set(-(1.2+.22*sw)*pt,0,-.05-.12*Math.sin(t*.9)*pt); b.elbows[0].rotation.x=-.25*pt; b.arms[1].rotation.set(0,0,0); b.elbows[1].rotation.x=0;
+      b.head.rotation.set(.1*sw*pt, .22*Math.sin(t*.6)*(1-pt), 0);
+      const note=win(k,7.4,9.6)+win(k,19.6,22.2), look=win(k,.8,4.4)+win(k,12.4,16.4);                 // จด: ก้มดูจอ มือขวาจิ้ม/เลื่อนบนแท็บเล็ต
+      turn(a.g, ya+(talk>.5&&note<.5 ? .75 : 0)*Math.sin(face+Math.PI-ya), m);
+      a.head.rotation.set(.38*note-.08*look, .4*look*Math.sin(t*.8)+(win(k,9,10.5)+win(k,22.5,24.5))*.5*out, 0);
+      TAB[0][0]=-.15+(.11+.05*Math.sin(t*1.3))*note; TAB[0][1]=1.13+(.09+.025*Math.max(0,Math.sin(t*6.5)))*note; TAB[0][2]=.27+.02*Math.sin(t*2.1)*note; }; })();
   // เดินหลบกัน: แต่ละคนมีนาฬิกาของตัวเอง (w.c) ถ้าก้าวต่อไปเข้าใกล้คนอื่นเกิน F4_CREW_GAP → หยุดรอ (ถ้าต่างคนต่างรอกัน คนลำดับก่อนได้ไปก่อน)
   //   คนที่ยืนอยู่ในแนวทางเดินข้างหน้า → เบี่ยงหลบออกด้านข้าง (ไม่เกิน .45 ม.) แล้วค่อยกลับเข้าแนวเดิม
   const pos=(w,k)=>{ const V=F4_CREW_V, T=w.L/V, Q=F4_CREW_WAIT, C=2*(T+Q); k=((k%C)+C)%C;
@@ -6062,7 +6077,7 @@ const f4Crew = (() => {
   const at=(w,d)=>{ let i=0; while(i<w.seg.length-1 && d>w.seg[i]){ d-=w.seg[i]; i++; } const a=w.pts[i], b=w.pts[i+1], u=Math.min(1,Math.max(0,d/w.seg[i])); return [a.x+(b.x-a.x)*u, a.z+(b.z-a.z)*u, b.x-a.x, b.z-a.z]; };
   W.forEach(w=>{ w.c=w.ph; w.ox=w.oz=0; });
   let lt=null;
-  const step=t=>{ const dt=lt===null?0:Math.min(.1,Math.max(0,t-lt)); lt=t;
+  const step=t=>{ const dt=lt===null?0:Math.min(.1,Math.max(0,t-lt)); lt=t; if(dt) duo(t,dt);
     const P=all.map(o=>[o.g.position.x,o.g.position.z]);
     const blk=W.map((w,i)=>{ const q=pos(w,w.c+dt); if(!q.mv || !dt) return -1; const [nx,nz]=at(w,q.d), x=nx+w.ox, z=nz+w.oz;
       for(let j=0;j<all.length;j++){ if(j===i) continue; const [px,pz]=P[j], dn=Math.hypot(x-px,z-pz); if(dn<F4_CREW_GAP && dn<Math.hypot(P[i][0]-px,P[i][1]-pz)-1e-4) return j; } return -1; });
