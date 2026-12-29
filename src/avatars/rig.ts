@@ -9,7 +9,7 @@ import type { AvatarInfo } from './catalog';
 type Assets = { model: Object3D; clips: AnimationClip[] };
 
 /** ความเร็วของท่าเดินต้นฉบับ (ม./วินาที) ใช้ปรับจังหวะก้าวให้เท้าไม่ไถล */
-const WALK_SPEED = 1.36;
+export const WALK_SPEED = 1.36;
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<unknown>>();
@@ -23,6 +23,8 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   }
   return p;
 }
+
+export const loadGlb = (path: string) => cached(path, () => loader.loadAsync(`/avatars/${path}.glb`));
 
 export async function loadAvatar({ id, sex }: AvatarInfo): Promise<Assets> {
   const [model, clips] = await Promise.all([

@@ -28,6 +28,8 @@ npm run build    # ทดสอบ production build
 | `src/components/Simulation.tsx` | เชื่อมฉากเข้ากับ render loop ของ R3F |
 | `src/avatars/catalog.ts` | รายชื่อตัวละครในหน้าเลือก (ไทย/อังกฤษ) |
 | `src/avatars/rig.ts` | โหลดโมเดล ท่ายืน และท่าเดิน |
+| `src/avatars/crowd.ts` | สวมโมเดล Rocketbox ให้คนในฉาก (ท่าทาง การโหลดตามระยะ) เลือกตัวละครของแต่ละคนที่ `folk(...)` ใน `createSimulation.js` |
+| `public/avatars/crowd/` | โมเดลและท่าทางของคนในฉาก (ย่อขนาดจาก Rocketbox) |
 | `src/components/characters/` | หน้าเลือกตัวละคร `/characters` |
 | `src/components/Hud.tsx` และไฟล์ข้างเคียง | เมนู การ์ดข้อมูล เข็มทิศ |
 

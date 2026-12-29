@@ -2,6 +2,7 @@
 // React Three Fiber เป็นเจ้าของ renderer / scene / camera / render loop แล้วส่งเข้ามาทาง createSimulation()
 import * as THREE from 'three';
 import { TR, GEN } from './data';
+import { createCrowd } from '../avatars/crowd';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
 const LU = Math.PI;
@@ -374,9 +375,20 @@ function decal(p, c, w, h, x, y, z, ry){
   const o = mesh(p, new THREE.PlaneGeometry(w,h), m, x, y, z); if(ry) o.rotation.y = ry; return o;
 }
 // รวม mesh ที่ใช้วัสดุเดียวกันเป็นชิ้นเดียว ลดจำนวน draw call
+// คนในฉาก: หุ่นกล่องเป็นตัวกำหนดตำแหน่งและท่า แล้ว crowd (src/avatars/crowd.ts) สวมโมเดล Rocketbox ทับ
+//   spec ดูที่ type Folk; หุ่นใน bake() จะถูกแยกออกจากอาคารโดยอัตโนมัติ
+const FOLK = [];
+const folk = (node, spec) => { FOLK.push({node, ...spec}); node.userData.folk = true; return node; };
+const spotAt = (p, x, y, z, ry=0) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); return g; };
+const carry = (arm, how, y) => { const g=new THREE.Group(); g.position.y=y; g.userData.carry=how; arm.add(g); return g; };   // ของในมือ: 'hang' = ห้อยลงตรง ๆ, 'grip' = ชี้ตามแขน
+const MEN = ['male-adult-08','business-male-06','male-adult-10','male-adult-14','male-adult-16','male-adult-13','business-male-02','male-adult-11'];
+const WOMEN = ['female-adult-02','female-adult-15','business-female-03','female-adult-05','female-adult-01','business-female-02','female-adult-14','female-adult-03'];
+let nMan=0, nWoman=0; const man = () => MEN[nMan++%MEN.length], woman = () => WOMEN[nWoman++%WOMEN.length];
 function bake(root){
   root.updateMatrixWorld(true);
-  const by = new Map(), out = new THREE.Group();
+  const by = new Map(), out = new THREE.Group(), ppl = [];
+  root.traverse(o => { if(o.userData.folk && o!==root) ppl.push(o); });
+  for(const o of ppl){ o.matrixWorld.decompose(o.position,o.quaternion,o.scale); o.parent.remove(o); out.add(o); }
   root.traverse(o => { if(o.isMesh){ if(!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
   by.forEach((list, mat) => {
     const gs = list.map(o => (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld));
@@ -1466,6 +1478,7 @@ function buildingBack(p){
   span(p, M.black, gm-.25,gm+.25, ly+.45,ly+.52, qz-.25,qz+.25); span(p, M.black, gm-.25,gm+.25, ly+.52,ly+1.15, qz-.3,qz-.25);
   cyl(p, M.galv, .03,.4, gm,ly+.24,qz); for(let k=0;k<5;k++){ const a=k*1.2566; bar(p, M.galv, V(gm,ly+.05,qz), V(gm+Math.cos(a)*.28,ly+.04,qz+Math.sin(a)*.28), .015); }
   // เจ้าหน้าที่ รปภ. นั่งหันหน้าออกกระจก: เสื้อแขนยาวสีกรมท่า กางเกง หมวก
+  { const G=folk(spotAt(p, gm,ly,qz-.06), {id:'security-male-01', clip:'sit', seat:.52}), B=new THREE.Group(); B.position.set(-gm,-ly,.06-qz); G.add(B); (p=>{
   span(p, navy, gm-.2,gm+.2, ly+.52,ly+1.15, qz-.18,qz+.05);                                // ลำตัว
   span(p, navy, gm-.24,gm+.24, ly+.98,ly+1.18, qz-.18,qz+.07);                              // ไหล่
   span(p, M.black, gm-.2,gm+.2, ly+.62,ly+.67, qz-.18,qz+.06);                              // เข็มขัด
@@ -1482,7 +1495,7 @@ function buildingBack(p){
   cyl(p, skin, .055,.1, gm,ly+1.22,qz-.05);
   mesh(p, new THREE.SphereGeometry(.12,14,10), skin, gm,ly+1.38,qz-.05).scale.set(1,1.12,1);
   cyl(p, navy, .13,.07, gm,ly+1.5,qz-.05); span(p, navy, gm-.11,gm+.11, ly+1.47,ly+1.49, qz+.05,qz+.17);   // หมวกแก๊ป
-  span(p, M.galv, gm-.03,gm+.03, ly+1.5,ly+1.55, qz+.07,qz+.08);
+  span(p, M.galv, gm-.03,gm+.03, ly+1.5,ly+1.55, qz+.07,qz+.08); })(B); }
   // หน้าร้านกระจกกรอบอะลูมิเนียมด้านขวาของห้อง รปภ. มีประกาศติดกระจก
   // หน้าร้านกระจก 2 ชุดเรียงกัน แต่ละชุด 2 ช่อง
   // (แบบรูปถ่าย) ช่วงติดบันไดเป็นผนังทึบ ถัดไปเป็นหน้าต่างกระจกขอบล่างสูงจากพื้น
@@ -1593,6 +1606,7 @@ function buildingBack(p){
       span(g, desk, -.7,.7, .72,.76, .25,.95); for(const xx of [-.67,.67]) span(g, M.galv, xx-.02,xx+.02, 0,.72, .3,.9);
       span(g, M.black, -.25,.25, .82,1.15, .78,.8); span(g, M.black, -.04,.04, .76,.82, .76,.82); span(g, M.black, -.2,.2, .76,.78, .45,.6);
       span(g, M.black, -.24,.24, .45,.52, -.25,.2); span(g, M.black, -.24,.24, .52,1.1, -.3,-.24); cyl(g, M.galv, .03,.4, 0,.24,0);
+      const h=folk(spotAt(g, 0,0,-.06), {id:fem?woman():n%3===1?woman():man(), clip:'sit', seat:.52}), b=spotAt(h, 0,0,.06); (g=>{
       span(g, sh, -.19,.19, .52,1.12, -.18,.06); span(g, sh, -.23,.23, .96,1.14, -.18,.07);
       for(const sx of [-1,1]){
         span(g, pants, sx*.1-.08,sx*.1+.08, .45,.6, -.05,.42); span(g, pants, sx*.1-.07,sx*.1+.07, .05,.5, .32,.46); span(g, M.black, sx*.1-.07,sx*.1+.07, 0,.08, .3,.56);
@@ -1603,7 +1617,7 @@ function buildingBack(p){
       mesh(g, new THREE.SphereGeometry(.12,14,10), sk, 0,1.35,-.05).scale.set(1,1.12,1);
       const hair=std(fem&&n%3===1?0x5a3622:0x1c1814,.9,0); mesh(g, new THREE.SphereGeometry(.125,14,8,0,Math.PI*2,0,Math.PI*.55), hair, 0,1.37,-.07);
       if(fem){ span(g, hair, -.13,.13, 1.02,1.38, -.2,-.1); span(g, hair, -.135,-.1, 1.12,1.38, -.15,.02); span(g, hair, .1,.135, 1.12,1.38, -.15,.02);   // ผมยาวประบ่า
-        mesh(g, new THREE.SphereGeometry(.018,6,4), std(0xc0405a,.5,0), 0,1.27,.07); }                                                       // ลิปสติก
+        mesh(g, new THREE.SphereGeometry(.018,6,4), std(0xc0405a,.5,0), 0,1.27,.07); } })(b);                                                      // ลิปสติก
     };
     let n=0;
     for(const cx of wins){ worker(cx-.35,Z-2.0,0,n++); worker(cx+.5,Z-3.6,0,n++); }
@@ -1819,7 +1833,7 @@ function buildingBack(p){
         for(const x of [-11.5,-9]) cones.push([x, (pz0+pz1)/2]); }
       // คนยืนคุยในลานจอด (คนที่เดินไปมาอยู่ใน yardWalkers นอกอาคาร bake): st=0 ยืน, 1 ท่าก้าว
       const skn=std(0xc08a62,.7,0), hr=std(0x1e1a17,.8,0), shoe=std(0x1c1c1c,.8,0);
-      const walker=(x,z,ry,shirt,pants,st=1,bag)=>{ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; p.add(g);
+      const walker=(x,z,ry,shirt,pants,st=1,bag,who)=>{ const g=folk(spotAt(p, x,0,z, ry), who);
         const m=std(shirt,.8,0), pm=std(pants,.8,0), sw=.24*st;
         for(const [a,f] of [[-.1,1],[.1,-1]]){ bar(g, pm, V(a,.9,0), V(a,.08,f*sw), .075); span(g, shoe, a-.06,a+.06, 0,.08, f*sw-.08,f*sw+.16); }   // ขา รองเท้า
         span(g, pm, -.18,.18, .82,.98, -.1,.1);                                                       // สะโพก
@@ -1829,8 +1843,8 @@ function buildingBack(p){
         cyl(g, skn, .05,.1, 0,1.52,0); mesh(g, new THREE.SphereGeometry(.12,12,9), skn, 0,1.66,0).scale.y=1.12;
         mesh(g, new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI*.52), hr, 0,1.68,-.015);
         if(bag) span(g, std(bag,.7,0), .2,.3, .85,1.15, -.15,.15); };
-      walker(-9.2, Z+4.3, 2.4, 0x1f2a44, 0x2a2d33, 0);                                               // ยืนคุยกันใต้ชายคาชิดตึก (ไม่ขวางทางรถ)
-      walker(-9.9, Z+3.6, -.75, 0x3b5f9c, 0x1d1f22, 0); }
+      walker(-9.2, Z+4.3, 2.4, 0x1f2a44, 0x2a2d33, 0, 0, {id:'business-male-02', clip:'talk'});                                               // ยืนคุยกันใต้ชายคาชิดตึก (ไม่ขวางทางรถ)
+      walker(-9.9, Z+3.6, -.75, 0x3b5f9c, 0x1d1f22, 0, 0, {id:'male-adult-08', clip:'listen'}); }
   }
   const coneM = std(0xd8743c, .7, 0);                                    // สีส้มซีดของกรวยยางกลางแดด
   for(const [x,z] of [[-13.4,Z+10.6],[-13.4,Z+15.0],...cones]){   // กรวยสองข้างปากทางวิ่งกลางลานจอด + กรวยห้ามจอด
@@ -2724,8 +2738,9 @@ function buildingBack(p){
       span(g, wood, -1.8,1.8, 0,1.05, .3,.9); span(g, top, -1.9,1.9, 1.05,1.1, .25,1.0);
       span(g, M.cdu, -1.8,1.8, .9,1.12, .2,.3);
       for(const x of [-.8,.8]){
-        span(g, shirt, x-.24,x+.24, .75,1.4, -.12,.12); span(g, hair, x-.14,x+.14, .1,.75, -.1,.1);
-        mesh(g, new THREE.SphereGeometry(.13,12,10), skin, x,1.55,0); mesh(g, new THREE.SphereGeometry(.135,12,8,0,Math.PI*2,0,1.3), hair, x,1.57,-.01);
+        const h=folk(spotAt(g, x,0,0), {id:x<0?'business-female-01':'business-female-03'});
+        span(h, shirt, -.24,.24, .75,1.4, -.12,.12); span(h, hair, -.14,.14, .1,.75, -.1,.1);
+        mesh(h, new THREE.SphereGeometry(.13,12,10), skin, 0,1.55,0); mesh(h, new THREE.SphereGeometry(.135,12,8,0,Math.PI*2,0,1.3), hair, 0,1.57,-.01);
         span(g, M.black, x-.25,x+.25, 1.1,1.4, .55,.58); }
       for(const x of [-2.6,2.6]){ cyl(g, M.white, .22,.45, x,.22,.6); mesh(g, new THREE.SphereGeometry(.4,10,8), std(0x3f6b2e,.9,0), x,.8,.6); } } };
     reception(cxr,ez,0);
@@ -4050,7 +4065,7 @@ function sevenStore(){
       cyl(g, m, .17,.55, 0,1.1,0,'',.2); if(apron) span(g, std(apron,.8,0), -.15,.15, .85,1.32, .17,.19);
       const arms=[-1,1].map(a=>{ const q=new THREE.Group(); q.position.set(a*.22,1.33,0); g.add(q); bar(q, m, V(0,0,0), V(a*.04,-.23,.12), .05); bar(q, skin, V(a*.04,-.23,.12), V(-a*.1,-.21,.38), .04); return q; });
       cyl(g, skin, .05,.1, 0,1.42,0); hd.position.y=1.45; g.add(hd); mesh(hd, new THREE.SphereGeometry(.12,12,9), skin, 0,.11,0).scale.y=1.12; mesh(hd, new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI*.52), cap?std(cap,.7,0):hair, 0,.13,-.015);
-      SEVVEND.push({g, arms, hd, ry:g.rotation.y, i:SEVVEND.length}); };
+      folk(g, {id:SEVVEND.length%2?'female-adult-17':'chef-female-01', arms, rest:'forward'}); SEVVEND.push({g, arms, hd, ry:g.rotation.y, i:SEVVEND.length}); };
     // ลูกค้ายืนซื้อของหน้าช่องขาย หันหน้าเข้าร้าน (-x)
     const cust=(z,shirt,pants,hr,bag)=>{ const g=new THREE.Group(), m=std(shirt,.8,0), pm=std(pants,.8,0); g.position.set(X1+.62,.03,z); g.rotation.y=-Math.PI/2; R.add(g);
       for(const a of [-.1,.1]){ span(g, pm, a-.08,a+.08, .05,.85, -.08,.09); span(g, std(0x2a2a2a,.7,0), a-.08,a+.08, 0,.07, -.08,.14); }
@@ -4113,6 +4128,7 @@ function foodShops(){
       bar(s, m, V(0,0,0), V(a*.26,1.08+y,.12).sub(o), .05); bar(s, skin, V(a*.26,1.08+y,.12).sub(o), V(a*.12,1.1+y,.36).sub(o), .04); return s; });
     cyl(bd, skin, .05,.1, 0,1.42+y,0); const hd=new THREE.Group(); hd.position.set(0,1.45+y,0); bd.add(hd);
     mesh(hd, new THREE.SphereGeometry(.12,12,9), skin, 0,.11,0).scale.y=1.12; mesh(hd, new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI*.52), cap?std(cap,.7,0):hair, 0,.13,-.015);
+    folk(g, sit ? {id:FOODDIN.length%2?woman():man(), clip:'sit', seat:.45, foot:.04, arms, rest:'forward'} : {id:SEVVEND.length%2?'chef-female-01':'male-adult-16', arms, rest:'forward'});
     if(sit) FOODDIN.push({g, bd, arms, hd, i:FOODDIN.length}); else SEVVEND.push({g, arms, hd, ry, i:SEVVEND.length}); };
   const table=(x,z,c)=>{ const m=std(c,.45,.05); span(R, steel, x-.55,x+.55, .84,.87, z-.35,z+.35); for(const a of [-1,1]) for(const b of [-1,1]) span(R, steel, x+a*.48-.02,x+a*.48+.02, .12,.84, z+b*.28-.02,z+b*.28+.02);
     for(const a of [-.27,.27]) for(const b of [-1,1]){ cyl(R, m, .17,.45, x+a,.345,z+b*.62,'',.13); cyl(R, m, .15,.03, x+a,.58,z+b*.62); }
@@ -4320,7 +4336,7 @@ function temfah(){
   span(g, wood, -1.6,1.9, F,F+1.0, -3.9,-3.3); span(g, wht, -1.65,1.95, F+1.0,F+1.05, -3.95,-3.25); span(g, gl, .5,1.8, F+1.05,F+1.5, -3.85,-3.35); span(g, dark, -1.2,-.6, F+1.05,F+1.45, -3.8,-3.4);
   decal(g, cv(512,192,(k,w,h)=>{ k.fillStyle='#22302d'; k.fillRect(0,0,w,h); k.textAlign='center'; k.fillStyle='#fff'; k.font='800 64px "Century Gothic","Trebuchet MS",sans-serif'; k.fillText('TEMFAH',w/2,80); k.font='700 34px "Century Gothic","Trebuchet MS",sans-serif'; k.fillText('coffee  •  food  •  bakery',w/2,140); }), 3,1.1, 1.3,F+1.95,BK+.14);
   for(const x of [-4.8,-2.8,2.6,4.6]){ cyl(g, dark, .01,.7, x,2.95,-1.5); mesh(g, new THREE.SphereGeometry(.13,10,8), lamp, x,2.55,-1.5); lampAt(g, x,2.55,-1.5, 4, true); cyl(g, wood, .38,.04, x,F+.74,-1.5); cyl(g, dark, .03,.72, x,F+.37,-1.5); for(const s of [-1,1]){ span(g, wood, x+s*.65-.19,x+s*.65+.19, F+.42,F+.46, -1.69,-1.31); span(g, wood, x+s*.83-.02,x+s*.83+.02, F+.46,F+.9, -1.69,-1.31); for(const u of [-.16,.16]) span(g, dark, x+s*.65+u-.02,x+s*.65+u+.02, F,F+.42, -1.52,-1.48); } }
-  const person=(x,y0,z,ry,col,sit)=>{ const q=new THREE.Group(), y=sit?-.38:0, m=std(col,.8,0); q.position.set(x,y0,z); q.rotation.y=ry; g.add(q); if(sit) for(const a of [-.1,.1]){ span(q, pants, a-.075,a+.075, .42,.57, -.08,.42); span(q, pants, a-.065,a+.065, .04,.45, .3,.43); } else for(const a of [-.1,.1]) span(q, pants, a-.08,a+.08, 0,.85, -.08,.09);
+  const person=(x,y0,z,ry,col,sit)=>{ const y=sit?-.38:0, m=std(col,.8,0), q=folk(spotAt(g, x,y0,z, ry), sit?{id:ry>0?woman():man(), clip:'sit', seat:.45, foot:.02}:{id:'female-adult-17', rest:'forward'}); if(sit) for(const a of [-.1,.1]){ span(q, pants, a-.075,a+.075, .42,.57, -.08,.42); span(q, pants, a-.065,a+.065, .04,.45, .3,.43); } else for(const a of [-.1,.1]) span(q, pants, a-.08,a+.08, 0,.85, -.08,.09);
     cyl(q, m, .17,.55, 0,1.1+y,0,'',.2); for(const a of [-1,1]){ bar(q, m, V(a*.22,1.33+y,0), V(a*.26,1.08+y,.12), .05); bar(q, skin, V(a*.26,1.08+y,.12), V(a*.12,1.1+y,.36), .04); } cyl(q, skin, .05,.1, 0,1.42+y,0); mesh(q, new THREE.SphereGeometry(.12,12,9), skin, 0,1.56+y,0).scale.y=1.12; mesh(q, new THREE.SphereGeometry(.13,12,8,0,Math.PI*2,0,Math.PI*.6), hair, 0,1.57+y,-.02); };
   person(0,F,-4.4,0,0x27458c); person(2.6-.65,F,-1.5,Math.PI/2,0xd98f8f,true); person(2.6+.65,F,-1.5,-Math.PI/2,0x8fa9c0,true);
   person(-4.8-.65,F,-1.5,Math.PI/2,0x6f9e6a,true); person(-4.8+.65,F,-1.5,-Math.PI/2,0xe8e2d0,true); person(-2.8+.65,F,-1.5,-Math.PI/2,0xb85c5c,true); person(4.6-.65,F,-1.5,Math.PI/2,0x5d6f8f,true);   // ลูกค้านั่งกินอาหาร
@@ -4394,7 +4410,7 @@ function morehair(){
   bikeAt(R, 101.2,196.6, .5, dark); bikeAt(R, 107.2,192.9, Math.PI/2+.3, org);
   carAt(98.75,190.6,-Math.PI/2,'pickup',0x8f9498,R,plGen());
   // คน: ช่างทำผมกับลูกค้า
-  const person=(x,y0,z,ry,c,sit)=>{ const q=new THREE.Group(), y=sit?-.2:0, m=std(c,.8,0); q.position.set(x,y0,z); q.rotation.y=ry; g.add(q); if(sit) for(const a of [-.1,.1]){ span(q, pants, a-.075,a+.075, .6,.75, -.08,.42); span(q, pants, a-.065,a+.065, .15,.62, .3,.43); } else for(const a of [-.1,.1]) span(q, pants, a-.08,a+.08, 0,.85, -.08,.09);
+  const person=(x,y0,z,ry,c,sit)=>{ const y=sit?-.2:0, m=std(c,.8,0), q=folk(spotAt(g, x,y0,z, ry), sit?{id:'male-adult-10', clip:'chair', seat:.6, foot:.12}:y0>.1?{id:'female-adult-03', rest:'forward'}:{id:man()}); if(sit) for(const a of [-.1,.1]){ span(q, pants, a-.075,a+.075, .6,.75, -.08,.42); span(q, pants, a-.065,a+.065, .15,.62, .3,.43); } else for(const a of [-.1,.1]) span(q, pants, a-.08,a+.08, 0,.85, -.08,.09);
     cyl(q, m, .17,.55, 0,1.1+y,0,'',.2); for(const a of [-1,1]){ bar(q, m, V(a*.22,1.33+y,0), V(a*.26,1.08+y,.12), .05); bar(q, skin, V(a*.26,1.08+y,.12), V(a*.12,1.15+y,.36), .04); } cyl(q, skin, .05,.1, 0,1.42+y,0); mesh(q, new THREE.SphereGeometry(.12,12,9), skin, 0,1.56+y,0).scale.y=1.12; mesh(q, new THREE.SphereGeometry(.13,12,8,0,Math.PI*2,0,Math.PI*.6), hair, 0,1.57+y,-.02); };
   person(MW-1.2,0,2.8,Math.PI/2,0x30343a,true); person(MW-1.85,.14,2.8,Math.PI/2,0xc98aa0); person(7.0,.06,4.5,.2,0xe3dfd2);
   seed=sv; return bake(R);
@@ -4568,7 +4584,7 @@ function boonma(){
   span(g, steel, 4.2,6.2, .82,.86, .5,1.1); for(const x of [4.26,6.14]) for(const z of [.56,1.04]) span(g, steel, x-.025,x+.025, 0,.82, z-.025,z+.025); cyl(g, clay, .13,.26, 4.6,.99,.8,'',.19); bar(g, wood, V(4.6,1.0,.8), V(4.72,1.4,.85), .03);
   for(let k=0;k<3;k++) cyl(g, wht, .13,.04, 5.1+k*.35,.88,.8,'',.17); for(let k=0;k<3;k++) mesh(g, new THREE.SphereGeometry(.09,7,5), k===1?leaf2:chick, 5.1+k*.35,.92,.8).scale.y=.5;
   // คน
-  const person=(x,y0,z,ry,shirt,sit,apron)=>{ const q=new THREE.Group(), y=sit?-.38:0, m=std(shirt,.8,0); q.position.set(x,y0,z); q.rotation.y=ry; g.add(q);
+  const person=(x,y0,z,ry,shirt,sit,apron)=>{ const y=sit?-.38:0, m=std(shirt,.8,0), q=folk(spotAt(g, x,y0,z, ry), sit?{id:ry?man():woman(), clip:'sit', seat:.45, foot:.02}:apron?{id:x>5?'chef-female-01':x>1?'female-adult-17':'male-adult-16', rest:'forward'}:{id:man()});
     if(sit) for(const a of [-.1,.1]){ span(q, pants, a-.075,a+.075, .42,.57, -.08,.42); span(q, pants, a-.065,a+.065, .04,.45, .3,.43); } else for(const a of [-.1,.1]) span(q, pants, a-.08,a+.08, 0,.85, -.08,.09);
     cyl(q, m, .17,.55, 0,1.1+y,0,'',.2); if(apron) span(q, navy, -.16,.16, .6,1.25, .12,.205); for(const a of [-1,1]){ bar(q, m, V(a*.22,1.33+y,0), V(a*.26,1.08+y,.12), .05); bar(q, skin, V(a*.26,1.08+y,.12), V(a*.12,1.1+y,.36), .04); }
     cyl(q, skin, .05,.1, 0,1.42+y,0); mesh(q, new THREE.SphereGeometry(.12,12,9), skin, 0,1.56+y,0).scale.y=1.12; mesh(q, new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI*.52), hair, 0,1.58+y,-.015); };
@@ -4715,7 +4731,7 @@ function canal(p){
       const DS=12, at=(dE,depth)=>{ dE+=DS; let i=N;   // DS: เลื่อนกลุ่มร้านทั้งหมดลึกเข้าไปในหมู่บ้าน (ม.)
         while(i>1 && len-dl[i]<dE) i--; const q=pts[i], a=pts[i-1], b=pts[i+1], tx=b[0]-a[0], tz=b[1]-a[1], l=Math.hypot(tx,tz);
         let nx=tz/l, nz=-tx/l; if(nx>0){ nx=-nx; nz=-nz; } const o=rw+2.3+depth/2, g=new THREE.Group(); g.position.set(q[0]+nx*o,0,q[1]+nz*o); g.rotation.y=Math.atan2(-nx,-nz); p.add(g); return g; };
-      const person=(g,x,z,ry,shirt)=>{ const h=new THREE.Group(), m=std(shirt,.8,0); h.position.set(x,0,z); h.rotation.y=ry; g.add(h); for(const s of [-.1,.1]) span(h, std(0x3a3f3a,.8,0), s-.08,s+.08, 0,.85, -.08,.09);
+      const person=(g,x,z,ry,shirt)=>{ const m=std(shirt,.8,0), h=folk(spotAt(g, x,0,z, ry), {id:man()}); for(const s of [-.1,.1]) span(h, std(0x3a3f3a,.8,0), s-.08,s+.08, 0,.85, -.08,.09);
         cyl(h, m, .17,.55, 0,1.1,0,'',.2); for(const s of [-1,1]) bar(h, m, V(s*.22,1.33,0), V(s*.25,1.0,.05), .05); mesh(h, new THREE.SphereGeometry(.12,12,9), skin, 0,1.56,0).scale.y=1.12; mesh(h, new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI*.52), std(0x1c1814,.9,0), 0,1.58,-.015); };
       // 1) J&T Express: ตู้คอนเทนเนอร์เมทัลชีทแดง ป้ายตัวอักษรขาวบนแผงบน กระจกกรอบดำ ประตูกลาง กันสาดผ้าใบลายแดงขาว ไม้พุ่มหน้าร้าน
       { const W=4.6, D=2.7, g=at(17.5,D), red=rib(0xc8322e), x0=-W/2, x1=W/2, zf=D/2;
@@ -5360,7 +5376,7 @@ function canal(p){
               bar(PG[0], bl, V(px+sx*.2,1.2,pz), V(px+sx*.21,.92,pz+.08), .045);                             // ต้นแขน
               bar(PG[0], sk, V(px+sx*.21,.92,pz+.08), V(px+sx*.08,.84,pz+.26), .035);                        // แขนวางบนตัก
               mesh(PG[0], new THREE.SphereGeometry(.04,8,6), sk, px+sx*.07,.83,pz+.28); }
-            cyl(PG[0], sk, .05,.1, px,1.29,pz);
+            folk(spotAt(PG[0], px,0,pz), {id:'female-adult-05', clip:'chair', seat:.68, foot:.3, body:PG[0]}); cyl(PG[0], sk, .05,.1, px,1.29,pz);
             mesh(PG[0], new THREE.SphereGeometry(.11,14,10), sk, px,1.44,pz).scale.set(1,1.12,1);           // ศีรษะ
             mesh(PG[0], new THREE.SphereGeometry(.12,14,10), hr, px,1.47,pz-.025).scale.set(1.02,1.1,1);    // ผมคลุมศีรษะ
             span(PG[0], hr, px-.12,px+.12, 1.08,1.45, pz-.13,pz-.04); }                                     // ผมยาวประบ่า
@@ -5376,7 +5392,7 @@ function canal(p){
               bar(PG[1], po, V(px+sx*.23,1.24,pz), V(px+sx*.24,1.02,pz+.05), .05);                           // แขนเสื้อสั้น
               bar(PG[1], sk, V(px+sx*.24,1.02,pz+.05), V(px+sx*.13,.86,pz+.32), .04);                        // แขนวางบนเข่า
               mesh(PG[1], new THREE.SphereGeometry(.045,8,6), sk, px+sx*.12,.85,pz+.35); }
-            cyl(PG[1], sk, .055,.1, px,1.34,pz);
+            folk(spotAt(PG[1], px,0,pz), {id:'male-adult-13', clip:'chair', seat:.68, foot:.3, body:PG[1]}); cyl(PG[1], sk, .055,.1, px,1.34,pz);
             mesh(PG[1], new THREE.SphereGeometry(.12,14,10), sk, px,1.5,pz).scale.set(1,1.12,1);            // ศีรษะ
             mesh(PG[1], new THREE.SphereGeometry(.124,14,10,0,Math.PI*2,0,1.3), hr, px,1.52,pz-.01); }       // ผมสั้น
           // ผู้โดยสารเบาะหลัง นั่งหันหน้าออกท้ายรถ: ชายเสื้อเชิ้ตขาว กางเกงสแลคดำ วางเท้าบนแผ่นพักเท้าท้ายรถ
@@ -5392,7 +5408,7 @@ function canal(p){
               bar(PG[2], wt, V(px+sx*.23,1.24+yo,q), V(px+sx*.24,1.02+yo,q-.05), .05);                       // แขนเสื้อ
               bar(PG[2], sk, V(px+sx*.24,1.02+yo,q-.05), V(px+sx*.13,.86+yo,q-.32), .04);                    // แขนวางบนเข่า
               mesh(PG[2], new THREE.SphereGeometry(.045,8,6), sk, px+sx*.12,.85+yo,q-.35); }
-            cyl(PG[2], sk, .055,.1, px,1.34+yo,q);
+            folk(spotAt(PG[2], px,0,q, Math.PI), {id:'business-male-06', clip:'chair', seat:.74, foot:.32, body:PG[2]}); cyl(PG[2], sk, .055,.1, px,1.34+yo,q);
             mesh(PG[2], new THREE.SphereGeometry(.12,14,10), sk, px,1.5+yo,q).scale.set(1,1.12,1);          // ศีรษะ
             mesh(PG[2], new THREE.SphereGeometry(.124,14,10,0,Math.PI*2,0,1.3), hr, px,1.52+yo,q+.01); }     // ผมสั้น
           // ผู้โดยสารหญิงเบาะหลังฝั่งซ้าย หันหน้าออกท้ายรถ: เสื้อสีเหลืองมัสตาร์ด กางเกงสีครีม ผมยาวมัดหางม้า กระเป๋าถือบนตัก
@@ -5407,7 +5423,7 @@ function canal(p){
               bar(PG[3], sk, V(px+sx*.21,.94+yo,q-.06), V(px+sx*.08,.88+yo,q-.24), .035);                    // แขนจับกระเป๋าบนตัก
               mesh(PG[3], new THREE.SphereGeometry(.04,8,6), sk, px+sx*.07,.87+yo,q-.26); }
             span(PG[3], bg, px-.13,px+.13, .8+yo,1.0+yo, q-.32,q-.2); bar(PG[3], bg, V(px-.08,1.0+yo,q-.26), V(px+.08,1.0+yo,q-.26), .012);   // กระเป๋าถือ
-            cyl(PG[3], sk, .05,.1, px,1.29+yo,q);
+            folk(spotAt(PG[3], px,0,q, Math.PI), {id:'female-adult-01', clip:'chair', seat:.74, foot:.32, body:PG[3]}); cyl(PG[3], sk, .05,.1, px,1.29+yo,q);
             mesh(PG[3], new THREE.SphereGeometry(.11,14,10), sk, px,1.44+yo,q).scale.set(1,1.12,1);          // ศีรษะ
             mesh(PG[3], new THREE.SphereGeometry(.12,14,10), hr, px,1.47+yo,q+.025).scale.set(1.02,1.1,1);   // ผมคลุมศีรษะ
             mesh(PG[3], new THREE.SphereGeometry(.05,8,6), hr, px,1.46+yo,q+.14);                            // มวยผม
@@ -5416,6 +5432,7 @@ function canal(p){
           { const sw=mesh(gc, new THREE.TorusGeometry(.15,.018,6,16), bk, -.25,1.02,.38); sw.rotation.x=-1.05; bar(gc, bk, V(-.25,.85,.6), V(-.25,1.0,.42), .02); }
           // คนขับ: เจ้าหน้าที่ Fire man ชุดหมีสีแดงส้ม แถบสะท้อนแสงเหลือง/เงิน หมวกแก๊ปแดง นั่งเบาะหน้าฝั่งพวงมาลัย มือจับพวงมาลัย
           { const dx=-.25, fr=std(0xd8401f,.7,0), rf=std(0xe8e46a,.35,.3,null,0,{emissive:0x2a2a00}), sk=std(0xb98462,.75,0), sh=std(0x111111,.5,0), hz=-.22;
+            const D=folk(spotAt(gc, dx,0,hz), {id:'construction-male-07', clip:'chair', seat:.68, foot:.3, hands:[[-.13,1.0,.5],[.13,1.0,.5]]}), db=spotAt(D, -dx,0,-hz); (gc=>{
             span(gc, fr, dx-.19,dx+.19, .68,1.26, hz-.12,hz+.1);                                          // ลำตัว
             span(gc, fr, dx-.22,dx+.22, 1.12,1.3, hz-.12,hz+.11);                                         // ไหล่
             for(const y of [.86,1.0]) span(gc, rf, dx-.195,dx+.195, y,y+.04, hz-.125,hz+.105);           // แถบสะท้อนแสงรอบตัว
@@ -5431,7 +5448,7 @@ function canal(p){
             span(gc, M.galv, dx-.17,dx-.05, 1.1,1.16, hz+.1,hz+.115);                                     // ป้ายชื่อ/โลโก้หน้าอก
             cyl(gc, sk, .055,.1, dx,1.33,hz);
             mesh(gc, new THREE.SphereGeometry(.12,14,10), sk, dx,1.49,hz).scale.set(1,1.12,1);            // ศีรษะ
-            cyl(gc, fr, .13,.08, dx,1.6,hz); span(gc, fr, dx-.11,dx+.11, 1.57,1.59, hz+.08,hz+.2); }       // หมวกแก๊ปแดง ปีกหน้า
+            cyl(gc, fr, .13,.08, dx,1.6,hz); span(gc, fr, dx-.11,dx+.11, 1.57,1.59, hz+.08,hz+.2); })(db); }       // หมวกแก๊ปแดง ปีกหน้า
           // ล้อ 4 ล้อ
           for(const s of [-1,1]) for(const z of [-.78-E,.8]){ cyl(gc, tyre, .26,.2, s*.56,.26,z,'x'); cyl(gc, M.galv, .12,.21, s*.56,.26,z,'x'); }
           // เสาหลังคา กระจกบังลม หลังคาผ้าใบ
@@ -5570,6 +5587,7 @@ function canal(p){
           (dx=>{                                                                                         // ขยับเก้าอี้+ตัว รปภ. ชิดโต๊ะขึ้น 20 ซม.
           span(kg, blu, dx-.55,dx-.1, .44,.48, dz-.22,dz+.22); span(kg, blu, dx-.58,dx-.53, .48,.95, dz-.22,dz+.22);   // เก้าอี้
           for(const [x,z] of [[dx-.53,dz-.2],[dx-.12,dz-.2],[dx-.53,dz+.2],[dx-.12,dz+.2]]) span(kg, M.galv, x-.015,x+.015, .14,.44, z-.015,z+.015);
+          const G=folk(spotAt(kg, dx-.37,.14,dz, Math.PI/2), {id:'security-female-01', clip:'sit', seat:.36}), gb=spotAt(spotAt(G, 0,0,0, -Math.PI/2), .37-dx,-.14,-dz); (kg=>{
           for(const z of [dz-.1,dz+.1]){ span(kg, pant, dx-.45,dx+.05, .48,.62, z-.07,z+.07);              // ต้นขา
             span(kg, pant, dx-.02,dx+.1, .16,.6, z-.06,z+.06); span(kg, M.black, dx-.02,dx+.2, .14,.2, z-.06,z+.06); }   // แข้ง รองเท้า
           span(kg, nav, dx-.5,dx-.25, .6,1.15, dz-.2,dz+.2);                                               // ลำตัวเสื้อ รปภ.
@@ -5579,7 +5597,7 @@ function canal(p){
             span(kg, skin, dx+.2,dx+.3, .8,.86, z-.045,z+.045); }                                          // มือวางบนโต๊ะ
           span(kg, skin, dx-.42,dx-.33, 1.15,1.2, dz-.05,dz+.05);
           mesh(kg, new THREE.SphereGeometry(.12,12,10), skin, dx-.37,1.3,dz);                              // ศีรษะ
-          cyl(kg, nav, .13,.07, dx-.37,1.41,dz); span(kg, M.black, dx-.3,dx-.15, 1.38,1.4, dz-.1,dz+.1); })(dx+.2);  // หมวก
+          cyl(kg, nav, .13,.07, dx-.37,1.41,dz); span(kg, M.black, dx-.3,dx-.15, 1.38,1.4, dz-.1,dz+.1); })(gb); })(dx+.2);  // หมวก
           // ป้อม รปภ. ด้านหลังจุดที่ รปภ. นั่ง: ตู้สีขาวกระจกรอบด้าน หลังคาแบนยื่น ประตูด้านข้าง (ทิศเข้าพื้นที่)
           { const b0=dx-2.45, b1=dx-.9, c0=dz-.85, c1=dz+.85, H=2.45, cl=std(0x9fc2d0,.08,.3); cl.transparent=true; cl.opacity=.35; cl.depthWrite=false; cl.userData.noCast=true;
             span(kg, M.conc, b0-.05,b1+.05, .14,.24, c0-.05,c1+.05);                                     // ฐาน
@@ -5666,7 +5684,7 @@ const genCut = (() => { GENRM.c=GENRM.p.localToWorld(V(GENRM.cx,0,GENRM.cz));   
     planes[0].set(V(0,-1,0),a.y+.03); planes[1].set(V(-1,0,0),a.x); planes[2].set(V(1,0,0),-b.x); planes[3].set(V(0,0,-1),a.z); planes[4].set(V(0,0,1),-b.z); };
   bldG.traverse(o => { if(o.isMesh) Object.assign(o.material, {clippingPlanes:planes, clipIntersection:true, clipShadows:true}); });
   const mats=new Set(), rcv=[]; for(const g of [bldG, ...genMov.map(m=>m.o)]) g.traverse(o => { if(o.isMesh && (g!==bldG || INM.has(o.material))){ mats.add(o.material); rcv.push([o, o.receiveShadow]); } });   // เฉพาะของภายใน
-  const c = {on:false, R:null, set(v, R=GENRM){ if(v) fit(R); const ch=c.on!==v || (v && c.R!==R); c.on=v; c.R=v?R:null; renderer.localClippingEnabled=v;
+  const c = {on:false, R:null, cuts:p=>c.on && planes.every(q=>q.distanceToPoint(p)<0), set(v, R=GENRM){ if(v) fit(R); const ch=c.on!==v || (v && c.R!==R); c.on=v; c.R=v?R:null; renderer.localClippingEnabled=v;
     if(ch && c.ins!==v){ c.ins=v; IN_U.value=v?1:0; for(const [o,r] of rcv) o.receiveShadow=v?false:r; mats.forEach(m=>m.needsUpdate=true); }   // ทุกมุมมองภายใน (MSC ชั้น 1, ห้อง Generator): ของภายในห้องและเครื่อง GEN ไม่รับเงาแดด (อยู่ในอาคาร) ผนังนอกอาคารยังมีเงาตามปกติ
     $('bGen').setAttribute('aria-pressed', v && R===GENRM); $('bMsc').setAttribute('aria-pressed', v && R===MSC.R); $('bF4').setAttribute('aria-pressed', v && R===F4.R); F4.caps.visible=F4.air.visible=v && R===F4.R;
     if(typeof gcText==='function') gcText();
@@ -5674,16 +5692,16 @@ const genCut = (() => { GENRM.c=GENRM.p.localToWorld(V(GENRM.cx,0,GENRM.cz));   
   return c; })();
 // ── คนเดินไปมาในลานจอดหลังตึก และคนเดินไปขึ้นรถแล้วขับออก (ไม่ bake รวมกับอาคาร)
 const yardMk = (() => { const skn=std(0xc08a62,.7,0), hr=std(0x1e1a17,.8,0), shoe=std(0x1c1c1c,.8,0);
-  return (shirt,pants,bag)=>{ const g=new THREE.Group(), m=std(shirt,.8,0), pm=std(pants,.8,0);
+  return (shirt,pants,bag,id)=>{ const g=new THREE.Group(), m=std(shirt,.8,0), pm=std(pants,.8,0);
     const legs=[-.1,.1].map(a=>{ const q=new THREE.Group(); q.position.set(a,.9,0); g.add(q);
       span(q, pm, -.075,.075, -.82,0, -.075,.075); span(q, shoe, -.06,.06, -.9,-.82, -.08,.16); return q; });
     span(g, pm, -.18,.18, .82,.98, -.1,.1); cyl(g, m, .17,.55, 0,1.2,0,'',.2);
     const arms=[-1,1].map(a=>{ const q=new THREE.Group(); q.position.set(a*.25,1.42,0); g.add(q);
       span(q, m, -.05,.05, -.3,.02, -.05,.05); span(q, skn, -.04,.04, -.56,-.3, -.04,.04); return q; });
-    if(bag) span(arms[1], std(bag,.7,0), -.05,.05, -.82,-.52, -.15,.15);                                   // กระเป๋าถือ
+    if(bag) span(carry(arms[1],'hang',-.52), std(bag,.7,0), -.05,.05, -.3,0, -.15,.15);                                   // กระเป๋าถือ
     cyl(g, skn, .05,.1, 0,1.52,0); mesh(g, new THREE.SphereGeometry(.12,12,9), skn, 0,1.66,0).scale.y=1.12;
     mesh(g, new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI*.52), hr, 0,1.68,-.015);
-    scene.add(g); return {g,legs,arms}; }; })();
+    scene.add(g); folk(g, {id, arms}); return {g,legs,arms}; }; })();
 const yPt = (x,z) => V(x+DX, 0, BLD.z1+z+DZ);                                                      // พิกัดลานหลังตึก (z นับจาก BLD.z1) → พิกัดโลก
 function yPath(w){ w.seg=[]; w.L=0; for(let i=1;i<w.pts.length;i++){ const l=w.pts[i].distanceTo(w.pts[i-1]); w.seg.push(l); w.L+=l; } return w; }
 function yPose(w, d, s, dir=1){                                                                    // วางคนที่ระยะ d บนเส้นทาง, s = ระยะสะสม (จังหวะก้าว)
@@ -5694,19 +5712,19 @@ function yPose(w, d, s, dir=1){                                                 
   w.legs[0].rotation.x=.45*sw; w.legs[1].rotation.x=-.45*sw; w.arms[0].rotation.x=-.4*sw; w.arms[1].rotation.x=.4*sw; }
 // คนเดินกลับไปกลับมา: ph = จุดเริ่มต้น (ม.)
 const yardWalkers = [
-  {...yardMk(0xf2f2ee,0x3b3f46), pts:[yPt(.6,14.1),yPt(-10.4,14.1)], v:1.1, ph:9},                    // เดินตามทางวิ่งกลางลาน ฝั่งเหนือ
-  {...yardMk(0x8a8f96,0x24272b), pts:[yPt(-7,14.6),yPt(-7,17.6)], v:1.0, ph:0},                       // เดินเข้า-ออกช่องจอดว่างแถวเหนือ
+  {...yardMk(0xf2f2ee,0x3b3f46,0,'business-male-06'), pts:[yPt(.6,14.1),yPt(-10.4,14.1)], v:1.1, ph:9},                    // เดินตามทางวิ่งกลางลาน ฝั่งเหนือ
+  {...yardMk(0x8a8f96,0x24272b,0,'male-adult-14'), pts:[yPt(-7,14.6),yPt(-7,17.6)], v:1.0, ph:0},                       // เดินเข้า-ออกช่องจอดว่างแถวเหนือ
 ].map(yPath);
 // ผู้โดยสารรถกอล์ฟ: เมื่อรถจอดใต้กันสาดหน้าตึก Call Center ลงจากรถทีละคนทางด้านขวา (ฝั่งประตู) เดินขึ้นบันไดเข้าประตูเลื่อนอัตโนมัติ
 //   คนเดินแต่งกายตรงกับคนที่นั่งในรถ (ตามลำดับ: หญิงชมพูแถวกลาง, ชายโปโลกรมท่า, ชายเชิ้ตขาวเบาะหลัง, หญิงเสื้อมัสตาร์ดเบาะหลัง)
 const golfOff = (() => {
   const hr=std(0x1a1512,.8,0);
-  const mk=(sh,pa,bag,f)=>{ const w=yardMk(sh,pa,bag); if(f) f(w.g); w.g.visible=false; return w; };
+  const mk=(sh,pa,bag,id,f)=>{ const w=yardMk(sh,pa,bag,id); if(f) f(w.g); w.g.visible=false; return w; };
   const W=[
-    mk(0xf2b8c6,0xc99a78,null, g=>{ span(g, std(0x2b3550,.8,0), -.2,.2, .3,.98, -.15,.15); span(g, hr, -.12,.12, 1.3,1.68, -.16,-.06); }),   // กระโปรงยาว ผมยาว
-    mk(0x1f2a44,0x46658c),
-    mk(0xeef0f2,0x23252a),
-    mk(0xd9a23a,0xe4d8c0,0x5a3a2a, g=>{ mesh(g, new THREE.SphereGeometry(.05,8,6), hr, 0,1.68,-.14); span(g, hr, -.035,.035, 1.42,1.66, -.17,-.12); })];   // หางม้า
+    mk(0xf2b8c6,0xc99a78,null,'female-adult-05', g=>{ span(g, std(0x2b3550,.8,0), -.2,.2, .3,.98, -.15,.15); span(g, hr, -.12,.12, 1.3,1.68, -.16,-.06); }),   // กระโปรงยาว ผมยาว
+    mk(0x1f2a44,0x46658c,null,'male-adult-13'),
+    mk(0xeef0f2,0x23252a,null,'business-male-06'),
+    mk(0xd9a23a,0xe4d8c0,0x5a3a2a,'female-adult-01', g=>{ mesh(g, new THREE.SphereGeometry(.05,8,6), hr, 0,1.68,-.14); span(g, hr, -.035,.035, 1.42,1.66, -.17,-.12); })];   // หางม้า
   const seat=[[.25,-1.07],[-.25,-1.07],[.22,-1.63],[-.22,-1.63]];                                    // ตำแหน่งที่นั่งในพิกัดรถ (แถวกลาง/เบาะหลัง)
   return {W, seat, v:1.1, gap:2.6, wait:1.2};
 })();
@@ -5734,7 +5752,7 @@ function golfPaxStep(now){
 //   ประตูกระจกบานเลื่อนคู่ทั้งสองแห่งเปิดอัตโนมัติเมื่อเดินเข้าใกล้ และปิดเองหลังเดินผ่าน วนทุกรอบ
 const ccWalk = (() => {
   const L=(x,z)=>V(x+DX,0,z+DZ), x0=BLD.x0, nE=CCD.x, ez=CCD.z, wx=x0-5.3, kx=CCD.kx, kz=CCD.kz;
-  const p=yardMk(0xf6dfe4,0xc9977a,0x2b2b2e);
+  const p=yardMk(0xf6dfe4,0xc9977a,0x2b2b2e,'female-adult-02');
   span(p.g, std(0x24304a,.7,0), -.2,.2, .5,.98, -.14,.14);                                            // กระโปรงทรงสอบสีกรมท่า
   span(p.g, std(0x1e1a17,.8,0), -.12,.12, 1.3,1.68, -.16,-.06);                                        // ผมยาวสีดำ
   span(p.g, std(0x2a2d6e,.6,0), -.025,.025, 1.05,1.42, .171,.18);                                      // สายคล้องบัตรพนักงาน
@@ -6001,7 +6019,8 @@ const f4Crew = (() => {
     THREE.ShaderChunk.lights_fragment_begin.split(RE_DIRECT).join('directLight.direction=normalize(vec3(.45,.75,.6)); directLight.color*=.62; '+RE_DIRECT)); }; return m; };
   const dark=IN(std(0x0d1017,.6,.3)), GL=c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).convertSRGBToLinear(), toneMapped:false});
   const make=crewKit({b:CIN(std(0xffffff,.6,.08),{vertexColors:true,envMapIntensity:.5}), f:CIN(std(0xe4dad4,.8,0,tex(crewFace())),{envMapIntensity:.5}), h:CIN(std(0xffffff,.55,0),{vertexColors:true,envMapIntensity:.5}), g:GL(CREW_C.glow)});
-  const mk=()=>{ const c=make(); c.g.visible=false; scene.add(c.g); return c; };
+  const crewM=['business-male-06','male-adult-08','construction-male-05','male-adult-14','business-female-02','business-male-07']; let nC=0;
+  const lit=CIN({}).onBeforeCompile, mk=()=>{ const c=make(); c.g.visible=false; scene.add(c.g); folk(c.g, {id:crewM[nC++], arms:c.arms, elbows:c.elbows, patch:lit, order:-1}); return c; };
   // ท่าเดิน: งอเข่าขาที่ก้าวไปข้างหน้า งอศอก และลดตัวลงตามช่วงก้าว (s = ระยะสะสม, mv = กำลังเดิน)
   const gait=(w,s,mv)=>{ const ph=s*Math.PI/.75, c=Math.cos(ph), k=mv?1:0; w.legs.forEach((l,i)=>{ l.rotation.x*=.93; w.knees[i].rotation.x=k*(.08+.85*Math.pow(Math.max(0,i?c:-c),1.4)); }); w.arms.forEach((a,i)=>{ a.rotation.x*=.85; w.elbows[i].rotation.x=-.15-.25*k; });
     let lo=9; w.legs.forEach((l,i)=>{ const h=l.rotation.x, f=h+w.knees[i].rotation.x; for(const z of [-.082,.187]) lo=Math.min(lo, -.37*Math.cos(h)-.5*Math.cos(f)-z*Math.sin(f)); }); return -.87-lo; };   // จุดต่ำสุดของพื้นรองเท้า (ส้น/ปลายเท้า) แตะพื้นพอดี
@@ -6031,7 +6050,7 @@ const f4Crew = (() => {
   S[0].g.position.copy(L(dc+.1,zc(4)-.05)); S[0].g.rotation.y=Math.PI; S[1].g.position.copy(L(xm+.45,zc(4)+.15)); S[1].g.rotation.y=Math.PI*.82;
   for(const s of S) s.g.position.y=top;
   S[0].arms.forEach((a,i)=>{ const q=i?1:-1; a.rotation.set(-.25,0,q*.1); S[0].elbows[i].rotation.set(-1.2,0,-q*.2); }); S[0].head.rotation.x=0;   // สองมือถือแท็บเล็ต
-  { const t=new THREE.Group(); t.position.set(0,1.16,.35); t.rotation.x=.5; S[0].g.add(t); span(t, dark, -.135,.135, -.006,.006, -.09,.09);
+  { const t=new THREE.Group(); t.userData.keep=true; t.position.set(0,1.16,.35); t.rotation.x=.5; S[0].g.add(t); span(t, dark, -.135,.135, -.006,.006, -.09,.09);
     const sc=mesh(t, new THREE.PlaneGeometry(.245,.155), GL(0x7fd4ff), 0,.008,0); sc.rotation.x=-Math.PI/2; sc.renderOrder=-1; t.children[0].renderOrder=-1; }
   S[1].arms[0].rotation.set(-1.15,0,-.05); S[1].elbows[0].rotation.set(-.25,0,0); S[1].arms[1].rotation.set(.05,0,.12); S[1].elbows[1].rotation.set(-.25,0,0);   // ชี้ไปที่ตู้
   const all=[...W, ...S];
@@ -6098,7 +6117,7 @@ const yardCar = (() => {
       const t=new THREE.Mesh(new THREE.BoxGeometry(.01,.24,.16),rm); t.position.set(-2.65-.054,.9,m*.8); hl.add(t); }
     carGlow(hl, [[2.78,.72,.66, 2.4, 1,0, 0],[2.78,.72,-.66, 2.4, 1,0, 0],[-2.76,.9,.8, .9, -1,0, 1],[-2.76,.9,-.8, .9, -1,0, 1]]); }
   const cx=-4.5, cz=5.3+2.45;                                                                     // ช่องที่ 4 แถวชิดตึก (sx[3], z0r+2.45)
-  const drv=yPath({...yardMk(0x2f4f86,0x2a2d33,0x3a3a3a), pts:[yPt(.8,11.3),yPt(cx-1.25,11.3),yPt(cx-1.25,cz+.6)]});
+  const drv=yPath({...yardMk(0x2f4f86,0x2a2d33,0x3a3a3a,'construction-male-05'), pts:[yPt(.8,11.3),yPt(cx-1.25,11.3),yPt(cx-1.25,cz+.6)]});
   // เส้นทาง 3 ช่วง (กระบะงานวิ่งเข้า/ออกชุมสาย TOC-RST):
   //   1) ออกจากซอง → วนตามลูกศรในลาน → ทางวิ่งเหนือ z=128 → ถนนภายในเลนซ้ายขึ้นเหนือ → จอดรอหน้าไม้กั้นขาออก (จองช่วงเวลาที่ไม่ทับรถบนถนน)
   //   2) (ตามเวลาจริง ใช้เส้นทาง C ใน roadDrive) ออกประตู เลี้ยวขวาไปตะวันออก → เลี้ยวซ้ายขึ้นสะพานทางเข้าหมู่บ้าน → ถนนสายหลักไปตะวันตก
@@ -6217,12 +6236,12 @@ function traffic(dt){
 walkYard(0);
 // รปภ. โบกรถบนเกาะกลางหน้าลานจอด: หันหารถที่วิ่งเข้ามาใกล้ โบกกระบองไฟให้ไป / ยกมือให้หยุดเมื่อรถคันนั้นต้องรอ / ไม่มีรถก็ยืนมองซ้ายขวา
 const guard = (() => {
-  const w=yardMk(0x1f2c4d,0x1b2233), g=w.g, vest=std(0xd7e23a,.6,0), rf=std(0xf1f3f4,.3,.2), blk=std(0x15171b,.6,.1), glove=std(0xf6f6f2,.8,0);
+  const w=yardMk(0x1f2c4d,0x1b2233,0,'construction-male-08'), g=w.g, vest=std(0xd7e23a,.6,0), rf=std(0xf1f3f4,.3,.2), blk=std(0x15171b,.6,.1), glove=std(0xf6f6f2,.8,0);
   span(g, vest, -.205,.205, .98,1.44, -.205,.205); for(const y of [1.08,1.26]) span(g, rf, -.21,.21, y,y+.05, -.21,.21);   // เสื้อกั๊กสะท้อนแสง
   span(g, blk, -.19,.19, .93,.98, -.13,.13);                                                       // เข็มขัด
   cyl(g, std(0x1f2c4d,.7,0), .135,.09, 0,1.78,0); span(g, blk, -.1,.1, 1.735,1.75, .08,.23);         // หมวกแก๊ป ปีกหน้า
   for(const a of w.arms) span(a, glove, -.045,.045, -.58,-.47, -.045,.045);                          // ถุงมือขาว
-  cyl(w.arms[0], blk, .02,.14, 0,-.6,0); cyl(w.arms[0], std(0xff3b26,.35,0,null,0,{emissive:0xd01808,emissiveIntensity:.9}), .028,.4, 0,-.86,0);   // กระบองไฟแดง (มือขวา)
+  const bt=carry(w.arms[0],'grip',-.53); cyl(bt, blk, .02,.14, 0,-.07,0); cyl(bt, std(0xff3b26,.35,0,null,0,{emissive:0xd01808,emissiveIntensity:.9}), .028,.4, 0,-.33,0);   // กระบองไฟแดง (มือขวา)
   g.position.set(ISL.x+DX,.18,ISL.z+DZ);
   return {...w, p:[0,0,0,0], range:26}; })();
 function guardStep(t, dt){
@@ -6655,7 +6674,7 @@ const walker = (() => {
       if(l){ mx/=l; mz/=l; want=held.has('run') || to && l>12 ? V1 : V0;
         if((chk-=dt)<=0){ chk=.1; const y=goal.y-sv.eye;                              // ทุก .1 วิ: ข้างหน้ามีกำแพงหรือขอบตกหรือไม่
           const wall=[.75,1.35].some(h=>cast(O.set(goal.x,y+h,goal.z),D.set(mx,0,mz),.35+want*.13).length), g=ground(goal.x+mx*.3,y,goal.z+mz*.3);
-          clear=!wall && g!==null && g>y-1.2; }
+          clear=!wall && g!==null && g>y-1.2 && !crowd.blocks(goal.x,y,goal.z,mx,mz); }
         if(!clear){ want=0; if(to && (stuck+=dt)>.4) to=null; } else stuck=0; }
       sp+=(want-sp)*Math.min(1,dt*10); if(sp<.02) sp=0;
       if(l && clear){ goal.x+=mx*sp*dt; goal.z+=mz*sp*dt; const d=Math.atan2(mx,mz)-yaw; yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*10); touched=true; }
@@ -6667,6 +6686,7 @@ const walker = (() => {
   onDispose(() => { w.set(null); near?.geometry.dispose(); nearM.dispose(); });
   return w; })();
 // เริ่มเดินทันทีเมื่อมาจากหน้าเลือกตัวละคร
+let crowdT=0;
 const WALK_START = {x:-6, y:1.6, z:112, az:0, el:.13, r:4.6};   // ลานหน้าอาคาร หันหน้าเข้าตึก
 function startWalk(){ sv.back=frontView(); sv.on=true; svPlace=false; svUI(); go({...WALK_START}, true); walker.reset(); canvas.focus(); touched=true; }
 { const pg=$('peg'), pf=$('pegf'); let dn=null, dragged=false;
@@ -6844,7 +6864,7 @@ const sevenCust = (() => {
     const hR=rev.at(rev.T)[1].clone().negate().setY(0).normalize();
     const dep=route([RE, RE.clone().addScaledVector(hR,2), W(93.5,-22.3), W(98,-19.9), W(104,vw), W(112,vw), W(118,vw), W(125,vw), W(129.6,vw-1.1), ...vil], 7, 7);
     // คนขับ: ลงทางประตูขวา (+x) เดินตามข้างรถไปหน้าร้าน ผ่านช่องเสากันชนเข้าประตู
-    const p=yardMk(shirt,pants); p.g.visible=false; const bag=span(p.arms[1], bagM, -.06,.06, -.86,-.58, -.12,.12);
+    const p=yardMk(shirt,pants,0,sx<58?'male-adult-16':'male-adult-11'); p.g.visible=false; const bag=carry(p.arms[1],'hang',-.56); span(bag, bagM, -.06,.06, -.3,-.02, -.12,.12);
     const xs=sx+1.3, CD=SEVDOOR[0].p, door=[V(sx+1.05,0,zc-.15), V(xs,0,zc+.1), ...(sx<58 ? [V(xs,0,Z1+2.05), V(61.9,0,Z1+2.1)] : [V(62.2,0,217)]),   // คันซ้าย: เดินเลียบหน้าร้านหน้ากันชนล้อ
       CD.clone().add(V(.64*2.4,0,.768*2.4)), CD.clone()];                                                                       // เข้าประตูมุมเฉียง (ตั้งฉากกับผนังเฉียง ผ่านช่องเสากันชน)
     const wIn=yPath({...p, pts:[...door, ...shop]}), wOut=yPath({...p, pts:[...shop.slice(0,-1).reverse(), ...door.slice().reverse()]});
@@ -6863,7 +6883,7 @@ const sevenCust = (() => {
   const K=[[229.3,0x5b86b8,0x2e3440,1,0xf2f2ee], [230.35,0xe8d27a,0x3a4a6a,0,0,[V(57.2,0,211.3),V(57.2,0,211.0)],18,30,0],
            [226.7,0xd98f8f,0x2e3440,1,0xd4262c,[V(63.9,0,208.7),V(63.9,0,207.2),V(64.2,0,207.1)],16,45,35], [222.95,0x6a8f6a,0x5a4a3a,0],
            [220.4,0x8a6ac4,0x2e3440,1,0xf2f2ee,[V(55.2,0,211.4),V(54.95,0,206.2),V(54.65,0,206.2)],16,40,80]].map(([z,sh,pa,lh,bag,shop,S,st,ph],i)=>{
-    const p=yardMk(sh,pa,bag||undefined), o={p,z,i,S,st,ph,pk:-1,fem:!!lh}; if(lh) span(p.g, hrM, -.12,.12, 1.3,1.68, -.16,-.06);
+    const p=yardMk(sh,pa,bag||undefined,lh?woman():man()), o={p,z,i,S,st,ph,pk:-1,fem:!!lh}; if(lh) span(p.g, hrM, -.12,.12, 1.3,1.68, -.16,-.06);
     if(shop){ const pts=[V(KX,0,z),V(KW,0,z),V(KW,0,Z1+2.05),V(61.9,0,Z1+2.1),CO,CD,V(64.5,0,210.4),V(63.3,0,211.0),...shop];
       o.wIn=yPath({...p,pts}); o.wOut=yPath({...p,pts:pts.slice(0,-1).reverse()}); o.P=st+o.S+(o.wIn.L+o.wOut.L)/vP; }
     return o; });
@@ -6890,7 +6910,7 @@ const sevenCust = (() => {
 //   ทักทาย → หยิบสินค้ายิงบาร์โค้ดทีละชิ้น → ใส่ถุง → รับเงิน (ลูกค้ายื่นเงิน) → ทอนเงิน/ยื่นถุง  ไม่มีลูกค้า: ยืนรอ จัดของ มองไปรอบ ๆ
 //   คนที่ 3 จัดชั้นเหล้า-ไวน์หลังเคาน์เตอร์
 const UNI=std(0xa9c8b4,.8,0), UNG=std(0x2f7a4e,.7,0), LNY=std(0x1f4fa0,.6,0), IDC=std(0xf4f4f0,.5,0), hrS=std(0x1c1814,.9,0);
-const staff=(x,z,ry,o={})=>{ const p=yardMk(0xa9c8b4,0x1e2024), g=p.g; g.position.set(x,.18,z); g.rotation.y=ry;
+const staff=(x,z,ry,o={})=>{ const p=yardMk(0xa9c8b4,0x1e2024,0,o.long?'female-adult-17':'male-adult-08'), g=p.g; g.position.set(x,.18,z); g.rotation.y=ry;
   g.traverse(m=>{ if(m.isMesh && m.material.color && m.material.color.getHex()===0xa9c8b4) m.material=UNI; });
   span(g, UNG, -.1,.1, 1.44,1.48, -.1,.12);                                                            // ปกเสื้อเขียวเข้ม
   span(g, UNG, .05,.13, 1.27,1.29, .166,.178); span(g, std(0xee7a22,.6,0), .07,.11, 1.29,1.33, .168,.176);   // ขอบกระเป๋าอกซ้าย + โลโก้
@@ -7033,8 +7053,7 @@ const heli = (() => {
   box(g, odD, .95,.55,1.6, 0,2.42,-.45); cyl(g, blk, .16,.5, 0,2.45,-1.45,'z');   // ฝาครอบเครื่องยนต์ + ท่อไอเสีย
   cyl(g, blk, .09,.55, 0,2.95,0);                                     // แกนใบพัด
   cyl(g, odD, .03,.6, .25,2.9,.9); cyl(g, odD, .03,.6, -.25,2.9,.9);  // เสาอากาศ
-  sph(skin, .17,.2,.17, .38,1.95,1.15); box(g, suit, .42,.5,.35, .38,1.5,1.05);   // นักบิน
-  sph(skin, .17,.2,.17, -.38,1.95,1.15); box(g, suit, .42,.5,.35, -.38,1.5,1.05);
+  for(const s of [1,-1]){ sph(skin, .17,.2,.17, s*.38,1.95,1.15); box(g, suit, .42,.5,.35, s*.38,1.5,1.05); }   // นักบิน (อยู่หลังลำตัวทึบ มองไม่เห็นจากภายนอก)
   cyl(g, od, .12,4.8, 0,1.75,-3.3,'z',.36);                           // คานหาง เรียวไปทางท้าย
   cyl(g, yel, .2,.28, 0,1.75,-4.55,'z'); cyl(g, wht, .25,.12, 0,1.75,-2.2,'z');   // แถบสีเหลือง/ขาวบนคานหาง
   box(g, od, 1.7,.06,.45, 0,1.75,-4.9);                               // แพนหางระดับ
@@ -7357,6 +7376,7 @@ function frame(now){
   genRun.step(now);
   f4Crew.show(!!(F4.caps && F4.caps.visible && bldG.visible)); if(f4Crew.on && !still){ f4Crew.step(now/1000); dirty=true; }   // ทีมงานห้อง Server ชั้น 4
   if(F4.air && F4.air.visible){ F4.air.material.uniforms.t.value=still?.4:now/1000%1000; F4.air.material.uniforms.h.value=renderer.domElement.height; if(!still) dirty=true; }   // ลมเย็นลอยขึ้นจากพื้นยกชั้น 4
+  crowd.step(clamp(now-crowdT,0,100)/1000, camera, !still); crowdT=now;
   if(!dirty) return; dirty=false;
   const c=Math.cos(cam.el);
   camera.position.set(cam.x+cam.r*c*Math.sin(cam.az), Math.max(.3,cam.y+cam.r*Math.sin(cam.el)), cam.z+cam.r*c*Math.cos(cam.az));
@@ -7377,6 +7397,10 @@ function frame(now){
   golfHead();
   renderer.render(scene,camera);
 }
+// สวมโมเดล Rocketbox ให้ทุกคนในฉาก (ต้องอยู่หลังสร้างคนครบทุกกลุ่ม)
+const crowd = createCrowd({ scene, folk:FOLK, clipped:genCut.cuts, changed(){ dirty=true; },
+  prepare(m,patch){ m.envMapIntensity=patch?.5:.8; m.envMap=scene.environment; envMats.add(m); m.onBeforeCompile=patch||shared.lampPatch; }, release(m){ envMats.delete(m); } });
+onDispose(crowd.dispose);
 // เปิดตรงไปที่เครื่องใดเครื่องหนึ่งได้ เช่น TOC-RST_System_Sim.html#TR5
 { const i=TR.findIndex(t => '#'+t.name === location.hash.toUpperCase()); if(i>=0) select(i, true); else goFront(true); }   // เปิดครั้งแรก: มุมมองหน้า TOC-RST (Front view)
 setLang(); showTemps(); wxLoad();
