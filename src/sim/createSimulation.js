@@ -4014,7 +4014,42 @@ function sevenStore(){
   for(let x=54;x<63;x+=1.9){ span(R, wI, x-.36,x+.36, F,1.75, 204.4,210.2); for(const s of [-1,1]){ const o=mesh(R, new THREE.PlaneGeometry(5.7,1.45), goods, x+s*.37,1.0,207.3); o.rotation.y=s*Math.PI/2; } mesh(R, new THREE.PlaneGeometry(.7,1.45), goods, x,1.0,210.21); }
   for(let x=49;x<66.5;x+=2.5){ span(R, blk, x,x+2.45, F,2.5, 201.2,202); mesh(R, new THREE.PlaneGeometry(2.3,1.9), goods, x+1.22,1.3,202.02); span(R, lamp, x+.05,x+2.4, 2.32,2.46, 202,202.03); }
   span(R, wI, 64.6,65.3, F,1.15, 203.2,208); span(R, grn, 64.58,64.6, .75,.95, 203.2,208); for(const z of [204.7,207.1]) span(R, blk, 64.7,65.1, 1.15,1.5, z-.2,z+.2);   // จุดจ่ายเงิน 2 จุด (เครื่องคิดเงิน)
-  { const o=mesh(R, new THREE.PlaneGeometry(4.6,1.6), liq, X1-.17,1.7,205.5); o.rotation.y=-Math.PI/2; }
+  { const W=3.8, o=mesh(R, new THREE.PlaneGeometry(W,1.6), liq, X1-.17,1.7,205.9), u=o.geometry.attributes.uv; for(let i=0;i<u.count;i++) u.setX(i,u.getX(i)*W/4.6); o.rotation.y=-Math.PI/2; }   // ตัดลายตามความกว้าง ขวดไม่ถูกบีบ
+  // มุมกาแฟสดและอุ่นอาหารหลังเคาน์เตอร์ ระหว่างตู้แช่กับชั้นเหล้า (กลุ่ม K: +x = ไปทางชั้นเหล้า, +z = หันเข้าร้าน, y=0 = พื้นร้าน)
+  { const K=new THREE.Group(); K.position.set(X1-.16,F,202.6); K.rotation.y=-Math.PI/2; R.add(K);
+    const inox=glow(std(0xc3c8cb,.32,.6),GI*.7), dark=std(0x17191b,.35,.35), wood=glow(std(0xa8774a,.6,0),GI*.7), cup=glow(std(0xf6f3ec,.6,0),GI), brn=std(0x5a3420,.6,0), bean=std(0x2c1a10,.6,0), smoke=std(0x6f5a48,.1,.1,null,0,{transparent:true,opacity:.5,depthWrite:false});
+    const font='"Noto Sans Thai",Tahoma,sans-serif', lit=(c,w,h,x,y,z)=>glow(decal(K, c, w,h, x,y,z).material, GI);
+    // ตู้ล่างลายไม้ บานเปิด 4 บาน ท็อปขาว
+    span(K, wood, -1.38,1.36, .08,.86, 0,.56); span(K, dark, -1.38,1.36, 0,.08, 0,.5); span(K, wI, -1.4,1.38, .86,.9, 0,.6);
+    for(let k=0;k<4;k++){ const x=-1.38+k*.685; if(k) span(K, dark, x-.004,x+.004, .1,.84, .56,.563); span(K, inox, x+(k%2?.05:.6),x+(k%2?.07:.62), .55,.75, .56,.585); }
+    span(K, wI, -1.4,1.38, .9,1.5, 0,.012);                                                                // แผ่นกันเปื้อนผนัง
+    // ไมโครเวฟ 4 เครื่อง ซ้อนบนชั้นสเตนเลส 2 ชั้น: ประตูกระจกดำ มือจับ แผงปุ่ม จอเวลาเขียว
+    const panel=cv(96,256,(c,w,h)=>{ c.fillStyle='#22262a'; c.fillRect(0,0,w,h); c.fillStyle='#04150a'; c.fillRect(8,14,w-16,40); c.fillStyle='#4dff8a'; c.font='700 30px monospace'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('0:45',w/2,35);
+      for(let y=0;y<4;y++) for(let x=0;x<3;x++){ c.fillStyle='#d5d9dc'; c.fillRect(11+x*26,70+y*30,21,22); } c.fillStyle='#2f9a4f'; c.fillRect(11,196,34,40); c.fillStyle='#c8342c'; c.fillRect(51,196,34,40); });
+    const door=cv(256,192,(c,w,h)=>{ c.fillStyle='#0d0f11'; c.fillRect(0,0,w,h); const g=c.createRadialGradient(w/2,h/2,10,w/2,h/2,130); g.addColorStop(0,'#5a4526'); g.addColorStop(1,'#15130f'); c.fillStyle=g; c.fillRect(22,20,w-44,h-40);
+      c.fillStyle='#e9e4d6'; c.beginPath(); c.ellipse(w/2,h-52,52,10,0,0,7); c.fill(); c.fillStyle='#b8452e'; c.fillRect(w/2-34,h-76,68,20); c.fillStyle='rgba(0,0,0,.4)'; for(let y=22;y<h-20;y+=6) for(let x=24;x<w-22;x+=6) c.fillRect(x,y,2,2); });
+    for(const x of [-1.33,-.71]){ for(const u of [x+.01,x+.57]) for(const z of [.08,.5]) span(K, inox, u-.01,u+.01, .9,1.64, z-.01,z+.01);
+      for(const y of [.93,1.3]){ span(K, inox, x,x+.58, y-.02,y, .06,.52); span(K, inox, x+.02,x+.56, y,y+.3, .08,.46); span(K, dark, x+.03,x+.55, y+.01,y+.29, .46,.475);
+        lit(door, .37,.25, x+.225,y+.15,.478); lit(panel, .1,.25, x+.485,y+.15,.478); span(K, inox, x+.412,x+.426, y+.04,y+.26, .475,.51); }
+      span(K, inox, x,x+.58, 1.64,1.655, .06,.52); }
+    // แก้วกระดาษซ้อน ฝาแก้ว ขวดไซรัปหัวปั๊ม
+    for(const [x,z,h,q] of [[.0,.16,.42,cup],[.0,.3,.34,cup],[.12,.16,.36,cup],[.12,.3,.3,brn]]){ cyl(K, q, .042,h, x,.9+h/2,z,'',.045); cyl(K, q, .046,.012, x,.9+h,z); }
+    for(const [x,c] of [[-.04,0xc98a2e],[.05,0x7a2f1a],[.14,0xd9c08a]]){ cyl(K, std(c,.2,.1), .032,.2, x,1.0,.46); cyl(K, dark, .012,.07, x,1.135,.46); span(K, dark, x-.008,x+.008, 1.16,1.172, .45,.51); }
+    // เครื่องชงกาแฟอัตโนมัติ: ตัวดำขอบสเตนเลส โถเมล็ดกาแฟ จอสัมผัส หัวจ่ายคู่ ถาดรองน้ำ แก้วกำลังชง
+    { const a=.27, b=.83, m=(a+b)/2; span(K, dark, a,b, .9,1.0, .06,.56); span(K, dark, a,b, 1.0,1.62, .06,.3); span(K, dark, a,b, 1.3,1.62, .3,.5); for(const x of [a,b-.02]) span(K, inox, x,x+.02, .9,1.63, .055,.505);
+      span(K, inox, a+.05,b-.05, 1.0,1.012, .32,.55); for(let k=0;k<9;k++) span(K, dark, a+.07+k*.05,a+.09+k*.05, 1.012,1.014, .34,.53);
+      lit(cv(320,180,(c,w,h)=>{ c.fillStyle='#10151a'; c.fillRect(0,0,w,h); c.textAlign='center'; c.fillStyle='#fff'; c.font=`700 20px ${font}`; c.fillText('เลือกเครื่องดื่ม',w/2,28); ['เอสเปรสโซ','ลาเต้','คาปูชิโน','อเมริกาโน','มอคค่า','โกโก้'].forEach((t,i)=>{ const x=10+i%3*102, y=42+(i/3|0)*68; c.fillStyle=['#6b3b1e','#b98452','#c79a68','#3a2416','#7a4a30','#8a4b2a'][i]; c.fillRect(x,y,96,60); c.fillStyle='#fff'; c.font=`600 17px ${font}`; c.fillText(t,x+48,y+36,90); }); }), .4,.225, m,1.47,.503);
+      for(const s of [-1,1]){ span(K, inox, m+s*.1-.035,m+s*.1+.035, 1.2,1.3, .34,.46); for(const u of [-.015,.015]) cyl(K, inox, .007,.05, m+s*.1+u,1.185,.41); }
+      cyl(K, cup, .034,.1, m-.1,1.064,.42,'',.043); cyl(K, bean, .038,.004, m-.1,1.112,.42); cyl(K, bean, .003,.07, m-.115,1.145,.41); cyl(K, bean, .003,.07, m-.085,1.145,.41);
+      for(const s of [-1,1]){ cyl(K, bean, .075,.11, m+s*.13,1.675,.24,'',.09); cyl(K, smoke, .085,.2, m+s*.13,1.72,.24,'',.105); cyl(K, dark, .11,.02, m+s*.13,1.83,.24); } }
+    // หม้อต้มน้ำร้อนสเตนเลส
+    cyl(K, inox, .13,.42, 1.12,1.15,.3); cyl(K, dark, .135,.04, 1.12,1.38,.3); cyl(K, dark, .02,.04, 1.12,1.42,.3); cyl(K, dark, .14,.04, 1.12,.92,.3); span(K, dark, 1.105,1.135, 1.0,1.05, .42,.5); span(K, red, 1.11,1.13, 1.05,1.075, .47,.5);
+    // ป้ายไฟเหนือเคาน์เตอร์: ชื่อมุมกาแฟ + เมนูและราคา
+    span(K, dark, -1.38,1.36, 2.0,2.62, 0,.06);
+    lit(cv(512,256,(c,w,h)=>{ c.fillStyle='#4a2614'; c.fillRect(0,0,w,h); c.textAlign='center'; c.fillStyle='#fff'; c.font='italic 800 92px Georgia,serif'; c.fillText('all café',w/2,128); c.fillStyle='#f0b52e'; c.font=`700 40px ${font}`; c.fillText('กาแฟสด คั่วบด ทุกแก้ว',w/2,200); }), 1.1,.56, -.8,2.31,.063);
+    lit(cv(768,256,(c,w,h)=>{ c.fillStyle='#f7f0e2'; c.fillRect(0,0,w,h); [['เอสเปรสโซ','35','#4a2412'],['ลาเต้เย็น','45','#c79763'],['คาปูชิโน','45','#a8713f'],['ชาไทย','40','#e07a2c'],['โกโก้','40','#5f321c']].forEach(([t,b,k],i)=>{ const x=77+i*153.6; c.fillStyle='#fff'; c.fillRect(x-68,12,136,h-24);
+      c.fillStyle=k; c.beginPath(); c.moveTo(x-34,50); c.lineTo(x+34,50); c.lineTo(x+25,142); c.lineTo(x-25,142); c.fill(); c.fillStyle='rgba(255,255,255,.55)'; c.fillRect(x-32,50,64,16); c.fillStyle='#ddd'; c.fillRect(x-38,42,76,9); c.fillStyle='#2f7a4e'; c.fillRect(x+6,18,5,26);
+      c.textAlign='center'; c.fillStyle='#2a1a10'; c.font=`700 25px ${font}`; c.fillText(t,x,180,128); c.fillStyle='#d8262c'; c.font=`800 34px ${font}`; c.fillText(b+'.-',x,222); }); }), 1.56,.56, .56,2.31,.063); }
   // แถบป้ายส้ม-เขียว-แดง และโลโก้
   const GK=.42, sW=glow(std(0xf3f3ef,.5,.05),GK), sO=glow(std(0xee7a22,.5,0),GK), sG=glow(std(0x0f7a4a,.5,0),GK*1.3), sR=glow(std(0xd8262c,.5,0),GK*1.3), sign=(...a)=>glow(decal(...a).material,GK);   // ป้ายมีไฟในตัวตอนกลางคืน GK = ความสว่าง
   const strip=(g,a,b)=>{ span(g, sW, a,b, 3.42,4.36, 0,.1); for(let u=a+1;u<b;u+=2) lampAt(g, u,2.9,.9, 3.2, 2); for(const [m,y] of [[sO,4.12],[sG,3.82],[sR,3.52]]) span(g, m, a,b, y,y+.15, .1,.11); };
@@ -6937,7 +6972,7 @@ const staff=(x,z,ry,o={})=>{ const p=yardMk(0xa9c8b4,0x1e2024,0,o.long?'female-a
   for(const a of p.arms) span(a, UNG, -.052,.052, -.32,-.29, -.052,.052);                              // ขอบแขนเสื้อ
   if(o.long) span(g, hrS, -.12,.12, 1.3,1.68, -.16,-.06);                                               // ผมยาวรวบ
   return {...p, x, z, ry, i:o.i||0, male:!o.long}; };
-const CASH=[staff(65.95,204.8,-Math.PI/2,{i:0}), staff(65.95,207.1,-Math.PI/2,{long:1,i:1})], STOCK=staff(67.2,204.1,Math.PI/2,{long:1,i:2});
+const CASH=[staff(65.95,204.8,-Math.PI/2,{i:0}), staff(65.95,207.1,-Math.PI/2,{long:1,i:1})], STOCK=staff(67.2,205.7,Math.PI/2,{long:1,i:2});
 const cStep=(c,t,k,cu)=>{ const a=c.arms, ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x), win=(x,p,q)=>ss((x-p)/.4)*(1-ss((x-q)/.4));
   let ry=c.ry, rA=0, rZ=0, lA=0, cA=0;
   if(k>=0){ const sc=win(k,1.5,7.2), sw=Math.sin((k-1.5)*Math.PI/1.1);                                  // ยิงบาร์โค้ด: แขนขวากวาดสินค้าจากเคาน์เตอร์ผ่านเครื่องสแกน
