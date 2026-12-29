@@ -3514,8 +3514,8 @@ function f2Hall(p){
   wall(x0,zr,xc,zr); wall(xc,zs,xc,zr,[[f4z(337),1.5,'d']]);                                                               // Control Room
   wall(xc,zv,STW.x0-.08,zv,[[f2x(602),1.7,'g']]); wall(f2x(493.8),zs,f2x(493.8),zv,[[(zs+zv)/2,1.8,'g']],fl);             // โถงหน้าห้องเครื่อง ทางลาด 1 ประตูโถงบันได
   wall(xs,zt,STW.x0-.08,zt); wall(xs,zv,xs,zt,[[f4z(289),.8,'d']]); wall(STW.x0-.07,STW.z0,STW.x0-.07,zn,[],fl);           // เก็บของ / ผนังข้างบันได
-  wall(STW.x1+.06,STW.z0,STW.x1+.06,zn,[],fl); wall(STW.x1,z3,10.65,z3,[[4.15,.9,'d'],[6.95,.9,'d'],[10.12,.85,'d']],fl); wall(6.4,z3,6.4,zn,[],fl); wall(9.6,z3,9.6,zn,[],fl);   // ห้องน้ำ 4 / 5
-  wall(xj,zw,10.65,zw,[[5.1,.85,'d'],[7.2,.85,'d'],[9.05,.75,'d'],[10.2,.75,'d']],fl); for(const x of [f2x(381.6),8.45,f2x(325.5)]) wall(x,zj,x,zw,[],fl);   // สุขาภิบาล ไฟฟ้า ที่ล้าง เตรียมอาหาร
+  wall(STW.x1+.06,z3-.06,STW.x1+.06,zn,[],fl); wall(STW.x1,z3,10.65,z3,[[4.15,.9,'d'],[6.95,.9,'d'],[10.12,.85,'d']],fl); wall(6.4,z3,6.4,zn,[],fl); wall(9.6,z3,9.6,zn,[],fl);   // ห้องน้ำ 4 / 5
+  wall(xj,zw,10.65,zw,[[5.1,.85,'d',-1],[7.2,.85,'d',-1],[9.05,.75,'d',-1],[10.2,.75,'d',-1]],fl); for(const x of [f2x(381.6),8.45,f2x(325.5)]) wall(x,zj,x,zw,[],fl);   // สุขาภิบาล ไฟฟ้า ที่ล้าง เตรียมอาหาร
   const zp=f4z(313.75); wall(10.65,zw,10.65,z3,[],fl); wall(10.65,zp,x1,zp,[],fl); wall(12.5,zp,12.5,zn,[[f4z(294),.9,'d']],fl);                 // พักผ่อนพนักงาน / ห้องนอนพนักงาน
   wall(x0,zc,11.1,zc,[[-10.8,1.3,'o'],[-9.2,.85,'d'],[4.46,1.4,'o'],[6.95,1.2,'o']]); for(const x of [-18,-11.56,-10,2.6,6.2,7.68]) wall(x,BLD.z0+.3,x,zc,[],fl);   // แนวช่องท่อ ที่วาง C.D.U. ลิฟต์ ฝั่งใต้
   wall(h0,hz,hx,hz); wall(hx,zc,hx,hz); wall(f4x(458.8),zc,f4x(458.8),hz,[[(zc+hz)/2,1.4,'g']],fl);                       // โถงลิฟต์ปลายทางลาด 2
@@ -3726,7 +3726,11 @@ function stairWell(p){
     for(let i=0;i<=4;i++){ const t=i/4; post(xa,a+H/2*t,zl+(zh-zl)*t); post(xb,m+H/2*t,zh-(zh-zl)*t); }
     const e=k===2?x0+.03:xa; rail(V(e,FL[k+1]+y,zl-.04), V(xb,FL[k+1]+y,zl-.04)); for(let i=0;i<=3;i++) post(e+(xb-e)*i/3,FL[k+1],zl-.04); }          // ราวกันตกขอบช่องโล่ง (ชั้น 4 กั้นเต็มถึงผนัง)
   // ผนังช่องบันไดเหนือชั้น 2 แถบเลขชั้น
-  const c3=F3.cut-.012, c4=F4.cut-.012; for(const [ya,yb] of [[MSC.top,F2.fl],[F2.top,c3],[c3,c4],[c4,top]]){ span(G, WL, x0-.13,x0, ya,yb, z0,z1+.1); span(G, WL, x1,x1+.19, ya,yb, z0,z1+.1); }   // แบ่งที่ระดับตัดของชั้น 3 และ 4
+  // ฝั่งทางเดิน (ตะวันตก): ชั้น 2 และ 4 เปิดโล่งจากโถงบันไดถึงแนวผนังห้องน้ำตามแบบ มีราวกันตกข้างช่องบันได
+  const zo=f4z(300.5)-.06, c3=F3.cut-.012, c4=F4.cut-.012; for(const [ya,yb] of [[MSC.top,F2.fl],[F2.top,c3],[c3,F4.fl],[BLD.h-.3+UP,top]]) span(G, WL, x1,x1+.19, ya,yb, z0,zo);
+  span(G, M.tileG, x1,x1+.19, F4.fl,F4.fl+.01, z0,zo);
+  for(const y of [F2.fl,F4.fl]){ const x=x1+.06; rail(V(x,y+.95,zl), V(x,y+.95,zo)); for(const z of [zl,zo-.03]) post(x,y,z); }
+  for(const [ya,yb] of [[MSC.top,F2.fl],[F2.top,c3],[c3,c4],[c4,top]]){ span(G, WL, x0-.13,x0, ya,yb, z0,z1+.1); span(G, WL, x1,x1+.19, ya,yb, zo,z1+.1); }   // แบ่งที่ระดับตัดของชั้น 3 และ 4
   for(const [ya,yb] of [[MSC.top,F2.fl],[F2.top,F3.fl],[F3.top,F4.fl],[BLD.h-.3+UP,top]]) span(G, WL, x0,x1, ya,yb, z0-.02,z0+.01);                                  // ชั้น 2–4 เปิดออกโถงบันได
   span(G, WL, x0,x1, F2.top,FL[3], z1-.012,z1);
   for(let k=0;k<4;k++) decal(G, cv(256,128,(g,W,H)=>{ g.fillStyle='#17405f'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.font='800 78px "Noto Sans Thai",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('ชั้น '+(k+1),W/2,H/2+4); }), .6,.3, x0+.012,FL[k]+1.75,z0+.65, Math.PI/2);
