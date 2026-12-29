@@ -24,6 +24,7 @@ npm run build    # ทดสอบ production build
 | --- | --- |
 | `src/sim/data.js` | ข้อมูลหม้อแปลงและ Generator (พิกัด โหลด ตู้ที่จ่าย) |
 | `src/sim/createSimulation.js` | โมเดล กล้อง การโต้ตอบ สภาพอากาศ และแอนิเมชัน |
+| `src/sim/sevenGoods.js` | สินค้าใน 7-Eleven: ฉลาก รูปทรง และการเรียงบนชั้น (ผังชั้นวางอยู่ที่ `sevenShelves` ใน `createSimulation.js`) |
 | `src/components/SceneCanvas.tsx` | `<Canvas>` ของ React Three Fiber |
 | `src/components/Simulation.tsx` | เชื่อมฉากเข้ากับ render loop ของ R3F |
 | `src/avatars/catalog.ts` | รายชื่อตัวละครในหน้าเลือก (ไทย/อังกฤษ) |

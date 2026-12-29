@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TR, GEN } from './data';
 import { createCrowd } from '../avatars/crowd';
+import { createGoods } from './sevenGoods';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
 const LU = Math.PI;
@@ -3955,6 +3956,102 @@ function canalShops(){
   { const c=std(0xd8743c,.7,0), u=65.3, v=-20.4; span(g, c, u-.2,u+.2, .1,.14, v-.2,v+.2); cyl(g, c, .16,.7, u,.49,v,'',.03); for(const y of [.2,.42]){ const r=.16-.13*y/.7+.006; cyl(g, wht, r+.005,.09, u,.14+y,v,'',r-.008); } }
   bake(R);
 }
+// ── ชั้นวางสินค้าในร้าน (แบบรูปถ่าย): ตู้แช่เครื่องดื่มประตูกระจกสองชั้น ชั้นกลางร้าน 6 แถว ตู้เย็นเปิดหน้า READY TO EAT ตู้ไอศกรีม ชั้นขนมปัง
+//   สินค้าทุกชิ้นมาจาก sevenGoods.js แสดงเมื่อกล้องอยู่ใกล้ (SEVGOODS.near) ไกลกว่านั้นเห็นภาพสินค้าที่ฉากหลังของชั้น
+const SEVGOODS = {g:null, near:45, x:57.6, z:207.2};
+function sevenShelves({R,F,C,X0,blk,wI,wht,lamp,GI}){
+  const G=createGoods(ANISO), font='"Noto Sans Thai",Tahoma,sans-serif', lit=(p,c,w,h,x,y,z,ry)=>glow(decal(p,c,w,h,x,y,z,ry).material,GI*1.2);
+  const steel=std(0x2c3747,.38,.55), dark=std(0x1a1d20,.5,.3), shf=glow(std(0xd9dde0,.5,.1),GI*.8), maroon=glow(std(0x5c1f24,.5,.05),GI*.7), inox=std(0xc3c8cb,.32,.6);
+  const pane=std(0xbfd6dc,.05,.2); Object.assign(pane,{transparent:true,opacity:.1,depthWrite:false}); pane.userData.noCast=true;
+  const led=std(0xffffff,.5,0,null,0,{emissive:0xf4fbff,emissiveIntensity:.95});
+  const [sO,sG,sR]=[0xf28a1c,0x1fa85a,0xd8322c].map(c=>std(c,.5,0,null,0,{emissive:new THREE.Color(c).convertSRGBToLinear(),emissiveIntensity:.55}));
+  const peg=glow(std(0x33373b,.8,0,tex(cv(64,64,(c,w,h)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,h); c.fillStyle='#555'; for(const x of [16,48]) for(const y of [16,48]){ c.beginPath(); c.arc(x,y,5,0,7); c.fill(); } }),true),.12),GI*.6);
+  // ป้ายราคาใต้ขอบชั้น: เหลือง-ขาว สลับป้ายลดราคาแดง
+  const tagM=glow(std(0xffffff,.6,0,tex(cv(512,32,(c,w,h)=>{ c.fillStyle='#eceeee'; c.fillRect(0,0,w,h); for(let i=0;i<8;i++){ const x=i*64+8, r=i%5===3; c.fillStyle=r?'#d8262c':i%3?'#ffd93a':'#fff'; c.fillRect(x,3,42,26); c.fillStyle=r?'#ffe27a':'#222'; c.textAlign='center'; c.textBaseline='middle'; c.font='800 20px Arial'; c.fillText([15,10,25,39,20,7,35,12][i],x+21,17); } }),true)),GI);
+  const tags=(p,x0,x1,y,z)=>{ const o=mesh(p,new THREE.PlaneGeometry(x1-x0,.034),tagM,(x0+x1)/2,y,z), u=o.geometry.attributes.uv; for(let i=0;i<u.count;i++) u.setX(i,u.getX(i)*(x1-x0)/.62); };
+  const lum=m=>{ m.emissive.setRGB(1,1,1); m.emissiveMap=m.map; m.emissiveIntensity=.22; return glow(m,GI); };                     // สินค้าได้แสงไฟในตู้/ในชั้นทั้งวัน
+  const pic=(rows,W,H,px)=>lum(std(0xffffff,.8,0,tex(G.backing(rows,W,H,px))));
+  const back=(p,rows,W,H,x,y,z)=>mesh(p,new THREE.PlaneGeometry(W,H),rows.isMaterial?rows:pic(rows,W,H),x,y+H/2,z);
+
+  // แนวกันชน (มองไม่เห็น): กระจกและชั้นบาง ๆ ไม่กันคนเดิน จึงใช้กล่องทึบเต็มตู้แทน
+  const solid=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}); solid.userData.noCast=true;
+  span(R, solid, X0+.15,66.5, F,C, 201.18,201.99); span(R, solid, X0+.15,X0+.91, F,C, 202.38,210.62); span(R, solid, 48.2,50.1, F,1.4, 212.63,213.33); span(R, solid, 50.33,52.38, F,1.9, 212.92,213.33);
+  for(const x of [51.3,54,55.9,57.8,59.7,61.6]) span(R, solid, x-.34,x+.34, F,F+1.7, 204.33,210.23);
+
+  // ตู้แช่เครื่องดื่มผนังหลังร้าน: ประตูกระจกกรอบดำ 22 ช่อง ชั้นล่างบานสูง ชั้นบนบานเตี้ย ไฟ LED แนวตั้งข้างประตู
+  { const K=spotAt(R,0,F,201.18), A=48.2, P=.83, N=22, B=A+P*N, D=.82, Y=[.16,.54,.87,1.18,1.49], U=[2.02,2.33], RM=[.35,.3,.28,.28,.3];
+    const W=[['waterBig','waterBig2'],['waterBig2','waterBig'],['waterA','waterB'],['waterB','waterC'],['waterC','waterA'],['sport','vitC'],['vitB','vitC']],
+      S=[['colaBig'],['cola','orange'],['strawb','lime'],['cola','lime'],['canCola','canSoda'],['canSoda','canCola'],['energy','energyB']],
+      E=[['greenTea','honeyTea'],['lemonTea','greenTea'],['honeyTea','lemonTea'],['sport','greenTea'],['energy','energyB'],['canCoffee','canLatte','canBlack'],['canLatte','canCoffee']],
+      J=[['juiceO','juiceG'],['juiceG','juiceO'],['milkBt','milkBtC'],['milk','milkCh','milkSt'],['soy','milk'],['yogDr','yogDrB'],['vitB','vitC']],
+      L=[['beerBt','beerG'],['beerG','beerBt'],['canBeerG','canBeerW'],['canBeerY','canBeerG'],['canBeerW','canBeerY'],['canBeerG','canBeerY'],['canSoda']];
+    const SET=[W,W,S,E,J,W,S,E,L,L,J], tM=new Map();
+    span(K, steel, X0+.15,A, 0,2.8, 0,D); span(K, dark, A,B, 0,2.8, 0,.03); span(K, steel, A,B, 0,.14, .03,D); span(K, steel, A,B, 1.86,2.0, .03,D); span(K, steel, A,B, 2.7,2.8, .03,D); span(K, steel, B,B+.05, 0,2.8, 0,D);
+    span(K, led, A,B, 1.84,1.86, .5,.7); span(K, led, A,B, 2.68,2.7, .5,.7);
+    for(let i=0;i<N;i++){ const x=A+i*P, set=SET[(i/2|0)%SET.length], x0=x+.05, x1=x+P-.05;
+      if(!tM.has(set)) tM.set(set, pic([...Y.map((y,k)=>[set[k],y-.14,RM[k]]),...U.map((y,k)=>[set[5+k],y-.14,.3])],P,2.56,220));
+      back(K, tM.get(set), P,2.56, x+P/2,.14,.3);
+      Y.concat(U).forEach((y,k)=>{ span(K, shf, x0,x1, y-.018,y, .3,.7); tags(K, x0,x1, y-.012,.703); G.shelf(K, set[k], x0+.02,x1-.02, y, .69, k<5?RM[k]:.3, 2); });
+      for(const [a,b] of [[.14,1.86],[2.0,2.7]]){ for(const [p,q] of [[x,x+.04],[x+P-.04,x+P]]) span(K, dark, p,q, a,b, D-.05,D); span(K, dark, x+.04,x+P-.04, a,a+.045, D-.05,D); span(K, dark, x+.04,x+P-.04, b-.045,b, D-.05,D);
+        span(K, pane, x+.04,x+P-.04, a+.045,b-.045, D-.03,D-.02); span(K, led, x+.004,x+.03, a+.05,b-.05, D-.09,D-.06); }
+      const hx=i%2?x+.075:x+P-.075; span(K, inox, hx-.012,hx+.012, .75,1.35, D+.025,D+.045); for(const y of [.78,1.32]) span(K, inox, hx-.01,hx+.01, y-.012,y+.012, D-.01,D+.03);
+      if(i%4===1) lit(K, cv(320,80,(c,w,h)=>{ const t=new Map([[W,['น้ำดื่ม','Drinking water']],[S,['น้ำอัดลม','Soft drinks']],[E,['ชา · กาแฟ','Tea & coffee']],[J,['นม · น้ำผลไม้','Milk & juice']],[L,['เบียร์','Beer']]]).get(set); c.clearRect(0,0,w,h); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font=`800 38px ${font}`; c.fillText(t[0],w/2,26); c.font='600 22px Arial'; c.fillText(t[1],w/2,62); }), .5,.125, x,1.93,D+.004); }
+    // แถบส้ม-เขียว-แดงเรืองแสงเหนือตู้
+    span(K, dark, X0+.15,B+.05, 2.8,C-F, 0,D-.04); [sO,sG,sR].forEach((m,k)=>span(K, m, X0+.95,B+.05, 2.795-k*.042,2.822-k*.042, D,D+.02)); }
+
+  // ชั้นกลางร้าน: สองหน้า 5 ชั้น หัว-ท้ายวางสินค้าโปรโมชัน ป้ายหมวดบนหัวชั้น
+  { const Y=[.12,.46,.78,1.08,1.37], RM=[.31,.29,.27,.26,.27], Z=[204.68,209.88], L=Z[1]-Z[0], zc=(Z[0]+Z[1])/2, H=1.68;
+    const Q={
+      cup:['INSTANT NOODLES','บะหมี่กึ่งสำเร็จรูป',[['nooKor','nooTom'],['nooPork','nooDuck','nooTom'],['cupTom','cupPork','cupSpicy'],['cupSea','cupSpicy','cupTom'],['cupPork','cupSea','cupTom']]],
+      can:['INSTANT MEALS','อาหารกระป๋อง · เครื่องปรุง',[['sauce','chili'],['fish','tuna'],['chili','sauce'],['tuna','fish'],['cupTom','cupSea']]],
+      chip:['SNACKS','ขนมขบเคี้ยว',[['chipY','chipR','prawn'],['chipG','chipB','chipY'],['prawn','corn','chipR'],['chipB','chipG','corn'],['chipR','chipY','chipG']]],
+      sweet:['BISCUITS & SWEETS','คุกกี้ · ลูกอม',[['cookie','wafer'],['wafer','stickBox','cookie'],['stickBox','choc','peanut'],['seaweed','candy','peanut'],['candy','seaweed','choc','gum']]],
+      care:['PERSONAL CARE','ของใช้ส่วนตัว',[['tissue'],['soapG','shampB'],['shampB','shampP','soapG'],['shampP','soapG','shampB'],['tooth','gum']]],
+      home:['HOUSEHOLD','ของใช้ในบ้าน',[['deterg','soften'],['soften','deterg'],['tissue'],['soapG','shampP'],['tissue','tooth']]]};
+    const mats={}; for(const k in Q) mats[k]=pic(Q[k][2].map((r,i)=>[r,Y[i],RM[i]]),L,H,180);
+    const side=(p,k,W)=>{ const o=back(p, mats[k], W,H, 0,0,.045), u=o.geometry.attributes.uv; for(let i=0;i<u.count;i++) u.setX(i,u.getX(i)*W/L);
+      Y.forEach((y,i)=>{ const z=i?.33:.37; span(p, shf, -W/2,W/2, y-.02,y, .03,z); tags(p, -W/2,W/2, y-.014,z+.003); G.shelf(p, Q[k][2][i], -W/2+.02,W/2-.02, y, z, RM[i], 2); }); };
+    [[51.3,'care','home'],[54,'can','care'],[55.9,'sweet','can'],[57.8,'chip','sweet'],[59.7,'chip','chip'],[61.6,'cup','cup']].forEach(([x,e,w])=>{
+      span(R, dark, x-.36,x+.36, F,F+.1, Z[0],Z[1]); span(R, shf, x-.03,x+.03, F+.1,F+H, Z[0]-.02,Z[1]+.02); span(R, wI, x-.05,x+.05, F+H,F+H+.03, Z[0]-.02,Z[1]+.02);
+      side(spotAt(R,x,F,zc,-Math.PI/2), e, L); side(spotAt(R,x,F,zc,Math.PI/2), w, L);
+      for(const [s,k] of [[1,w],[-1,e]]){ const p=spotAt(R,x,F,s>0?Z[1]:Z[0],s>0?0:Math.PI); span(p, dark, -.36,.36, 0,.1, 0,.36); for(const a of [-.37,.35]) span(p, wI, a,a+.02, .1,H, 0,.05); side(p, k, .7);
+        span(p, wI, -.4,.4, H+.02,H+.24, .0,.03); const sg=cv(400,110,(c,W,h)=>{ c.fillStyle='#e9e6f4'; c.fillRect(0,0,W,h); c.fillStyle='#1f8a4a'; c.textAlign='center'; c.textBaseline='middle'; c.font='800 34px Arial'; c.fillText(Q[k][0],W/2,34,376); c.fillStyle='#3a3a44'; c.font=`700 32px ${font}`; c.fillText(Q[k][1],W/2,78,376); }); lit(p, sg, .78,.21, 0,H+.13,.034); lit(p, sg, .78,.21, 0,H+.13,-.004,Math.PI); } }); }
+
+  // ตู้เย็นเปิดหน้าผนังตะวันออก: อาหารพร้อมทาน แซนด์วิช นมพาสเจอร์ไรส์ โยเกิร์ต
+  { const K=spotAt(R,X0+.15,F,206.5,Math.PI/2), Lh=4.1, S=2.05, Y=[.34,.72,1.04,1.34,1.62], RM=[.34,.28,.26,.25,.24];
+    const Q=[['แซนด์วิช · ข้าวปั้น','Sandwich & onigiri',[['bun','sausage'],['sandA','sandB'],['sandB','sandA'],['oniA','oniB'],['oniB','oniA']]],
+      ['อาหารพร้อมทาน','Ready meals',[['mealA','mealB','mealC'],['mealD','mealE','mealA'],['mealB','mealC','mealD'],['mealE','mealA','mealB'],['salad','sausage']]],
+      ['นมพาสเจอร์ไรส์','Pasteurized milk',[['milkBt','milkBtL','milkBtC'],['milkBtL','milkBt'],['milkBtC','milkBt'],['milk','milkCh','milkSt','soy'],['soy','milkSt','milk']]],
+      ['โยเกิร์ต','Yogurt',[['juiceO','juiceG'],['yogCup'],['yogDr','yogDrB'],['yogCup','yogDrB'],['yogDrB','yogDr']]]].reverse();   // +x ของกลุ่ม = เหนือ (z ลดลง)
+    span(K, dark, -Lh,Lh, 0,.12, 0,.74); span(K, dark, -Lh,Lh, .12,.32, .7,.78); span(K, inox, -Lh,Lh, .32,.35, .7,.79); span(K, dark, -Lh,Lh, .12,2.12, 0,.05); span(K, dark, -Lh,Lh, 1.96,2.0, .05,.7);
+    span(K, maroon, -Lh,Lh, 1.92,2.14, .62,.7); span(K, led, -Lh,Lh, 1.945,1.96, .5,.6);
+    for(const x of [-Lh,Lh]) span(K, dark, x-.03,x+.03, 0,2.14, 0,.78);
+    Q.forEach(([t,e,rows],i)=>{ const x=-Lh+S*i, m=x+S/2; if(i) span(K, dark, x-.012,x+.012, .3,1.92, .05,.56);
+      back(K, rows.map((r,k)=>[r,Y[k]-.12,RM[k]]), S,1.8, m,.12,.12);
+      Y.forEach((y,k)=>{ const z=k?.6:.69; span(K, shf, x+.02,x+S-.02, y-.02,y, .06,z); tags(K, x+.02,x+S-.02, y-.014,z+.003); if(k) span(K, led, x+.03,x+S-.03, y-.03,y-.021, z-.06,z-.02); G.shelf(K, rows[k], x+.03,x+S-.03, y, z, RM[k], 2); });
+      lit(K, cv(512,60,(c,w,h)=>{ c.fillStyle='#5c1f24'; c.fillRect(0,0,w,h); c.fillStyle='#fff'; c.textBaseline='middle'; c.textAlign='left'; c.font=`800 32px ${font}`; c.fillText(t,20,h/2); const q=c.measureText(t).width; c.font='600 20px Arial'; c.fillText(e,q+36,h/2+3); }), 1.7,.2, m,2.03,.704); });
+    // ผนังเจาะรูเหนือตู้ แถบสามสี ป้ายนีออน READY TO EAT
+    span(K, peg, -Lh-.4,Lh+2.6, 2.14,C-F, 0,.03); [sO,sG,sR].forEach((m,k)=>span(K, m, -Lh-.4,Lh+.1, 2.72-k*.075,2.765-k*.075, .03,.06));
+    span(K, dark, -1.35,1.35, 2.2,2.5, .03,.05);
+    const neon=decal(K, cv(1024,114,(c,w,h)=>{ c.fillStyle='#1a1d20'; c.fillRect(0,0,w,h); c.textAlign='center'; c.textBaseline='middle'; c.font='800 82px Arial'; c.shadowColor='#ffb02a'; c.shadowBlur=22; c.lineWidth=5; c.strokeStyle='#ffd45a'; c.strokeText('READY TO EAT',w/2+50,h/2+4); c.beginPath(); c.moveTo(70,92); c.lineTo(118,24); c.lineTo(166,92); c.closePath(); c.moveTo(96,92); c.lineTo(96,66); c.lineTo(140,66); c.lineTo(140,92); c.stroke(); }), 2.6,.29, 0,2.35,.054).material; neon.setValues({emissive:0xffffff,emissiveMap:neon.map,emissiveIntensity:.8}); }
+
+  // ผนังหน้าร้านด้านใน: ตู้ไอศกรีมฝากระจก และชั้นขนมปัง
+  { const K=spotAt(R,50.1,F,213.33,Math.PI), ice=[0xf2a0b8,0x6a3a20,0xf6e2a0,0x8ac86a,0xe8602c,0x7ab8e8];
+    span(K, wht, 0,1.9, .08,.8, 0,.7); span(K, dark, .05,1.85, 0,.08, .05,.65); for(const [a,b,c,d] of [[0,1.9,0,.05],[0,1.9,.65,.7],[0,.05,.05,.65],[1.85,1.9,.05,.65]]) span(K, inox, a,b, .8,.9, c,d);
+    for(let i=0;i<12;i++) for(let j=0;j<4;j++) span(K, glow(std(ice[(i*5+j*2)%6],.6,0),GI), .08+i*.148,.21+i*.148, .8,.83+(i*7+j*3)%4*.012, .07+j*.145,.2+j*.145);
+    span(K, pane, .03,1.87, .89,.9, .03,.67); span(K, inox, .93,.97, .9,.915, .03,.67);
+    lit(K, cv(640,200,(c,w,h)=>{ const q=c.createLinearGradient(0,0,w,0); q.addColorStop(0,'#2f9ae0'); q.addColorStop(1,'#e85a9a'); c.fillStyle=q; c.fillRect(0,0,w,h); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font=`900 92px ${font}`; c.fillText('ไอศกรีม',w/2,84); c.font='700 40px Arial'; c.fillText('ICE CREAM',w/2,160); }), 1.8,.56, .95,.45,.704);
+    const B=spotAt(R,51.35,F,213.33,Math.PI), Y=[.2,.52,.84,1.16,1.46], rows=[['bread'],['bun','bread'],['bread','bun'],['bun'],['bun','bread']];
+    span(B, dark, -1.02,1.02, 0,1.8, 0,.03); for(const x of [-1.03,1.01]) span(B, dark, x,x+.02, 0,1.8, 0,.42); back(B, rows.map((r,i)=>[r,Y[i]-.1,.28]), 2.02,1.65, 0,.1,.035);
+    Y.forEach((y,i)=>{ span(B, shf, -1,1, y-.02,y, .03,.4); tags(B, -1,1, y-.014,.403); G.shelf(B, rows[i], -.98,.98, y, .4, .28, 2); });
+    lit(B, cv(640,72,(c,w,h)=>{ c.fillStyle='#b8501c'; c.fillRect(0,0,w,h); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font=`800 42px ${font}`; c.fillText('ขนมปัง  BAKERY',w/2,h/2+2); }), 2.04,.23, 0,1.92,.03); }
+
+  // ชั้นลูกอม-ช็อกโกแลตบนเคาน์เตอร์ ระหว่างเครื่องคิดเงินสองจุด
+  { const K=spotAt(R,64.78,1.15,205.9,-Math.PI/2); span(K, dark, -.4,.4, 0,.02, -.16,.16); span(K, dark, -.4,.4, 0,.34, -.17,-.15);
+    [['gum','choc'],['choc','gum']].forEach((r,i)=>{ span(K, shf, -.4,.4, .02+i*.14,.035+i*.14, -.15,.14-i*.12); G.shelf(K, r, -.38,.38, .036+i*.14, .13-i*.12, .1, 2); }); }
+
+  const m=lum(std(0xffffff,.42,.02,G.map)); SEVGOODS.g=G.build(m); SEVGOODS.g.visible=false; scene.add(SEVGOODS.g);
+}
 const SEVVEND = [], FOODDIN = [];                                                                                 // พนักงานขายในตู้คีออสก์ (ขยับใน sevenCust.kStep)
 const SEVDOOR = [];                                                                                 // ประตูเลื่อนอัตโนมัติ 7-Eleven (ทางเข้า-ออกมุมเฉียง) (สร้างใน sevenStore, ขยับใน sevenCust.step)
 // ── ร้านสะดวกซื้อ 7-Eleven ข้างซอย (แบบรูปถ่ายและภาพถ่ายดาวเทียม) ── พิกัดโลก: หน้าร้านหันไปทางคลอง (+z) มุมหน้าฝั่งตะวันตกปาดเฉียง
@@ -3966,8 +4063,6 @@ function sevenStore(){
   const rib=std(0xe2e3df,.5,.15,ribV,1.1), wall=std(0xe6e6e1,.7,0,gSoft,4), wht=std(0xf3f3ef,.5,.05), roof=std(0xeeeeea,.7,.05), conc=std(0xa9a69d,.95,0,gHard,6), blk=std(0x24272a,.5,.3), flo=std(0xdcdedd,.2,.05), sheet=std(0xb9bcbd,.45,.4,gRib,.5), org=std(0xee7a22,.5,0), grn=std(0x0f7a4a,.5,0), red=std(0xd8262c,.5,0);
   const gl=std(0x9fc0c4,.06,.3); gl.transparent=true; gl.opacity=.2; gl.depthWrite=false; gl.userData.noCast=true;
   const lamp=std(0xffffff,.5,0,null,0,{emissive:0xffffff,emissiveIntensity:.9});
-  const goods=std(0xffffff,.7,0,tex(cv(512,256,(c,w,h)=>{ const pal=['#d9342b','#f0b52e','#2f7fc0','#3c9a55','#f4f1e8','#e77a2c','#7a4aa0','#e56a94','#8ac4d8']; c.fillStyle='#50565a'; c.fillRect(0,0,w,h); let k=7;
-    for(let r=0;r<5;r++){ for(let x=3;x<w-8;){ k=(k*73+41)%997; const bw=9+k%16, bh=26+k%16; c.fillStyle=pal[k%9]; c.fillRect(x,r*51+47-bh,bw,bh); c.fillStyle='rgba(255,255,255,.45)'; c.fillRect(x+2,r*51+47-bh*.65,bw-4,5); x+=bw+2; } c.fillStyle='#e9ebea'; c.fillRect(0,r*51+47,w,4); } })));
   // ชั้นเหล้า-ไวน์หลังเคาน์เตอร์: ขวดไวน์ (คอยาว) วิสกี้/เหล้าขาว (ขวดเหลี่ยม) เบียร์ ฉลากสี เรียง 4 ชั้น
   const liq=std(0xffffff,.35,.1,tex(cv(512,192,(c,w,h)=>{ c.fillStyle='#3a332c'; c.fillRect(0,0,w,h); let k=11; const RH=48;
     const B=[['#1f3b23','#e9dfc2',0],['#4a1018','#f1e6c8',0],['#2a1a10','#d9b45a',0],['#b5651d','#1d1d1d',1],['#c9862a','#f2f0ea',1],['#d8e2da','#2f7fc0',1],['#e7ecef','#c0262c',1],['#6b3b17','#f0b52e',2],['#2c5a2a','#f4f1e8',2]];
@@ -3976,7 +4071,7 @@ function sevenStore(){
         for(let j=0;j<n && x<w-14;j++){ const bw=t===1?13:t===2?8:10, bh=t===2?24:t===1?30:28, nh=t===0?12:t===1?6:7;
           c.fillStyle=bc; c.fillRect(x,yb-bh,bw,bh); c.fillRect(x+bw*.32,yb-bh-nh,bw*.36,nh); c.fillStyle=t===0?'#c8a64a':'#222'; c.fillRect(x+bw*.3,yb-bh-nh-2,bw*.4,3);
           c.fillStyle=lc; c.fillRect(x+1,yb-bh*.62,bw-2,bh*.32); c.fillStyle='rgba(255,255,255,.28)'; c.fillRect(x+1.5,yb-bh+2,1.5,bh-4); x+=bw+2; } x+=3; } } })));
-  const GI=.55, wI=glow(std(0xf3f3ef,.5,.05),GI); glow(flo,GI*.8); glow(goods,GI); glow(liq,GI);                   // ไฟในร้านสว่างตอนกลางคืน: ผิวภายใน (พื้น ฝ้า ชั้นวาง สินค้า เคาน์เตอร์) เรืองตามระดับไฟ GI
+  const GI=.55, wI=glow(std(0xf3f3ef,.5,.05),GI); glow(flo,GI*.8); glow(liq,GI);                   // ไฟในร้านสว่างตอนกลางคืน: ผิวภายใน (พื้น ฝ้า ชั้นวาง สินค้า เคาน์เตอร์) เรืองตามระดับไฟ GI
   // ซอยเลี้ยวหลังร้านไปทางทิศตะวันตก ลานจอดรถคอนกรีต
   poly(std(0x6a6b6a,.95,0,gHard,6), [[42.2,200.05],[46.2,200.05],[46.2,200],[78,200],[78,196],[42.2,196]], -.3,.015);
   const ez=x=>canalEdgeZ(x)+.05, XE=73;
@@ -4011,8 +4106,7 @@ function sevenStore(){
   glaze(gF, sx,LF, 6, -1); glaze(gC, .1,LC-.1, 5, 2, true);   // ทางเข้า-ออกมีประตูเดียวที่มุมเฉียง (ด้านหน้าเป็นกระจกบานติดตาย)
   // ภายในร้าน: โคมไฟ ชั้นวางสินค้า ตู้แช่ เคาน์เตอร์
   for(let x=50;x<66;x+=2.6) for(const z of [203.5,206.5,209.5,212]) if(x<60||z<209) { span(R, lamp, x-.6,x+.6, C-.03,C-.005, z-.1,z+.1); lampAt(R, x,2.9,z, 3.6, true); }
-  for(let x=54;x<63;x+=1.9){ span(R, wI, x-.36,x+.36, F,1.75, 204.4,210.2); for(const s of [-1,1]){ const o=mesh(R, new THREE.PlaneGeometry(5.7,1.45), goods, x+s*.37,1.0,207.3); o.rotation.y=s*Math.PI/2; } mesh(R, new THREE.PlaneGeometry(.7,1.45), goods, x,1.0,210.21); }
-  for(let x=49;x<66.5;x+=2.5){ span(R, blk, x,x+2.45, F,2.5, 201.2,202); mesh(R, new THREE.PlaneGeometry(2.3,1.9), goods, x+1.22,1.3,202.02); span(R, lamp, x+.05,x+2.4, 2.32,2.46, 202,202.03); }
+  sevenShelves({R,F,C,X0,blk,wI,wht,lamp,GI});
   span(R, wI, 64.6,65.3, F,1.15, 203.2,208); span(R, grn, 64.58,64.6, .75,.95, 203.2,208); for(const z of [204.7,207.1]) span(R, blk, 64.7,65.1, 1.15,1.5, z-.2,z+.2);   // จุดจ่ายเงิน 2 จุด (เครื่องคิดเงิน)
   { const W=3.8, o=mesh(R, new THREE.PlaneGeometry(W,1.6), liq, X1-.17,1.7,205.9), u=o.geometry.attributes.uv; for(let i=0;i<u.count;i++) u.setX(i,u.getX(i)*W/4.6); o.rotation.y=-Math.PI/2; }   // ตัดลายตามความกว้าง ขวดไม่ถูกบีบ
   // มุมกาแฟสดและอุ่นอาหารหลังเคาน์เตอร์ ระหว่างตู้แช่กับชั้นเหล้า (กลุ่ม K: +x = ไปทางชั้นเหล้า, +z = หันเข้าร้าน, y=0 = พื้นร้าน)
@@ -6662,7 +6756,7 @@ listen(canvas, 'wheel', e => {
 //   กล้องไปยืนที่จุดนั้น สูงระดับสายตา sv.eye ม. จากพื้น/พื้นอาคาร  ลาก = หันมองรอบตัว  ล้อเมาส์ / ลูกศรขึ้น-ลง = เดินหน้า-ถอยหลัง
 //   คลิกพื้น = เดินไปจุดนั้น  Esc หรือปุ่มด้านบน = กลับมุมมองเดิม
 const svRay = new THREE.Raycaster(), svUp = V(0,1,0);
-const svMeshes = () => { const a=[]; scene.traverseVisible(o => { const m=o.material; if(o.isMesh && !o.isSkinnedMesh && m && !Array.isArray(m) && !m.transparent && m.visible!==false && m.side!==THREE.BackSide && o.renderOrder>=0) a.push(o); }); return a; };
+const svMeshes = () => { const a=[]; scene.traverseVisible(o => { const m=o.material; if(o.isMesh && !o.isSkinnedMesh && !o.userData.noHit && m && !Array.isArray(m) && !m.transparent && m.visible!==false && m.side!==THREE.BackSide && o.renderOrder>=0) a.push(o); }); return a; };
 const svNy = q => q.face ? q.face.normal.clone().transformDirection(q.object.matrixWorld).y : 0;
 function svFloor(x,y,z,M){ svRay.set(V(x,y,z), V(0,-1,0)); svRay.near=0; svRay.far=60; const h=svRay.intersectObjects(M,false).find(q => svNy(q)>.55); return h ? h.point.y : null; }
 function svDrop(cx,cy){
@@ -7436,6 +7530,7 @@ function frame(now){
   camera.position.set(cam.x+cam.r*c*Math.sin(cam.az), Math.max(.3,cam.y+cam.r*Math.sin(cam.el)), cam.z+cam.r*c*Math.cos(cam.az));
   camera.lookAt(cam.x,cam.y,cam.z);
   compass(cam.az);
+  SEVGOODS.g.visible = Math.hypot(camera.position.x-SEVGOODS.x, camera.position.y, camera.position.z-SEVGOODS.z) < SEVGOODS.near;
   // ถ้าอาคารบังจุดที่กำลังดู ให้ซ่อนอาคารชั่วคราว
   // แต่ถ้ากำลังดูตัวอาคารเอง (จุดมองอยู่ในอาคาร) หรือซูมออกไกล ให้แสดงอาคารเสมอ ยกเว้นกล้องเข้าไปอยู่ในอาคาร
   sight.origin.set(cam.x,cam.y,cam.z); sight.direction.subVectors(camera.position,sight.origin).normalize();
