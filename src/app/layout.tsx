@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* ใช้ <link> แทน next/font เพราะป้ายที่วาดใน canvas อ้างชื่อฟอนต์ "Noto Sans Thai" ตรง ๆ */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=Noto+Sans+Thai:wght@400;600;800&display=swap"
         />
       </head>
       <body>{children}</body>
