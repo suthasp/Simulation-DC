@@ -3223,6 +3223,17 @@ function labelKit(G, {rows,cols,cw,ch,bigs=0}){
     g.rotateX(-Math.PI/2); g.rotateY(Math.PI/2); mesh(G, g, BM, (x0+x1)/2, y, (z0+z1)/2); };
   return {lab, rlab, big};
 }
+// ป้ายชื่อแถวตู้ที่หัวแถว ชั้น 2 / 4: แผ่นราบเหนือระดับหลังตู้ (มองจากด้านบน) และแผ่นตั้งหันออกทางเดิน (คนเดิน) ขาวบนน้ำเงิน เรืองแสงเล็กน้อยให้อ่านออกตอนกลางคืน
+// yr = ระดับแผ่นราบ  sign(ชื่อ, x ปลายแถว, z กลางแถว, กว้าง)
+function rowSigns(G, yr){
+  const NC=cv(2048,1024,()=>{}), ng=NC.getContext('2d'), NM=new THREE.MeshStandardMaterial({map:tex(NC), roughness:.7, transparent:true, polygonOffset:true, polygonOffsetFactor:-2, emissive:0xffffff, emissiveIntensity:.3}), BK=std(0x4a6076,.85,0); NM.emissiveMap=NM.map; NM.userData.uv=0; NM.userData.noCast=true; let nN=0;
+  return (t, xe, z, W=1.06)=>{ if(nN>=56) return; const H=W*.5625, x=xe-H/2, cx=(nN%8)*256, cy=Math.floor(nN/8)*144; nN++;
+    ng.fillStyle='#123a68'; ng.beginPath(); ng.roundRect(cx+3,cy+3,250,138,16); ng.fill(); ng.strokeStyle='#fff'; ng.lineWidth=5; ng.beginPath(); ng.roundRect(cx+10,cy+10,236,124,11); ng.stroke();
+    ng.fillStyle='#fff'; ng.textAlign='center'; ng.textBaseline='middle'; ng.font='900 112px Arial,sans-serif'; ng.fillText(t, cx+128, cy+79, 214);
+    for(const v of [0,1]){ const g=new THREE.PlaneGeometry(W,H), u=g.attributes.uv; for(let q=0;q<u.count;q++) u.setXY(q, (cx+u.getX(q)*256)/2048, 1-(cy+(1-u.getY(q))*144)/1024);
+      if(v) g.rotateY(-Math.PI/2); else { g.rotateX(-Math.PI/2); g.rotateY(Math.PI/2); } mesh(G, g, NM, v?x-H/2-.006:x, v?yr-H/2:yr+.006, z); }
+    span(G, BK, x-H/2,x+H/2, yr-.02,yr, z-W/2+.01,z+W/2-.01); span(G, BK, x-H/2,x-H/2+.02, yr-H,yr-.02, z-W/2+.01,z+W/2-.01); };
+}
 function f4Hall(p){
   const G=new THREE.Group(); p.add(G); F4.G=G;
   const {fl,rf,rk}=F4, top=fl+rf, [hx0,hx1,,hy1,hz0,hz1]=F4_IN[0];
@@ -3236,7 +3247,7 @@ function f4Hall(p){
     LED=[glow(std(0x39ff7a,.4,0),1.4), glow(std(0x45b8ff,.4,0),1.4), glow(std(0xffb52e,.4,0),1.2)],
     PK=std(0xe7e5dd,.55,.1), PG=std(0x9a9e9f,.6,.3), PP=std(0xb9bdbf,.55,.3);
   F4.M={RF,PF,WL,RK,DR,LED,PK,PG,PP};
-  const {lab,rlab}=labelKit(G,{rows:21,cols:10,cw:192,ch:96});
+  const {lab,rlab}=labelKit(G,{rows:21,cols:10,cw:192,ch:96}), sign=rowSigns(G, top+rk+.38);
   // พื้นยกทั้งห้อง และผนังด้านในสีขาว
   span(G, RF, hx0,hx1, fl,top, hz0,hz1);
   for(const [a,b,c,d] of [[hx0,hx0+.02,hz0,hz1],[hx1-.02,hx1,hz0,hz1],[hx0,hx1,hz0,hz0+.02],[hx0,hx1,hz1-.02,hz1]]) span(G, WL, a,b, top,hy1, c,d);
@@ -3254,7 +3265,7 @@ function f4Hall(p){
           for(let q=0;q<2;q++){ const y=top+.4+rr()*(h-.7), a=x+.08+rr()*(w-.3), lm=LED[Math.floor(rr()*3)]; if(!dk) span(G, lm, a,a+.14, y,y+.025, s>0?zf-.02:zf, s>0?zf:zf+.02); } }
         const zt=zr+s*.28; span(G, GV, xa,xb, top+rk+.32,top+rk+.36, zt-.15,zt+.15); for(const e of [-.15,.13]) span(G, GV, xa,xb, top+rk+.36,top+rk+.44, zt+e,zt+e+.02);   // รางสายเหนือแถวตู้ ชิดด้านหลังตู้ (ไม่บังป้ายชื่อด้านหน้า)
         for(let x=xa+1.2;x<xb;x+=1.2) span(G, GV, x,x+.03, top+rk+.36,top+hy1-top, zt-.01,zt+.01);                                           // เหล็กแขวนรางจากเพดาน
-        lab(nm, xa-.62,xa-.04, zr-.42,zr+.42, top+.006); }   // ชื่อแถวตู้บนพื้นหน้าปลายแถว (ด้านตะวันออก)
+        sign(nm, xa-.05, zr); }   // ชื่อแถวตู้ที่ปลายแถวด้านตะวันออก
       span(G, YL, xa,xb, top+rk+.5,top+rk+.6, zc-.12,zc+.12); } });                                   // รางสายไฟเบอร์สีเหลืองเหนือทางเดิน
   for(const [n,X,Y,dz,dx] of F4_UNITS){ const z=f4z(X), x=f4x(Y), pac=n[0]==='P'&&n[1]==='A'||n[0]==='X', h=pac?1.95:1.9;
     span(G, pac?PK:PP, x-dx/2,x+dx/2, top,top+h, z-dz/2,z+dz/2);
@@ -3451,8 +3462,10 @@ function f2Hall(p){
     if(n && b-a>.35 && d-c>.25) rlab(n, a+.01,b-.01, c,d, top+h+.005, mi===2);
     span(G, DR, a+.04,b-.04, top+.05,top+h-.05, zf-.006,zf+.006);
     for(let q=0;q<2;q++){ const y=top+.4+rr()*(h-.7), u=a+.08+rr()*Math.max(.05,b-a-.3); span(G, LED[Math.floor(rr()*3)], u,Math.min(u+.14,b-.05), y,y+.025, zf-.014,zf+.014); } }
-  for(const [,Y,...L] of F2_ROWS) for(let i=0;i<L.length;i+=2){ const x=f4x(Y), z=f4z(L[i+1]); lab(L[i], x-.6,x-.04, z-.3,z+.3, top+.006);
-    }
+  const sign=rowSigns(G, top+rk+.38);
+  for(const [r,Y,...L] of F2_ROWS){ const W=r==='C'?.9:1.06, zs=[]; for(let i=1;i<L.length;i+=2) zs.push(f4z(L[i]));
+    for(let k=0;k<30;k++) for(let i=1;i<zs.length;i++){ const e=W+.04-(zs[i-1]-zs[i]); if(e>0){ zs[i-1]+=e/2; zs[i]-=e/2; } }   // แถวที่ชิดกันเกินไป: เลื่อนป้ายออกจากกัน
+    zs.forEach((z,i)=>sign(L[i*2], f4x(Y)-.05, z, W)); }
   // รางสายเหนือแถวตู้ ตามแนวแผ่นเจาะรูแต่ละแถบ
   for(const [Y,n] of [[668.6,9],[571.3,8],[459.1,8],[361.7,8]]) for(const z of [58,54,50,46,42,38,34.4]){ const a=f4x(Y), b=a+n*.6; span(G, GV, a,b, top+rk+.3,top+rk+.34, z-.15,z+.15); for(let x=a+.6;x<b;x+=1.8) span(G, GV, x,x+.03, top+rk+.34,hy, z-.01,z+.01); }
   // ขั้นบันไดลงจากพื้นยกไปทางเดินฝั่งใต้ ลิฟต์ และเครื่อง C.D.U.
