@@ -1,0 +1,120 @@
+:root{--ink:#1d211f;--paper:#f3f2ea;--plate:#f2d94a;--line:rgba(29,33,31,.18);}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-family:'Noto Sans Thai','Segoe UI',Tahoma,sans-serif;}
+.stage{position:fixed;inset:0}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#view.drag{cursor:grabbing}
+#view.hit{cursor:pointer}
+
+.title{position:fixed;left:20px;top:18px;color:#fff;pointer-events:none;text-shadow:0 1px 10px rgba(15,35,60,.65)}
+.title h1{font-size:22px;font-weight:800;line-height:1.35}
+.title p{font-size:14px;line-height:1.5}
+
+.touch{display:none}
+@media (pointer:coarse){.mouse{display:none}.touch{display:block}}
+
+.card{position:fixed;right:20px;top:18px;width:250px;background:var(--paper);border-radius:6px;padding:16px 18px;box-shadow:0 6px 24px rgba(15,25,35,.28)}
+.card[hidden]{display:none}
+.card h2{font-size:26px;font-weight:800;line-height:1.1;margin-bottom:10px}
+.card dl{display:grid;grid-template-columns:auto auto;gap:6px 12px;font-size:14px;line-height:1.5}
+.card dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+
+.bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:5px;align-items:center;
+  background:rgba(243,242,234,.94);padding:6px;border-radius:8px;box-shadow:0 6px 24px rgba(15,25,35,.28);width:max-content;max-width:calc(100vw - 20px)}
+.bar button{font:inherit;font-size:12.5px;font-weight:600;height:32px;padding:0 9px;border:1px solid var(--line);border-radius:4px;
+  background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.bar button:hover{border-color:var(--ink)}
+.bar button:focus-visible{outline:3px solid #1769c2;outline-offset:2px}
+.bar .tr{font-weight:800;font-size:13.5px;padding:0 8px;background:var(--plate)}
+.bar .gn{font-weight:800;font-size:12.5px;padding:0 8px;background:#dce8f4}
+.bar button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
+.trs{display:flex;gap:4px}
+
+.compass{position:fixed;left:20px;top:96px;width:84px;height:84px;padding:0;border:0;border-radius:50%;background:rgba(243,242,234,.9);
+  box-shadow:0 4px 16px rgba(15,25,35,.28);cursor:pointer}
+.compass:focus-visible{outline:3px solid #1769c2;outline-offset:2px}
+.compass svg{display:block;width:100%;height:100%}
+.compass text{font:800 13px system-ui,sans-serif;fill:#2b3440;text-anchor:middle;dominant-baseline:central}
+.compass text.n{fill:#c62828}
+/* ป้ายสภาพอากาศปัจจุบัน: คลิกสลับท้องฟ้าจริง/ท้องฟ้าปกติ */
+.wx{position:fixed;left:20px;top:190px;padding:7px 11px;border:0;border-radius:6px;background:rgba(243,242,234,.9);color:var(--ink);font-family:inherit;
+  text-align:left;box-shadow:0 4px 16px rgba(15,25,35,.28);cursor:pointer}
+.wx small{display:block;font-size:11px;font-weight:400}
+.wx:focus-visible{outline:3px solid #1769c2;outline-offset:2px}
+.wx[hidden]{display:none}
+/* มุมมองคนยืน: ปุ่มหุ่นคน (ลากไปวางในฉาก) หุ่นที่ลอยตามเมาส์ระหว่างลาก และปุ่มออก */
+.peg{position:fixed;left:20px;top:252px;width:52px;height:52px;padding:7px;border:0;border-radius:50%;background:rgba(243,242,234,.94);box-shadow:0 4px 16px rgba(15,25,35,.28);cursor:grab;touch-action:none}
+.peg[aria-pressed="true"]{background:#ffe27a;outline:3px solid #f2b01e}
+.peg:focus-visible{outline:3px solid #1769c2;outline-offset:2px}
+.peg svg,.pegf svg{display:block;width:100%;height:100%}
+.pegf{position:fixed;left:0;top:0;width:40px;height:54px;pointer-events:none;transform:translate(-50%,-92%);z-index:30;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.svx{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:9px 16px;border:0;border-radius:6px;background:rgba(28,32,38,.88);color:#fff;font-family:inherit;cursor:pointer;box-shadow:0 4px 16px rgba(15,25,35,.35);z-index:6}
+.svx small{display:block;font-size:11px;font-weight:400;opacity:.85}
+.svx:focus-visible{outline:3px solid #8cc4ff;outline-offset:2px}
+.pegf[hidden],.svx[hidden]{display:none}
+canvas.place{cursor:crosshair}
+/* เมนูแซนวิชบนมือถือ แท็บเล็ต และหน้าต่างที่แคบกว่าแถบปุ่ม */
+.burger{display:none;position:fixed;right:14px;top:14px;width:48px;height:48px;padding:0;border:0;border-radius:8px;background:rgba(243,242,234,.94);
+  color:var(--ink);box-shadow:0 4px 16px rgba(15,25,35,.28);cursor:pointer}
+.burger:focus-visible{outline:3px solid #1769c2;outline-offset:2px}
+.burger svg{display:block;margin:auto;width:26px;height:26px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.burger .x,.burger[aria-expanded="true"] .m{display:none}
+.burger[aria-expanded="true"] .x{display:inline}
+@media (max-width:1150px),(pointer:coarse){
+  .burger{display:block}
+  .title{right:76px}
+  .card{top:74px;right:14px}
+  .bar{display:none;left:auto;right:14px;top:70px;bottom:auto;transform:none;width:min(290px,calc(100vw - 28px));max-height:calc(100% - 84px);
+    overflow-y:auto;flex-direction:column;align-items:stretch;gap:6px;z-index:2}
+  .bar.open{display:flex;background:var(--paper)}
+  .bar button{flex:none;height:46px;font-size:15px}
+  .bar>button{text-align:left}
+  .trs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.trs .tr{padding:0}
+  #gns{grid-template-columns:repeat(2,1fr)}
+}
+/* แผ่น Nameplate หม้อแปลง TR5: แผ่นสแตนเลสตัวอักษรกัด คลิกที่ช่องป้ายข้างตู้ TR5 เพื่อเปิด */
+.np{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(600px,calc(100vw - 28px));max-height:calc(100% - 40px);overflow-y:auto;z-index:3;
+  background:linear-gradient(160deg,#cfd2d3 0%,#a9adaf 35%,#c4c7c8 60%,#9a9ea0 100%);color:#2b2a26;border:10px solid #e6e7e3;border-radius:6px;padding:18px 18px 14px;
+  box-shadow:0 12px 40px rgba(0,0,0,.55);font-family:Arial,Helvetica,sans-serif;text-transform:uppercase}
+.np[hidden]{display:none}
+.np button{position:absolute;right:8px;top:6px;width:34px;height:34px;border:0;border-radius:4px;background:transparent;color:#2b2a26;font-size:22px;cursor:pointer;text-transform:none}
+.np button:focus-visible{outline:3px solid #1769c2}
+.np .hd{display:flex;align-items:center;gap:14px;margin:0 0 8px}
+.np .hd b{font-size:26px;letter-spacing:2px}
+.np .hd small{display:block;font-size:10px;font-weight:400}
+.np table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:6px}
+.np td,.np th{border:1.5px solid #4a4944;padding:3px 6px;text-align:left;font-weight:700}
+.np td i{font-style:normal;font-family:'Courier New',monospace;font-size:15px;margin-left:6px}
+.np th{text-align:center;font-size:11.5px}
+.np .c td{text-align:center}
+.np svg{display:block;width:100%;height:auto;text-transform:none}
+.np .hd svg{width:44px;flex:none}
+.np u{text-decoration:none;text-transform:none}
+.np .ft{text-align:center;font-size:12px;font-weight:700;letter-spacing:1px;margin-top:6px}
+/* FLOOR_LAYOUT: หน้าต่างดูแบบผังชั้น (ภาพแบบจาก PDF) ซูม/เลื่อนได้ */
+/* ป้ายคาถาบูชาพระพรหม: แผ่นดำขอบทองแบบป้ายจริง คลิกที่ป้ายหน้าศาลเพื่อเปิด */
+.kata{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100vw - 28px));max-height:calc(100% - 40px);overflow-y:auto;z-index:3;
+  background:#151517;color:#f2e6c2;border:3px solid #c9a24a;outline:1px solid #8a6a26;outline-offset:-10px;border-radius:6px;padding:26px 30px 22px;
+  box-shadow:0 12px 40px rgba(0,0,0,.5);text-align:center}
+.kata[hidden]{display:none}
+.kata h3{color:#e8c463;font-size:19px;font-weight:800;line-height:1.4;margin:0 0 6px}
+.kata h3+p,.kata p+h3{margin-top:0}
+.kata p{font-size:15.5px;line-height:1.85;margin:0 0 14px}
+.kata small{font-weight:400;font-size:.8em}
+.kata button{position:absolute;right:12px;top:10px;width:34px;height:34px;border:0;border-radius:4px;background:transparent;color:#e8c463;font-size:22px;cursor:pointer}
+.kata button:focus-visible{outline:3px solid #1769c2}
+#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:16px;line-height:1.7}
+#msg[hidden]{display:none}
+
+@media (max-width:860px){
+  .title{left:14px;top:12px}.title h1{font-size:18px}.title p{font-size:13px}
+  .card{left:10px;right:10px;top:auto;bottom:14px;width:auto;padding:12px 14px}
+  .card h2{font-size:20px;margin-bottom:4px}
+  .card dl{font-size:13px;gap:2px 12px}
+  .compass{left:14px;top:76px;width:64px;height:64px}.compass text{font-size:11px}
+  .wx{left:14px;top:148px;font-size:12px;padding:5px 9px}
+  .peg{left:14px;top:196px;width:46px;height:46px;padding:6px}
+  .svx{top:64px;font-size:13px}
+}
+/* มือถือแนวนอน: การ์ดข้อมูลชิดขวา ไม่บังหม้อแปลง */
+@media (max-height:500px) and (orientation:landscape){.card{left:auto;right:14px;top:70px;bottom:auto;width:230px}}

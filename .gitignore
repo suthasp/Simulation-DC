@@ -35,3 +35,10 @@ yarn-error.log*
 # ── Source data (Excel ต้นฉบับ) ──
 *.xlsx
 *.xls
+
+# ── Next.js / Vercel ──
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
