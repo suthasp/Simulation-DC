@@ -1834,7 +1834,7 @@ function buildingBack(p){
         for(const x of [-11.5,-9]) cones.push([x, (pz0+pz1)/2]); }
       // คนยืนคุยในลานจอด (คนที่เดินไปมาอยู่ใน yardWalkers นอกอาคาร bake): st=0 ยืน, 1 ท่าก้าว
       const skn=std(0xc08a62,.7,0), hr=std(0x1e1a17,.8,0), shoe=std(0x1c1c1c,.8,0);
-      const walker=(x,z,ry,shirt,pants,st=1,bag,who)=>{ const g=folk(spotAt(p, x,0,z, ry), who);
+      const walker=(x,z,ry,shirt,pants,st=1,bag,who)=>{ const g=folk(spotAt(p, x,.13,z, ry), who);   // .13 = ผิวชานปูนใต้ชายคา
         const m=std(shirt,.8,0), pm=std(pants,.8,0), sw=.24*st;
         for(const [a,f] of [[-.1,1],[.1,-1]]){ bar(g, pm, V(a,.9,0), V(a,.08,f*sw), .075); span(g, shoe, a-.06,a+.06, 0,.08, f*sw-.08,f*sw+.16); }   // ขา รองเท้า
         span(g, pm, -.18,.18, .82,.98, -.1,.1);                                                       // สะโพก
@@ -5570,7 +5570,7 @@ function canal(p){
       const DS=12, at=(dE,depth)=>{ dE+=DS; let i=N;   // DS: เลื่อนกลุ่มร้านทั้งหมดลึกเข้าไปในหมู่บ้าน (ม.)
         while(i>1 && len-dl[i]<dE) i--; const q=pts[i], a=pts[i-1], b=pts[i+1], tx=b[0]-a[0], tz=b[1]-a[1], l=Math.hypot(tx,tz);
         let nx=tz/l, nz=-tx/l; if(nx>0){ nx=-nx; nz=-nz; } const o=rw+2.3+depth/2, g=new THREE.Group(); g.position.set(q[0]+nx*o,0,q[1]+nz*o); g.rotation.y=Math.atan2(-nx,-nz); p.add(g); return g; };
-      const person=(g,x,z,ry,shirt)=>{ const m=std(shirt,.8,0), h=folk(spotAt(g, x,0,z, ry), {id:man()}); for(const s of [-.1,.1]) span(h, std(0x3a3f3a,.8,0), s-.08,s+.08, 0,.85, -.08,.09);
+      const person=(g,x,y,z,ry,shirt)=>{ const m=std(shirt,.8,0), h=folk(spotAt(g, x,y,z, ry), {id:man()}); for(const s of [-.1,.1]) span(h, std(0x3a3f3a,.8,0), s-.08,s+.08, 0,.85, -.08,.09);
         cyl(h, m, .17,.55, 0,1.1,0,'',.2); for(const s of [-1,1]) bar(h, m, V(s*.22,1.33,0), V(s*.25,1.0,.05), .05); mesh(h, new THREE.SphereGeometry(.12,12,9), skin, 0,1.56,0).scale.y=1.12; mesh(h, new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI*.52), std(0x1c1814,.9,0), 0,1.58,-.015); };
       // 1) J&T Express: ตู้คอนเทนเนอร์เมทัลชีทแดง ป้ายตัวอักษรขาวบนแผงบน กระจกกรอบดำ ประตูกลาง กันสาดผ้าใบลายแดงขาว ไม้พุ่มหน้าร้าน
       { const W=4.6, D=2.7, g=at(17.5,D), red=rib(0xc8322e), x0=-W/2, x1=W/2, zf=D/2;
@@ -5587,7 +5587,7 @@ function canal(p){
         for(const x of [-1.5,2.3]) bar(g, blk, V(x,2.4,zf), V(x,2.5-Math.sin(.35)*L,zf+Math.cos(.35)*L), .015);
         span(g, std(0xc8322e,.6,0), x0+.15,x0+.2, .18,2.0, zf+.3,zf+.35); decal(g, cv(64,256,(q,w,h)=>{ q.fillStyle='#d32f2f'; q.fillRect(0,0,w,h); q.fillStyle='#fff'; q.font='bold 34px Arial'; q.textAlign='center'; q.fillText('J&T',w/2,60); }), .25,1.0, x0+.33,1.4,zf+.33);   // ธงป้ายตั้ง
         for(const [x,r] of [[x0+.5,.55],[x1-.6,.6],[x1-1.4,.45]]) mesh(g, new THREE.SphereGeometry(r,9,7), bush, x,r*.7,zf+.5).scale.set(1.2,.85,.8);
-        person(g, -.1,zf+.35,Math.PI, 0x2b3a5a); }
+        person(g, -.1,.18,zf+.35,Math.PI, 0x2b3a5a); }
       // 2) กาแฟ ณ จันทร์: คีออสก์ขาว ป้ายบนสองแผ่น ผ้าป้ายเขียวอ่อนห้อยหน้าช่องขาย เก้าอี้บาร์ 2 ตัว กระถางต้นไม้
       { const W=3.4, D=2.2, g=at(22.8,D), wht=rib(0xf0efe9), zf=D/2;
         span(g, std(0x8f8c86,.9,0), -W/2-.1,W/2+.1, 0,.12, -D/2,zf+.3); span(g, wht, -W/2,W/2, .12,1.05, -D/2,zf); span(g, wht, -W/2,W/2, 2.3,2.55, -D/2,zf);
@@ -5602,7 +5602,7 @@ function canal(p){
         decal(g, ban, 1.7,.62, -.55,2.0,zf+.06); decal(g, cv(256,160,(q,w,h)=>{ q.fillStyle='#e6ecd8'; q.fillRect(0,0,w,h); q.fillStyle='#55603f'; for(let k=0;k<4;k++){ q.beginPath(); q.arc(40+k*58,80,20,0,7); q.fill(); } }), 1.05,.5, 1.0,2.05,zf+.06);
         for(const x of [-.9,-.1]){ cyl(g, blk, .17,.04, x,.78,zf+.6); for(const s of [[-.12,-.12],[.12,-.12],[-.12,.12],[.12,.12]]) bar(g, blk, V(x+s[0]*.8,.76,zf+.6+s[1]*.8), V(x+s[0]*1.3,0,zf+.6+s[1]*1.3), .015); }   // เก้าอี้บาร์
         for(const x of [1.2,1.6,2.0]){ cyl(g, std(0x7a5a3a,.8,0), .14,.25, x,.25,zf+.45,'',.11); mesh(g, new THREE.SphereGeometry(.22,8,6), bush, x,.55,zf+.45); }
-        person(g, .3,-.2,0, 0x6b4a3a); }
+        person(g, .3,.12,-.2,0, 0x6b4a3a); }
       // 3) ร้านตัดผมชาย: ตู้ขาวเล็กประตูกระจก ป้ายน้ำเงินเหนือประตู เสาไฟหมุนร้านตัดผม ป้ายตั้งสีน้ำเงิน เก้าอี้ตัดผมและช่างในร้าน
       { const g=at(28.0,1.6), wht=std(0xf2f2ee,.5,.05);
         span(g, std(0x8f8c86,.9,0), -.95,.95, 0,.15, -.9,.95); span(g, wht, -.8,.8, .15,2.45, -.8,-.72); for(const x of [-.8,.72]) span(g, wht, x,x+.08, .15,2.45, -.72,.8); span(g, wht, -.72,-.4, .15,2.45, .72,.8); span(g, wht, .4,.72, .15,2.45, .72,.8); span(g, wht, -.4,.4, 2.2,2.45, .72,.8); span(g, wht, -.4,.4, .15,.25, .72,.8); span(g, wht, -.95,.95, 2.45,2.6, -.95,.95);   // ผนังบาง ข้างในกลวง
@@ -5611,7 +5611,7 @@ function canal(p){
         span(g, std(0x3a3d40,.7,0), -.78,.78, .16,2.44, -.79,-.78); span(g, std(0xffffff,.5,0,null,0,{emissive:0xffffff,emissiveIntensity:.7}), -.3,.3, 2.42,2.44, -.3,.3); span(g, std(0x2f6fb8,.5,.1), -.8,.8, 2.15,2.35, .8,.82); decal(g, cv(512,64,(q,w,h)=>{ q.fillStyle='#2f6fb8'; q.fillRect(0,0,w,h); q.fillStyle='#fff'; q.textAlign='center'; q.textBaseline='middle'; q.font=`800 46px ${th}`; q.fillText('ตัดผมชาย',w/2,h/2+3); }), 1.56,.19, 0,2.25,.825);
         span(g, std(0xeeeeea,.5,0), -.79,.79, .15,.16, -.79,.79); span(g, std(0xb9d3dc,.1,.3), -.78,-.76, .9,1.9, -.6,.6);   // พื้น กระจกเงาผนังข้าง
         span(g, blk, -.35,.35, .45,.55, -.35,.25); span(g, blk, -.3,.3, .55,1.25, -.4,-.3); cyl(g, M.galv, .2,.3, 0,.3,0);   // เก้าอี้ตัดผม
-        person(g, .45,-.1,-.6, 0xf2f2ee);
+        person(g, .45,.16,-.1,-.6, 0xf2f2ee);
         { const pc=cv(64,256,(q,w,h)=>{ q.fillStyle='#fff'; q.fillRect(0,0,w,h); for(let k=-4;k<12;k++){ q.fillStyle=k%2?'#d0262c':'#1f4aa0'; q.beginPath(); q.moveTo(0,k*32); q.lineTo(w,k*32-40); q.lineTo(w,k*32-24); q.lineTo(0,k*32+16); q.fill(); } });
           const pole=mesh(g, new THREE.CylinderGeometry(.08,.08,.6,16), std(0xffffff,.3,0,tex(pc)), .62,1.75,.88); cyl(g, M.galv, .1,.06, .62,2.08,.88); cyl(g, M.galv, .1,.06, .62,1.42,.88); }   // เสาไฟหมุนหน้าร้านตัดผม
         span(g, std(0x1f4aa0,.5,.1), -1.45,-1.05, 0,1.5, .7,.76); decal(g, cv(256,64,(q,w,h)=>{ q.fillStyle='#1f4aa0'; q.fillRect(0,0,w,h); q.fillStyle='#fff'; q.textAlign='center'; q.textBaseline='middle'; q.font=`700 40px ${th}`; q.fillText('ตัดผมชาย',w/2,h/2+3); }), 1.4,.35, -1.25,.78,.77).rotation.z=Math.PI/2; }
@@ -6610,10 +6610,10 @@ const ccWalk = (() => {
   return {p, A, B, doors, nE, ez, v, inCC, rest, tA, tB, T:tA+inCC+tB+rest, ox:0, oz:0, lt:0};
 })();
 function ccFloor(lx,lz){                                                                             // ระดับพื้นใต้เท้า: บันไดหน้าตึก Call Center และบันไดโรงอาหาร
-  const c=ccWalk;
+  const c=ccWalk, sw=.08*Math.min(1,Math.max(0,(66.1-lz)/.2));   // sw = ผิวทางเท้าปูกระเบื้องหน้าอาคารชุมสาย (สูง 8 ซม. ถึง z 66)
   if(Math.abs(lz-c.ez)<3) return lx>c.nE+2.5 ? 0 : lx>c.nE+1.7 ? CCD.fl*(c.nE+2.5-lx)/.8 : CCD.fl;
-  if(lz>CCD.kz0 && lz<CCD.kz1 && lx<CCD.ks1+.2) return lx>CCD.ks1 ? 0 : lx>CCD.ks0 ? CCD.ky*(CCD.ks1-lx)/(CCD.ks1-CCD.ks0) : CCD.ky;
-  return 0;
+  if(lz>CCD.kz0 && lz<CCD.kz1 && lx<CCD.ks1+.2) return lx>CCD.ks1 ? sw : lx>CCD.ks0 ? Math.max(sw,CCD.ky*(CCD.ks1-lx)/(CCD.ks1-CCD.ks0)) : CCD.ky;
+  return sw;
 }
 function ccStep(t){
   const c=ccWalk, g=c.p.g, on=bldG.visible, dt=Math.min(.1,Math.max(0,t-c.lt)); c.lt=t; if(c.clk===undefined) c.clk=t;
