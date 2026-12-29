@@ -1,4 +1,4 @@
-:root{--ink:#1d211f;--paper:#f3f2ea;--plate:#f2d94a;--line:rgba(29,33,31,.18);}
+:root{--ink:#1d211f;}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-family:'Noto Sans Thai','Segoe UI',Tahoma,sans-serif;}
 .stage{position:fixed;inset:0}
@@ -6,19 +6,24 @@ html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-f
 #view.drag{cursor:grabbing}
 #view.hit{cursor:pointer}
 
-.title{position:fixed;left:20px;top:18px;color:#fff;pointer-events:none;text-shadow:0 1px 10px rgba(15,35,60,.65)}
-.title h1{font-size:22px;font-weight:800;line-height:1.35}
-.title p{font-size:14px;line-height:1.5}
+/* หัวข้อ: ป้ายมุมตัด ขอบสองชั้นแบบเดียวกับปุ่ม แถบซ้ายสีฟ้าเขียวและลายขีดเฉียงด้านขวา */
+.title{position:fixed;left:20px;top:14px;width:fit-content;max-width:calc(100vw - 40px);padding:8px 18px 8px 20px;isolation:isolate;pointer-events:none;font-family:var(--hud);font-weight:600;color:#eaf5ff;
+  --cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));background:#4d7ba6;clip-path:var(--cut)}
+.title::before{content:'';position:absolute;inset:1.5px;z-index:-1;clip-path:var(--cut);
+  background:repeating-linear-gradient(120deg,#46d9d0 0 5px,transparent 5px 10px) right 20px top 13px/48px 9px no-repeat,linear-gradient(90deg,#46d9d0 6px,#0b1a2c 6px)}
+.title h1{padding-right:76px;font-size:21px;font-weight:600;line-height:1.35}
+.title p{font-size:13.5px;line-height:1.45;color:#a9c6dd}
 
 .touch{display:none}
 @media (pointer:coarse){.mouse{display:none}.touch{display:block}}
 
-/* กรอบ HUD ของแถบปุ่มและการ์ดข้อมูล: มุมตัด เป็นภาพ 9 ส่วน */
-.bar,.card{border:14px solid transparent;
-  border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none'%3E%3Cpath d='M15 1H65L79 15V65L65 79H15L1 65V15Z' fill='%23081422' fill-opacity='.92' stroke='%233f6488' stroke-width='1.5'/%3E%3Cpath d='M2 19V15L15 2H19M61 2H65L78 15V19M78 61V65L65 78H61M19 78H15L2 65V61' stroke='%2346d9d0' stroke-width='3'/%3E%3C/svg%3E") 20 fill/20px}
+/* กรอบ HUD ของแถบปุ่ม การ์ดข้อมูล และหน้าต่างเลือกตัวละคร: มุมตัด เป็นภาพ 9 ส่วน */
+:root{--hud:'Chakra Petch','Noto Sans Thai','Segoe UI',sans-serif;
+  --frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none'%3E%3Cpath d='M15 1H65L79 15V65L65 79H15L1 65V15Z' fill='%23081422' fill-opacity='.92' stroke='%233f6488' stroke-width='1.5'/%3E%3Cpath d='M2 19V15L15 2H19M61 2H65L78 15V19M78 61V65L65 78H61M19 78H15L2 65V61' stroke='%2346d9d0' stroke-width='3'/%3E%3C/svg%3E")}
+.bar,.card{border:14px solid transparent;border-image:var(--frame) 20 fill/20px}
 
 /* การ์ดข้อมูล: หม้อแปลงสีเหลือง Generator สีเขียวน้ำทะเล ตรงกับสีปุ่ม */
-.card{--a:#f7cf46;position:fixed;right:20px;top:18px;width:290px;padding:2px 4px;color:#eaf5ff;font-family:'Chakra Petch','Noto Sans Thai','Segoe UI',sans-serif;font-weight:600}
+.card{--a:#f7cf46;position:fixed;right:20px;top:18px;width:290px;padding:2px 4px;color:#eaf5ff;font-family:var(--hud);font-weight:600}
 #gcard{--a:#46d9d0}
 .card[hidden]{display:none}
 .card h2{font-size:26px;font-weight:600;line-height:1.15;color:var(--a);padding-bottom:10px;margin-bottom:4px;
@@ -32,9 +37,9 @@ html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-f
 /* แถบปุ่มสไตล์ HUD: ปุ่มเป็นรูปตัดมุมสองชั้น (ตัวปุ่ม = สีขอบ --e, ::before = สีพื้น --f) */
 .bar,.burger,.compass,.wx,.peg,.svx{--e:#4d7ba6;--f:#12263d;--t:#d9ecfb;--on:#7cc4f5}
 .bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;
-  font-family:'Chakra Petch','Noto Sans Thai','Segoe UI',sans-serif;width:max-content;max-width:calc(100vw - 20px)}
+  font-family:var(--hud);width:max-content;max-width:calc(100vw - 20px)}
 .bar button{position:relative;isolation:isolate;height:36px;padding:0 13px;border:0;background:var(--e);color:var(--t);cursor:pointer;
-  font:600 14px/1 'Chakra Petch','Noto Sans Thai','Segoe UI',sans-serif;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;
+  font:600 14px/1 var(--hud);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;
   --cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);clip-path:var(--cut)}
 .bar button::before{content:'';position:absolute;inset:1.5px;z-index:-1;background:var(--f);clip-path:var(--cut)}
 .bar button:hover{--e:var(--on);--f:#1d3d5f;--t:#fff}
@@ -63,7 +68,7 @@ html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-f
 .compass svg{display:block;width:100%;height:100%}
 .compass text{font:600 13px 'Chakra Petch',sans-serif;fill:var(--t);text-anchor:middle;dominant-baseline:central}
 .compass text.n{fill:#ff5470}
-.wx,.peg,.svx{isolation:isolate;border:0;background:var(--e);color:var(--t);font-family:'Chakra Petch','Noto Sans Thai','Segoe UI',sans-serif;font-weight:600;cursor:pointer;
+.wx,.peg,.svx{isolation:isolate;border:0;background:var(--e);color:var(--t);font-family:var(--hud);font-weight:600;cursor:pointer;
   --cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);clip-path:var(--cut)}
 :is(.wx,.peg,.svx)::before{content:'';position:absolute;inset:1.5px;z-index:-1;background:var(--f);clip-path:var(--cut)}
 :is(.wx,.peg,.svx):hover{--e:var(--on);--f:#1d3d5f}
@@ -95,7 +100,7 @@ canvas.place{cursor:crosshair}
 .burger[aria-expanded="true"] .x{display:inline}
 @media (max-width:1150px),(pointer:coarse){
   .burger{display:block}
-  .title{right:76px}
+  .title{max-width:calc(100vw - 90px)}
   .card{top:74px;right:14px}
   .bar{display:none;left:auto;right:14px;top:70px;bottom:auto;transform:none;width:min(290px,calc(100vw - 28px));max-height:calc(100% - 84px);
     overflow-y:auto;flex-flow:column nowrap;justify-content:flex-start;align-items:stretch;gap:6px;z-index:2}
@@ -140,14 +145,17 @@ canvas.place{cursor:crosshair}
 #msg[hidden]{display:none}
 
 @media (max-width:860px){
-  .title{left:14px;top:12px}.title h1{font-size:18px}.title p{font-size:13px}
+  .title{left:14px;top:8px;padding:5px 12px 5px 15px}.title h1{font-size:16px;line-height:1.3}.title p{font-size:12px;line-height:1.35}
+  .title::before{background-position:right 14px top 8px,0 0}
   .card{left:10px;right:10px;top:auto;bottom:14px;width:auto;padding:0}
   .card h2{font-size:20px;padding-bottom:5px;margin-bottom:2px;background-position:right 0 top 6px,0 100%}
   .card dl{font-size:13px}.card :is(dt,dd){padding:2px 0}
   .compass{left:14px;top:76px;width:68px;height:68px}
   .wx{left:14px;top:152px;font-size:13px;padding:6px 11px 6px 14px}
   .peg{left:14px;top:208px;width:52px;height:48px;padding:7px}
-  .svx{top:64px;font-size:13px}
+  .svx{top:78px;font-size:13px}
 }
+/* มือถือแนวตั้ง: ตัดลายขีดออก ให้ชื่ออยู่บรรทัดเดียว ไม่ทับเข็มทิศ */
+@media (max-width:480px){.title h1{padding-right:0;white-space:nowrap}.title::before{background-size:0 0,auto}}
 /* มือถือแนวนอน: การ์ดข้อมูลชิดขวา ไม่บังหม้อแปลง */
 @media (max-height:500px) and (orientation:landscape){.card{left:auto;right:14px;top:70px;bottom:auto;width:250px}}

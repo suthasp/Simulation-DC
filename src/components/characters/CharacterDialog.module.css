@@ -1,39 +1,51 @@
-.dialog{position:fixed;inset:0;margin:auto;width:min(920px,calc(100vw - 28px));height:min(600px,calc(100dvh - 28px));padding:0;border:0;border-radius:10px;overflow:hidden;
-  background:rgba(24,34,46,.9);color:#fff;box-shadow:0 18px 60px rgba(8,16,26,.5);animation:rise .28s ease-out}
-.dialog::backdrop{background:rgba(12,22,34,.22)}
+.dialog{position:fixed;inset:0;margin:auto;width:min(920px,calc(100vw - 28px));height:min(600px,calc(100dvh - 28px));padding:0;border:0;overflow:hidden;
+  background:none;color:#eaf5ff;font-family:var(--hud);font-weight:600;animation:rise .28s ease-out}
+.dialog::backdrop{background:rgba(6,16,28,.4)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 
-.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,430px);height:100%}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,430px);height:100%;
+  /* กรอบอยู่ที่ body ไม่ใช่ dialog: คลิกโดนขอบกรอบต้องไม่นับเป็นคลิกฉากหลัง */
+  border:14px solid transparent;border-image:var(--frame) 20 fill/20px}
 
 .stage{position:relative;min-width:0;min-height:0;cursor:grab;touch-action:pan-y}
 .stage:active{cursor:grabbing}
+/* มุมเล็งรอบตัวละคร */
+.stage::after{content:'';position:absolute;inset:6px 14px 6px 6px;pointer-events:none;border:18px solid transparent;
+  border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none' stroke='%234d7ba6' stroke-width='2'%3E%3Cpath d='M1 17V1H17M43 1H59V17M59 43V59H43M17 59H1V43'/%3E%3C/svg%3E") 18}
 .status{position:absolute;left:12px;right:12px;top:48%;text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 8px rgba(8,16,26,.9);pointer-events:none}
 
-.panel{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 18px 18px 6px}
-.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.head h2{font-size:21px;font-weight:800;line-height:1.4}
-.close{width:40px;height:40px;margin-right:-8px;border:0;border-radius:6px;background:transparent;color:#fff;font-size:19px;cursor:pointer}
-.close:hover{background:rgba(255,255,255,.14)}
-.grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;grid-auto-rows:max-content;align-content:start;padding:4px 8px 8px 4px;
-  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.5) transparent}
+.panel{display:flex;flex-direction:column;min-width:0;min-height:0;padding:2px 4px 4px 0}
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid #46d9d0}
+.head h2{font-size:22px;font-weight:600;line-height:1.4;color:#46d9d0}
 
-.tile{display:block;aspect-ratio:300/380;padding:0;border:0;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.1);cursor:pointer}
-.tile img{display:block;width:100%;height:auto}
-.tile:hover{box-shadow:0 0 0 2px rgba(255,255,255,.75)}
-.tile[aria-pressed="true"]{box-shadow:0 0 0 3px var(--plate)}
-.tile:focus-visible,.close:focus-visible,.start:focus-visible{outline:3px solid #8cc4ff;outline-offset:2px}
+/* ปุ่มมุมตัดแบบเดียวกับแถบปุ่ม: ::before = ขอบ ::after = พื้น (ไม่ตัดตัวปุ่ม เส้นโฟกัสจึงแสดงได้) */
+.close,.start,.tile{position:relative;isolation:isolate;border:0;background:none;cursor:pointer;
+  --cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+:is(.close,.start,.tile)::before,:is(.close,.start)::after{content:'';position:absolute;inset:0;z-index:-2;background:var(--e);clip-path:var(--cut)}
+:is(.close,.start)::after{inset:1.5px;z-index:-1;background:var(--f)}
+.close{--e:#4d7ba6;--f:#12263d;width:40px;height:36px;color:#d9ecfb;font-size:16px}
+.close:hover{--e:#7cc4f5;--f:#1d3d5f}
+.grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;grid-auto-rows:max-content;align-content:start;padding:4px 8px 8px 4px;
+  scrollbar-width:thin;scrollbar-color:#4d7ba6 transparent}
+
+.tile{--e:#4d7ba6;--w:1.5px;display:block;aspect-ratio:300/380;padding:var(--w)}
+.tile img{display:block;width:100%;height:100%;object-fit:cover;clip-path:var(--cut)}
+.tile:hover{--e:#7cc4f5;--w:2.5px}
+.tile[aria-pressed="true"]{--e:#f7cf46;--w:3px}
+.tile:focus-visible,.close:focus-visible,.start:focus-visible{outline:2px solid #fff;outline-offset:1px}
 
 .footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:14px}
-.footer p{font-size:15px;font-weight:600;line-height:1.4}
-.start{flex:none;padding:12px 18px;border:0;border-radius:6px;background:var(--plate);color:var(--ink);font:inherit;font-size:16px;font-weight:800;cursor:pointer}
-.start:hover{background:#ffe97a}
+.footer p{font-size:16px;line-height:1.4}
+.start{--e:#f7cf46;--f:#f7cf46;flex:none;padding:13px 20px;color:#071320;font:600 16px/1.3 var(--hud)}
+.start:hover{--e:#fff;--f:#ffe27a}
 .start:disabled{opacity:.5;cursor:default}
 
 @media (max-width:760px) and (orientation:portrait){
   .dialog{height:min(680px,calc(100dvh - 28px))}
   .body{grid-template-columns:none;grid-template-rows:minmax(0,40%) minmax(0,1fr)}
-  .panel{padding:4px 14px 14px}
+  .panel{padding:4px 0 0}
+  .stage::after{inset:2px}
   .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 }
-@media (max-height:500px) and (orientation:landscape){.panel{padding-block:6px 10px}.footer{padding-top:8px}}
+@media (max-height:500px) and (orientation:landscape){.panel{padding-block:0}.head{margin-bottom:6px;padding-bottom:4px}.footer{padding-top:8px}}
 @media (prefers-reduced-motion:reduce){.dialog{animation:none}}
