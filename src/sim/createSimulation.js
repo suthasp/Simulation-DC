@@ -1408,6 +1408,28 @@ function roofTop(p){
 // ด้านหลังอาคาร (ลานจอดรถ) ด้านข้างฝั่ง x0 (ทางเดินระหว่างตึก) และมุมตึกระเบียงแอร์ ตามรูปถ่าย
 const ISL = {x:0, z:0};                                              // จุดยืน รปภ. โบกรถ ปลายเหนือของเกาะกลาง (ค่าจาก buildingBack, พิกัดท้องถิ่น)
 const CCD = {x:0, z:0, fl:0, kx:0, kz:0, ky:0, ks0:0, ks1:0, kz0:0, kz1:0};   // + k*: ประตูโรงอาหาร                                      // ประตูเลื่อนอัตโนมัติทางเข้าตึก Call Center (ค่าจาก buildingBack, พิกัดท้องถิ่น)
+// พนักงานนั่งโต๊ะทำงาน: โต๊ะ จอคอม เก้าอี้ และคน (หันหน้า = +z ในกลุ่ม)
+function deskWorker(p, wx,y0,wz, ry, n, fem){
+    const desk=std(0xd9d4c8,.6,0), shirts=fem?[0xf4b8c8,0xffffff,0xe7a0b4,0xc9b6e4,0xf7d6a8,0xa8d4f0,0xf2c1d1,0xffffff]:[0xf2f2f2,0x8fb3d9,0xd98f8f,0xe8d27a,0x6a8f6a,0x9a86c4,0xf0b27a,0x7aa0b8];
+    const skins=[0xc99a78,0xb98462,0xd8aa88,0xa87456];
+      const g=new THREE.Group(); g.position.set(wx,y0,wz); g.rotation.y=ry; p.add(g);
+      const sh=std(shirts[n%shirts.length],.8,0), sk=std(skins[n%skins.length],.75,0), pants=std(fem?(n%2?0x1f2430:0x3a3550):(n%2?0x2b2f38:0x4a4a52),.8,0);
+      span(g, desk, -.7,.7, .72,.76, .25,.95); for(const xx of [-.67,.67]) span(g, M.galv, xx-.02,xx+.02, 0,.72, .3,.9);
+      span(g, M.black, -.25,.25, .82,1.15, .78,.8); span(g, M.black, -.04,.04, .76,.82, .76,.82); span(g, M.black, -.2,.2, .76,.78, .45,.6);
+      span(g, M.black, -.24,.24, .45,.52, -.25,.2); span(g, M.black, -.24,.24, .52,1.1, -.3,-.24); cyl(g, M.galv, .03,.4, 0,.24,0);
+      const h=folk(spotAt(g, 0,0,-.06), {id:fem?woman():n%3===1?woman():man(), clip:'sit', seat:.52}), b=spotAt(h, 0,0,.06); (g=>{
+      span(g, sh, -.19,.19, .52,1.12, -.18,.06); span(g, sh, -.23,.23, .96,1.14, -.18,.07);
+      for(const sx of [-1,1]){
+        span(g, pants, sx*.1-.08,sx*.1+.08, .45,.6, -.05,.42); span(g, pants, sx*.1-.07,sx*.1+.07, .05,.5, .32,.46); span(g, M.black, sx*.1-.07,sx*.1+.07, 0,.08, .3,.56);
+        bar(g, sh, V(sx*.23,1.1,-.05), V(sx*.25,.86,.15), .05); bar(g, sh, V(sx*.25,.86,.15), V(sx*.12,.8,.45), .045);
+        mesh(g, new THREE.SphereGeometry(.05,8,6), sk, sx*.11,.8,.5);
+      }
+      cyl(g, sk, .055,.1, 0,1.19,-.05);
+      mesh(g, new THREE.SphereGeometry(.12,14,10), sk, 0,1.35,-.05).scale.set(1,1.12,1);
+      const hair=std(fem&&n%3===1?0x5a3622:0x1c1814,.9,0); mesh(g, new THREE.SphereGeometry(.125,14,8,0,Math.PI*2,0,Math.PI*.55), hair, 0,1.37,-.07);
+      if(fem){ span(g, hair, -.13,.13, 1.02,1.38, -.2,-.1); span(g, hair, -.135,-.1, 1.12,1.38, -.15,.02); span(g, hair, .1,.135, 1.12,1.38, -.15,.02);   // ผมยาวประบ่า
+        mesh(g, new THREE.SphereGeometry(.018,6,4), std(0xc0405a,.5,0), 0,1.27,.07); } })(b);                                                      // ลิปสติก
+}
 function buildingBack(p){
   const {x0,x1,z1:Z,f,h} = BLD, H=h+1.1, B=M.bldg, o=.012, xa=-9, xg0=4, xg1=6.6, sz=Z-16, cw=1.8, xc=-17;  // xc: ปลายโครงแขวน CDU
   // ── มุมซ้าย: พื้นยื่นรอบมุม ชั้น 2 ถึงหลังคา โครงเหล็กแขวนคอนเดนซิ่งและพัดลมระบายอากาศ
@@ -1602,37 +1624,15 @@ function buildingBack(p){
       for(const y of [wy0,wy0+(wy1-wy0)*.55,wy1]) span(p, M.white, cx-ww-.04,cx+ww+.04, y-.04,y+.04, Z,Z+.06);
     }
     ROOMS[0]=[p, OF.a,oz,OF.b,Z-.19];                                        // เปิดไฟในห้องทำงาน (ชั้น 2 และ 4 อยู่ตรงกัน)
-    // พื้น ฝ้า ผนังภายใน และโคมไฟ
-    span(p, M.tileG, OF.a,OF.b, oy0,oy0+.02, oz,Z-.2);
-    span(p, M.white, OF.a,OF.b, oy1-.02,oy1, oz,Z-.2);
-    span(p, M.white, OF.a,OF.b, oy0,oy1, oz,oz+.02); for(const xx of [OF.a,OF.b-.02]) span(p, M.white, xx,xx+.02, oy0,oy1, oz,Z-.2);
-    for(let xx=OF.a+1.5;xx<OF.b;xx+=3) for(const zz of [Z-1.4,Z-3.4]) span(p, M.white, xx-.6,xx+.6, oy1-.05,oy1-.02, zz-.15,zz+.15);
-    // พนักงานนั่งโต๊ะทำงาน: โต๊ะ จอคอม เก้าอี้ และคน (สีเสื้อต่างกัน)
-    const desk=std(0xd9d4c8,.6,0), shirts=fem?[0xf4b8c8,0xffffff,0xe7a0b4,0xc9b6e4,0xf7d6a8,0xa8d4f0,0xf2c1d1,0xffffff]:[0xf2f2f2,0x8fb3d9,0xd98f8f,0xe8d27a,0x6a8f6a,0x9a86c4,0xf0b27a,0x7aa0b8];
-    const skins=[0xc99a78,0xb98462,0xd8aa88,0xa87456];
-    const worker = (wx,wz,ry,n) => {
-      const g=new THREE.Group(); g.position.set(wx,oy0,wz); g.rotation.y=ry; p.add(g);
-      const sh=std(shirts[n%shirts.length],.8,0), sk=std(skins[n%skins.length],.75,0), pants=std(fem?(n%2?0x1f2430:0x3a3550):(n%2?0x2b2f38:0x4a4a52),.8,0);
-      span(g, desk, -.7,.7, .72,.76, .25,.95); for(const xx of [-.67,.67]) span(g, M.galv, xx-.02,xx+.02, 0,.72, .3,.9);
-      span(g, M.black, -.25,.25, .82,1.15, .78,.8); span(g, M.black, -.04,.04, .76,.82, .76,.82); span(g, M.black, -.2,.2, .76,.78, .45,.6);
-      span(g, M.black, -.24,.24, .45,.52, -.25,.2); span(g, M.black, -.24,.24, .52,1.1, -.3,-.24); cyl(g, M.galv, .03,.4, 0,.24,0);
-      const h=folk(spotAt(g, 0,0,-.06), {id:fem?woman():n%3===1?woman():man(), clip:'sit', seat:.52}), b=spotAt(h, 0,0,.06); (g=>{
-      span(g, sh, -.19,.19, .52,1.12, -.18,.06); span(g, sh, -.23,.23, .96,1.14, -.18,.07);
-      for(const sx of [-1,1]){
-        span(g, pants, sx*.1-.08,sx*.1+.08, .45,.6, -.05,.42); span(g, pants, sx*.1-.07,sx*.1+.07, .05,.5, .32,.46); span(g, M.black, sx*.1-.07,sx*.1+.07, 0,.08, .3,.56);
-        bar(g, sh, V(sx*.23,1.1,-.05), V(sx*.25,.86,.15), .05); bar(g, sh, V(sx*.25,.86,.15), V(sx*.12,.8,.45), .045);
-        mesh(g, new THREE.SphereGeometry(.05,8,6), sk, sx*.11,.8,.5);
-      }
-      cyl(g, sk, .055,.1, 0,1.19,-.05);
-      mesh(g, new THREE.SphereGeometry(.12,14,10), sk, 0,1.35,-.05).scale.set(1,1.12,1);
-      const hair=std(fem&&n%3===1?0x5a3622:0x1c1814,.9,0); mesh(g, new THREE.SphereGeometry(.125,14,8,0,Math.PI*2,0,Math.PI*.55), hair, 0,1.37,-.07);
-      if(fem){ span(g, hair, -.13,.13, 1.02,1.38, -.2,-.1); span(g, hair, -.135,-.1, 1.12,1.38, -.15,.02); span(g, hair, .1,.135, 1.12,1.38, -.15,.02);   // ผมยาวประบ่า
-        mesh(g, new THREE.SphereGeometry(.018,6,4), std(0xc0405a,.5,0), 0,1.27,.07); } })(b);                                                      // ลิปสติก
-    };
+    if(lv===1) return;                                                       // ภายในชั้น 2 สร้างตามแบบใน f2Hall
+    // พื้น ฝ้า ผนังภายใน และโคมไฟ (จบที่ข้างช่องบันไดหลัก)
+    const ob=STW.x0-.13;
+    span(p, M.tileG, OF.a,ob, oy0,oy0+.02, oz,Z-.2);
+    span(p, M.white, OF.a,ob, oy1-.02,oy1, oz,Z-.2);
+    span(p, M.white, OF.a,ob, oy0,oy1, oz,oz+.02); for(const xx of [OF.a,ob-.02]) span(p, M.white, xx,xx+.02, oy0,oy1, oz,Z-.2);
+    for(let xx=OF.a+1.5;xx<ob-.6;xx+=3) for(const zz of [Z-1.4,Z-3.4]) span(p, M.white, xx-.6,xx+.6, oy1-.05,oy1-.02, zz-.15,zz+.15);
     let n=0;
-    for(const cx of wins){ worker(cx-.35,Z-2.0,0,n++); worker(cx+.5,Z-3.6,0,n++); }
-    // โลโก้ W&W บนผนังกั้นด้านหลังพนักงาน เฉพาะ 2 หน้าต่างฝั่งตะวันตกของชั้น 2 (ตามรูป)
-    if(!fem){ const ww=wwLogo(); for(const cx of [-4.25,.85]){ span(p, M.white, cx-1.3,cx+1.3, oy0,oy1, Z-4.2,Z-4.12); decal(p, ww, 1.25,.5, cx, oy0+1.9, Z-4.11); } }
+    for(const cx of wins.slice(0,3)){ deskWorker(p, cx-.35,oy0,Z-2.0, 0, n++, fem); deskWorker(p, cx+.5,oy0,Z-3.6, 0, n++, fem); }
   };
   office(1, 0x9fcbe6, .5, false);
   office(3, 0xb8dcec, .22, true);
@@ -3092,7 +3092,7 @@ function building(p){
   const c = box(p, M.bldgD, 6.5,.05,2.4, 5.26,4.85,z0-1.1); c.rotation.x=-.2;
   for(const x of [2.26,4.26,6.26,8.26]){ tube(p, M.rust, [V(x,4.2,z0),V(x,4.53,z0-2.1)], .04, 1); tube(p, M.rust, [V(x,5.0,z0),V(x,4.57,z0-2.1)], .04, 1); }
   span(p, M.bldgD, x0,nx, 5.31,5.33, z0-o,z0).userData.up=1;   // ร่องแผ่นผนังช่วงที่ยืด
-  raiseMsc(p, n0); mscHollow(p, n0); mscGround(p); mscHollow(p, n0, F4_IN); f4Hall(p); f4Caps(p);   // อาคาร MSC ชั้น 1 / ชั้น 4 (ห้อง Server)
+  raiseMsc(p, n0); mscHollow(p, n0); mscGround(p); mscHollow(p, n0, F4_IN.concat(F2_IN, STW_IN)); f4Hall(p); f2Hall(p); stairWell(p); f4Caps(p, F4, F4_IN); f4Caps(p, F2, F2_IN);   // อาคาร MSC ชั้น 1 / ชั้น 4 (ห้อง Server)
   // อาคาร MSC ชั้น 1: เจาะกล่องอาคารให้กลวง แล้วสร้างห้องตามแบบ
 }
 
@@ -3195,6 +3195,34 @@ const F4_RN = {
   "D,5,1,5":"OSS\nProject","D,5,1,6":"OSS\nProject","D,5,1,7":"OSS\nProject","D,5,-1,0":"Abacus\nProject","D,5,-1,1":"Abacus\nProject","D,5,-1,2":"Abacus\nProject",
   "D,5,-1,3":"Abacus\nProject","D,5,-1,4":"Abacus\nProject","D,5,-1,5":"Abacus\nProject","D,5,-1,6":"Abacus\nProject","D,5,-1,7":"Abacus\nProject"
 };
+// ป้ายชื่อห้องเครื่องชั้น 2 / 4: lab = ชื่อแถว/PAC, rlab = ชื่อ Rack, big = ชื่อห้อง (ลอยใต้ระดับตัด)
+function labelKit(G, {rows,cols,cw,ch,bigs=0}){
+  // ป้ายชื่อ (รวมตัวอักษรในภาพเดียว): วางราบบนหลังตู้ อ่านตามทิศของแบบ (บน = ตะวันออก)
+  const LC=cv(2048,1024,()=>{}), lg=LC.getContext('2d'), LM=new THREE.MeshStandardMaterial({map:tex(LC), roughness:.7, transparent:true, polygonOffset:true, polygonOffsetFactor:-2}); LM.userData.uv=0; LM.userData.noCast=true; let nL=0;
+  const lab=(t, x0,x1,z0,z1, y, dark)=>{ if(nL>=128) return; const cx=(nL%8)*256, cy=Math.floor(nL/8)*64; nL++;
+    lg.fillStyle=dark?'rgba(24,28,32,.96)':'rgba(246,247,243,.96)'; lg.fillRect(cx+3,cy+3,250,58); lg.strokeStyle=dark?'#9fd0ff':'#1d2b3a'; lg.lineWidth=2; lg.strokeRect(cx+4,cy+4,248,56);
+    lg.fillStyle=dark?'#dff1ff':'#1d2b3a'; lg.textAlign='center'; lg.textBaseline='middle'; lg.font='900 40px Arial,sans-serif'; lg.fillText(t, cx+128, cy+35, 236);
+    const ez=z1-z0, ex=x1-x0, W=Math.min(ez*.94, ex*.94*4), H=W/4, g=new THREE.PlaneGeometry(W,H), u=g.attributes.uv;
+    for(let i=0;i<u.count;i++) u.setXY(i, (cx+u.getX(i)*256)/2048, 1-(cy+(1-u.getY(i))*64)/1024);
+    g.rotateX(-Math.PI/2); g.rotateY(Math.PI/2); mesh(G, g, LM, (x0+x1)/2, y, (z0+z1)/2); };
+  // ป้ายชื่อ Rack บนหลังตู้ (ภาพรวมแยก ช่องละ cw×ch จำนวน rows×cols) ข้อความตามแนวลึกตู้ อ่านตามทิศของแบบ
+  const RH=Math.min(4096,rows*ch>2048?4096:2048), RC=cv(2048,RH,()=>{}), rg=RC.getContext('2d'), RM=new THREE.MeshStandardMaterial({map:tex(RC), roughness:.7, transparent:true, polygonOffset:true, polygonOffsetFactor:-2}); RM.userData.uv=0; RM.userData.noCast=true; let nR=0;
+  const rlab=(t, x0,x1,z0,z1, y, dark)=>{ if(nR>=rows*cols) return; const cx=(nR%cols)*cw, cy=Math.floor(nR/cols)*ch; nR++; const L=t.split('\n'), fs=(L.length>2?24:L.length>1?30:36)*ch/96;
+    rg.fillStyle=dark?'rgba(236,240,244,.95)':'rgba(22,26,30,.92)'; rg.fillRect(cx+2,cy+2,cw-4,ch-4); rg.fillStyle=dark?'#14202c':'#f2f6f8'; rg.textAlign='center'; rg.textBaseline='middle'; rg.font=`800 ${fs}px Arial,sans-serif`;
+    L.forEach((q,i)=>rg.fillText(q, cx+cw/2, cy+ch/2+(i-(L.length-1)/2)*fs*1.08+2, cw-12));
+    const W=Math.min((z1-z0)*.94,(x1-x0)*.94*2), H=W/2, g=new THREE.PlaneGeometry(W,H), u=g.attributes.uv;
+    for(let i=0;i<u.count;i++) u.setXY(i, (cx+u.getX(i)*cw)/2048, 1-(cy+(1-u.getY(i))*ch)/RH);
+    g.rotateX(-Math.PI/2); g.rotateY(Math.PI/2); mesh(G, g, RM, (x0+x1)/2, y, (z0+z1)/2); };
+  if(!bigs) return {lab, rlab};
+  const BC=cv(2048,1024,()=>{}), bg=BC.getContext('2d'), BM=new THREE.MeshStandardMaterial({map:tex(BC), roughness:.7, transparent:true, polygonOffset:true, polygonOffsetFactor:-2}); BM.userData.uv=0; BM.userData.noCast=true; let nB=0;
+  const big=(t, x0,x1,z0,z1, y)=>{ if(nB>=bigs) return; const cx=(nB%4)*512, cy=Math.floor(nB/4)*128, L=t.split('\n'), fs=L.length>1?52:72; nB++;
+    bg.textAlign='center'; bg.textBaseline='middle'; bg.font=`800 ${fs}px "Noto Sans Thai",Arial,sans-serif`; bg.lineWidth=12; bg.lineJoin='round'; bg.strokeStyle='rgba(255,255,255,.92)'; bg.fillStyle='#173a63';
+    L.forEach((q,i)=>{ const v=cy+66+(i-(L.length-1)/2)*fs*1.12; bg.strokeText(q, cx+256, v, 488); bg.fillText(q, cx+256, v, 488); });
+    const tw=Math.max(...L.map(q=>bg.measureText(q).width))+24, W=Math.min((z1-z0)*512/Math.min(tw,512), (x1-x0)*512/(L.length*fs*1.2)), H=W/4, g=new THREE.PlaneGeometry(W,H), u=g.attributes.uv;
+    for(let i=0;i<u.count;i++) u.setXY(i, (cx+u.getX(i)*512)/2048, 1-(cy+(1-u.getY(i))*128)/1024);
+    g.rotateX(-Math.PI/2); g.rotateY(Math.PI/2); mesh(G, g, BM, (x0+x1)/2, y, (z0+z1)/2); };
+  return {lab, rlab, big};
+}
 function f4Hall(p){
   const G=new THREE.Group(); p.add(G); F4.G=G;
   const {fl,rf,rk}=F4, top=fl+rf, [hx0,hx1,,hy1,hz0,hz1]=F4_IN[0];
@@ -3207,22 +3235,8 @@ function f4Hall(p){
     DR=std(0x31353a,.5,.45, tex(cv(64,128,(g,w,h)=>{ g.fillStyle='#777'; g.fillRect(0,0,w,h); g.fillStyle='#151719'; for(let y=6;y<h-4;y+=5) for(let x=(y%10?6:8);x<w-4;x+=5) g.fillRect(x,y,3,3); g.fillStyle='#bbb'; g.fillRect(w-9,h/2-10,3,20); })), 0),
     LED=[glow(std(0x39ff7a,.4,0),1.4), glow(std(0x45b8ff,.4,0),1.4), glow(std(0xffb52e,.4,0),1.2)],
     PK=std(0xe7e5dd,.55,.1), PG=std(0x9a9e9f,.6,.3), PP=std(0xb9bdbf,.55,.3);
-  // ป้ายชื่อ (รวมตัวอักษรในภาพเดียว): วางราบบนหลังตู้ อ่านตามทิศของแบบ (บน = ตะวันออก)
-  const LC=cv(2048,1024,()=>{}), lg=LC.getContext('2d'), LM=new THREE.MeshStandardMaterial({map:tex(LC), roughness:.7, transparent:true, polygonOffset:true, polygonOffsetFactor:-2}); LM.userData.uv=0; LM.userData.noCast=true; let nL=0;
-  const lab=(t, x0,x1,z0,z1, y, dark)=>{ if(nL>=128) return; const cx=(nL%8)*256, cy=Math.floor(nL/8)*64; nL++;
-    lg.fillStyle=dark?'rgba(24,28,32,.96)':'rgba(246,247,243,.96)'; lg.fillRect(cx+3,cy+3,250,58); lg.strokeStyle=dark?'#9fd0ff':'#1d2b3a'; lg.lineWidth=2; lg.strokeRect(cx+4,cy+4,248,56);
-    lg.fillStyle=dark?'#dff1ff':'#1d2b3a'; lg.textAlign='center'; lg.textBaseline='middle'; lg.font='900 40px Arial,sans-serif'; lg.fillText(t, cx+128, cy+35, 236);
-    const ez=z1-z0, ex=x1-x0, W=Math.min(ez*.94, ex*.94*4), H=W/4, g=new THREE.PlaneGeometry(W,H), u=g.attributes.uv;
-    for(let i=0;i<u.count;i++) u.setXY(i, (cx+u.getX(i)*256)/2048, 1-(cy+(1-u.getY(i))*64)/1024);
-    g.rotateX(-Math.PI/2); g.rotateY(Math.PI/2); mesh(G, g, LM, (x0+x1)/2, y, (z0+z1)/2); };
-  // ป้ายชื่อ Rack บนหลังตู้ (ภาพรวมแยก ช่องละ 192×96 ได้ 210 ช่อง) ข้อความตามแนวลึกตู้ อ่านตามทิศของแบบ
-  const RC=cv(2048,2048,()=>{}), rg=RC.getContext('2d'), RM=new THREE.MeshStandardMaterial({map:tex(RC), roughness:.7, transparent:true, polygonOffset:true, polygonOffsetFactor:-2}); RM.userData.uv=0; RM.userData.noCast=true; let nR=0;
-  const rlab=(t, x0,x1,z0,z1, y, dark)=>{ if(nR>=210) return; const cx=(nR%10)*192, cy=Math.floor(nR/10)*96; nR++; const L=t.split('\n'), fs=L.length>2?24:L.length>1?30:36;
-    rg.fillStyle=dark?'rgba(236,240,244,.95)':'rgba(22,26,30,.92)'; rg.fillRect(cx+2,cy+2,188,92); rg.fillStyle=dark?'#14202c':'#f2f6f8'; rg.textAlign='center'; rg.textBaseline='middle'; rg.font=`800 ${fs}px Arial,sans-serif`;
-    L.forEach((q,i)=>rg.fillText(q, cx+96, cy+48+(i-(L.length-1)/2)*fs*1.08+2, 180));
-    const W=Math.min((z1-z0)*.94,(x1-x0)*.94*2), H=W/2, g=new THREE.PlaneGeometry(W,H), u=g.attributes.uv;
-    for(let i=0;i<u.count;i++) u.setXY(i, (cx+u.getX(i)*192)/2048, 1-(cy+(1-u.getY(i))*96)/2048);
-    g.rotateX(-Math.PI/2); g.rotateY(Math.PI/2); mesh(G, g, RM, (x0+x1)/2, y, (z0+z1)/2); };
+  F4.M={RF,PF,WL,RK,DR,LED,PK,PG,PP};
+  const {lab,rlab}=labelKit(G,{rows:21,cols:10,cw:192,ch:96});
   // พื้นยกทั้งห้อง และผนังด้านในสีขาว
   span(G, RF, hx0,hx1, fl,top, hz0,hz1);
   for(const [a,b,c,d] of [[hx0,hx0+.02,hz0,hz1],[hx1-.02,hx1,hz0,hz1],[hx0,hx1,hz0,hz0+.02],[hx0,hx1,hz1-.02,hz1]]) span(G, WL, a,b, top,hy1, c,d);
@@ -3247,23 +3261,247 @@ function f4Hall(p){
     if(pac){ const f=x<0?1:-1; for(let y=top+.25;y<top+h-.3;y+=.12) span(G, PG, x+f*dx/2-.005,x+f*dx/2+.005, y,y+.05, z-dz/2+.12,z+dz/2-.12); }   // ตะแกรงหน้าเครื่องแอร์
     lab(n, x-dx/2,x+dx/2, z-dz/2,z+dz/2, top+h+.005, !pac); }
   // จุดลมเย็นลอยขึ้นจากแผ่นเจาะรู (แสดงเฉพาะตอนดูชั้น 4)
-  { const P=[], S=[]; for(let i=0;i<air.length;i+=3){ P.push(air[i]+DX, top+.02, air[i+1]+DZ); S.push(air[i+2], rr()*2-1, rr()*2-1); }
+  F4.air=coldAir(air, top, rr);
+  F4.R={p, x0:BLD.x0-.6, x1:BLD.x1+1.5, z0:BLD.z0-.6, z1:ZN+.05, y:F4.cut};
+}
+// ฝาปิดหน้าตัดอาคาร (ตอนดูชั้น 2 / 4): กล่องทึบของอาคารที่ถูกตัดที่ระดับ F.cut ปิดด้วยแผ่นสีเทาเข้ม (ไม่ให้มองทะลุลงไปชั้นล่าง)
+function f4Caps(p, F, IN){ const P=[], y=F.cut-.01, [hx0,hx1,,,hz0,hz1]=IN[0];
+  for(const o of p.children){ if(!o.isMesh || o.geometry!==UNIT || o.rotation.x || o.rotation.y || o.rotation.z) continue;
+    const s=o.scale, q=o.position; if(q.y-s.y/2>=F.cut || q.y+s.y/2<=F.cut || o.material.transparent) continue;
+    const a=q.x-s.x/2, b=q.x+s.x/2, c=q.z-s.z/2, d=q.z+s.z/2; if(a>=hx0-.01 && b<=hx1+.01 && c>=hz0-.01 && d<=hz1+.01) continue;
+    P.push(a,y,c, a,y,d, b,y,d, a,y,c, b,y,d, b,y,c); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.computeVertexNormals();
+  const o=new THREE.Mesh(g, std(0x5d6164,.9,0)); o.position.set(DX,0,DZ); o.visible=false; scene.add(o); F.caps=o; }
+function coldAir(air, top, rr){
+  const P=[], S=[]; for(let i=0;i<air.length;i+=3){ P.push(air[i]+DX, top+.02, air[i+1]+DZ); S.push(air[i+2], rr()*2-1, rr()*2-1); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('sd',new THREE.Float32BufferAttribute(S,3));
     const o=new THREE.Points(g, new THREE.ShaderMaterial({uniforms:{t:{value:0}, h:{value:720}}, transparent:true, depthWrite:false,
       vertexShader:'attribute vec3 sd; uniform float t,h; varying float a; void main(){ float g=fract(t*.32+sd.x); vec3 q=position+vec3(sd.y*.12*g,'+F4_AIR_H.toFixed(2)+'*g,sd.z*.12*g); vec4 p=viewMatrix*vec4(q,1.); a=sin(3.1416*g)*.55; gl_Position=projectionMatrix*p; gl_PointSize=h*.11/max(.5,-p.z); }',
       fragmentShader:'varying float a; void main(){ vec2 c=gl_PointCoord-.5; float r=length(c)*2.; gl_FragColor=vec4(.55,.82,1.,a*smoothstep(1.,0.,r)); }'}));
-    o.frustumCulled=false; o.visible=false; o.renderOrder=5; scene.add(o); F4.air=o; }
-  F4.R={p, x0:BLD.x0-.6, x1:BLD.x1+1.5, z0:BLD.z0-.6, z1:ZN+.05, y:F4.cut};
+    o.frustumCulled=false; o.visible=false; o.renderOrder=5; scene.add(o); return o;
 }
-// ฝาปิดหน้าตัดอาคาร (ตอนดูชั้น 4): กล่องทึบของอาคารที่ถูกตัดที่ระดับ F4.cut ปิดด้วยแผ่นสีเทาเข้ม (ไม่ให้มองทะลุลงไปชั้นล่าง)
-function f4Caps(p){ const P=[], y=F4.cut-.01, [hx0,hx1,,,hz0,hz1]=F4_IN[0];
-  for(const o of p.children){ if(!o.isMesh || o.geometry!==UNIT || o.rotation.x || o.rotation.y || o.rotation.z) continue;
-    const s=o.scale, q=o.position; if(q.y-s.y/2>=F4.cut || q.y+s.y/2<=F4.cut) continue;
-    const a=q.x-s.x/2, b=q.x+s.x/2, c=q.z-s.z/2, d=q.z+s.z/2; if(a>=hx0-.01 && b<=hx1+.01 && c>=hz0-.01 && d<=hz1+.01) continue;
-    P.push(a,y,c, a,y,d, b,y,d, a,y,c, b,y,d, b,y,c); }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.computeVertexNormals();
-  const o=new THREE.Mesh(g, std(0x5d6164,.9,0)); o.position.set(DX,0,DZ); o.visible=false; scene.add(o); F4.caps=o; }
 const F4_AIR_H = 2.3;                                                                           // ลมเย็นลอยสูงจากพื้นยก (ม.)
+// ── MSC_2F: อาคาร MSC ชั้น 2 ห้องเครื่อง SW & OMC ตามแบบ RST-Fl2-DTN-AREA ASSIGN (02-04-2019) พิกัด pt บนหน้า PDF เดียวกับชั้น 4 (f4z, f4x)
+//    F2_BOX: ตู้ทุกใบจากเส้นในไฟล์ [X0,X1,ชนิด,ด้านประตู, Yบน,Yล่าง,ชื่อ, ...]  ชนิด r = rack, e = ตู้ไฟ/PDB, a = PAC, u = แผงติดผนัง  ด้านประตู 1 = ใต้, -1 = เหนือ (ด้านที่ชิดแผ่นพื้นเจาะรู)
+//    F2_PERF: แผ่นพื้นเจาะรู 60×60 ซม. [X, Yบน, จำนวนแผ่นเรียงไปทางทิศตะวันตก]
+const F2 = {fl:BLD.f+.05+UP, rf:.6, rk:2.1, top:2*BLD.f-.3+UP, cut:BLD.f+.05+UP+3.2, R:null, G:null, caps:null, air:null};
+// ช่องบันไดหลัก: ตรงกับบันไดชั้น 1 เปิดโล่งต่อเนื่องจากชั้น 1 ถึงใต้หลังคาชั้น 4
+const STW = {x0:mx(1588), x1:mx(1844), z0:mz(1813), z1:ZN-.3, top:BLD.h+UP, fl:[MSC.fl, F2.fl, 2*BLD.f+.05+UP, F4.fl]};
+const STW_IN = [[STW.x0,STW.x1, MSC.top,STW.top, STW.z0,STW.z1]];
+const F2_IN = [[BLD.x0+.3,14.7,27.7,58.3],[BLD.x0+.3,11.1,BLD.z0+.3,27.7],[BLD.x0+.3,BLD.x1-.3,58.3,BLD.z1-.3],[OF.a,BLD.x1-.3,BLD.z1-.3,ZN-.3],[14.7,BLD.x1-.3,27.7,31.9],[14.7,BLD.x1-.3,39.8,58.3]].map(r=>[r[0],r[1],F2.fl,F2.top,r[2],r[3]]);
+// ฝั่งเหนือ (ห้องทำงาน บันได ห้องน้ำ): ยืดระยะตามแนวตะวันออก-ตะวันตกให้บันไดตรงกับชั้น 1 และจบในผนังอาคาร
+const F2_SX = [[704.8,-20],[482,-1.45],[429,3.25],[381,6.4],[329.5,9.6],[277,12.5],[229,15.7]];
+const f2x = Y => { let i=1; while(i<F2_SX.length-1 && Y<F2_SX[i][0]) i++; const [a,x]=F2_SX[i-1], [b,y]=F2_SX[i]; return x+(y-x)*(a-Y)/(a-b); };
+const F2_BOX = [
+  [357.1,368.3,'e',0, 668.6,661,"DC-PDB 1B", 661,653.6,"DC-PDB 1A", 571.5,564.1,"AC 21B", 564.1,556.5,"AC 21A", 541.3,533.8,"DC-PDB 2B", 533.8,526.4,"DC-PDB 2A"], 
+  [360.8,372,'e',0, 324.3,316.8,"DC-PDB 7.1-A", 316.8,309.3,"DC-PDB 7.2-B", 309.3,301.9,"DC-PDB 7B", 301.9,294.3,"DC-PDB 7A"], 
+  [360.9,372.2,'e',0, 369.2,361.8,"PPC 22B", 361.8,354.2,"PPC 22B", 347,339.6,"PPC 22A", 339.6,332,"PPC 22A"], [367.6,390.2,'a',0, 699.4,689.5,"PAC-201"], [371.9,394.3,'a',0, 281.5,271.4,"PAC-219"], 
+  [387,396.9,'r',-1, 668.6,661,"IDD\nDA1", 661,653.6,"IDD\nDA2", 653.6,646,"IDD\nDA3", 646,638.6,"STP-TB\nDA4", 571.3,563.7,"ARION PROBE\nCA1", 563.7,556.3,"ARION PROBE\nCA2", 556.3,548.8,"ARION PROBE\nCA3", 429.1,421.6,"DGGSTBD1\nBA5", 421.6,414.1,"", 414.2,406.6,"", 406.6,399.2,""], 
+  [387,392,'r',-1, 638.6,631.2,"", 631.2,623.6,"", 623.6,616.2,""], [387,399.4,'r',-1, 548.8,541.4,"CA4", 541.3,534,"CA5", 533.7,526.4,"CA6", 465.8,455.8,"", 455.8,445.9,"BA1", 445.9,435.8,"BA3"], 
+  [387,398.3,'r',-1, 526.4,518.8,"SCADA\nSERVER\nRACK", 518.8,511.4,"SCADA\nSERVER\nRACK"], [387,399.4,'r',0, 490.8,480.8,"", 480.8,473.2,"IC Billing\nProduction", 473.2,465.8,"IC Billing\nTesting"], 
+  [392,396.9,'r',0, 638.6,631.2,"", 631.2,623.6,"", 623.6,616.2,""], [394.4,404.4,'r',-1, 361.8,354.2,"AA1", 354.2,346.6,"AA2", 346.6,339.2,"AA3", 339.2,331.8,"AA4", 331.8,324.2,"AA5", 324.3,316.8,"AA6", 316.6,309.2,"AA7"], 
+  [396.3,407.6,'r',0, 308.2,300.8,"IDD\nProbe"], [402,424.4,'a',0, 281.8,271.8,"PAC-221"], [406.5,429.1,'a',0, 699.4,689.5,"PAC-202"], 
+  [409.4,421.9,'r',-1, 668.6,661,"", 638.6,631.2,"", 631.2,623.6,"DTN-E//OSS\nDB6", 623.6,616.2,"DTN-E//OSS\nDB7", 616.2,608.7,"DDC\nDB8", 608.7,601.2,"EMC\nDB9"], 
+  [409.4,419.4,'r',-1, 661,653.6,"GGSN\nDB2", 653.6,646,"GGSN\nDB3", 646,638.6,"M2000\nDB4"], [411.5,424.4,'r',1, 533.8,526.4,"IDD\nProject"], [413.1,424.4,'r',1, 526.4,518.8,"STP-01\nProject", 518.8,511.4,"STP-02\nProject"], 
+  [414.2,424.3,'r',1, 571.3,563.7,"IDD\nReserve", 563.7,556.3,"IDD\nProject", 556.3,548.8,"IDD\nProject", 548.8,541.3,"IDD\nProject"], [414.4,424.4,'r',1, 541.3,533.8,"IDD\nProject"], 
+  [419.4,431.9,'r',1, 459.1,451.5,"Huawei\nBB1", 451.5,444.1,"", 444.1,436.5,"", 421.6,414.1,"Ericsson OSS\nBB6", 414.1,406.6,"Ericsson OSS\nBB7", 406.6,399.1,"Ericsson OSS\nBB8", 346.5,339.1,"AB3", 339.1,331.5,"AB4", 331.5,324.1,"CS PROBE\nAB5", 324.1,316.5,"N610E\nAB6", 316.6,309.2,"N610E\nAB7", 309.2,301.6,"N610E\nAB8"], 
+  [421.9,431.9,'r',1, 436.5,429.1,"", 429.1,421.6,"Huawei M2000\nBB5", 361.8,354.2,"AB1", 354.2,346.8,"AB2"], [424.4,434.4,'e',0, 586.3,578.7,"DC-PDB\n21A", 384.2,376.6,"DC-PDB\n28A"], [424.4,446.9,'a',0, 489,479,"PAC-223"], 
+  [434.4,446.9,'r',1, 668.6,661.2,"DC1", 661,653.6,"DNS\nProject", 653.6,646,"F5\nProject", 645.9,638.6,"DC4", 638.6,631.2,"DC5"], [436.9,446.9,'r',1, 631.2,623.6,"", 623.6,616.2,"", 616.2,608.7,"", 608.7,601.2,"GGSN\nProject"], 
+  [436.9,446.9,'e',0, 586.3,578.7,"DC-PDB\n21B", 384.2,376.6,"DC-PDB\n28B"], 
+  [439.4,444.3,'r',-1, 571.3,563.7,"RNC\n15", 563.7,556.3,"RNC\n13", 556.3,548.8,"RNC\n11", 548.8,541.3,"RNC\n9", 541.3,533.8,"RNC\n7", 533.8,526.4,"RNC\n5", 526.4,518.8,"RNC\n3", 518.8,511.4,"RNC\n1"], 
+  [441,463.5,'a',0, 699.4,689.5,"PAC-203"], 
+  [444.3,449.4,'r',0, 571.3,563.7,"RNC\n16", 563.7,556.3,"RNC\n14", 556.3,548.8,"RNC\n12", 548.8,541.3,"RNC\n10", 541.3,533.8,"RNC\n8", 533.8,526.4,"RNC\n6", 526.4,518.8,"RNC\n4", 518.8,511.4,"RNC\n2"], 
+  [446.6,457.9,'r',-1, 354.2,346.8,"7609\nRouter\nRST-ER3", 346.8,339.3,"7609\nRouter\nRST-ER4", 339.3,331.8,"DNS", 326.8,316.8,"Internet\nRouter", 316.8,306.8,"LAN\nWAN 1", 306.8,296.8,"LAN\nWAN 2"], 
+  [446.7,451.6,'r',-1, 459.1,451.5,"BC1", 451.5,444.1,"MGW\nBC2", 436.6,429.1,"PG-EBS\nBC4", 429.1,421.6,"PG-EBS\nBC5"], [446.9,451.8,'r',-1, 421.5,414.1,"SBC\nBC6", 414.1,406.6,"BC7"], 
+  [446.9,456.8,'r',-1, 406.6,399.1,"H//RNC\nBC8"], [447.8,457.9,'r',-1, 361.8,354.2,"GPRS\n1"], [448.5,471,'a',0, 280.9,270.9,"PAC-218"], [451.6,456.7,'r',0, 451.5,444.1,"", 444.1,436.6,"", 436.6,429.1,"", 429.1,421.6,""], 
+  [455.1,465.1,'e',0, 586.3,578.7,"DC-PDB\n22A"], [456.2,466.2,'e',0, 384.2,376.6,"DC-PDB\n24A"], [461.9,474.3,'r',-1, 668.6,658.5,"Gi\nFIREWALL", 658.5,648.6,"Gi\nFIREWALL 2"], 
+  [461.9,471.8,'r',-1, 646,638.6,"CGN-05\nIP-Core", 638.5,631,"CGN-06\nIP-Core", 631,623.6,"IP Core\nNAT 1", 623.5,616,"NAT 2", 616,608.6,"NAT 3", 608.5,601,"NAT 4"], [461.9,484.3,'a',0, 489,479,"PAC-224"], 
+  [466.8,471.8,'r',0, 571.3,563.8,"MSC\nCS core 4", 563.8,556.4,"", 556.3,548.8,"", 548.8,541.4,"SGSN\nPS core 3", 541.3,533.8,"MGW\nCS core 3", 533.8,526.4,"SAPC\nPS core 3", 526.4,518.8,"SAPC\n2", 518.8,511.4,"SAPC\n1"], 
+  [467.6,477.6,'e',0, 586.3,578.7,"DC-PDB\n22B"], [468.7,478.6,'e',0, 384.2,376.6,"DC-PDB\n24B"], [469.1,476.6,'u',0, 261.4,258.3,"UL.4 (UPS21)"], [469.3,481.9,'r',0, 451.5,444.1,"HUAWEI\nNETECO"], 
+  [469.3,480.6,'r',0, 421.6,414.1,"BE5", 414.1,406.6,"BE6"], [469.3,479.3,'r',0, 406.6,399.1,"HUAWEI RNC\nBE7"], [469.4,479.4,'r',0, 459.1,451.6,"HUAWEI SPS\nBE1", 439.2,431.6,"HUAWEI FW1\nBE3", 431.6,424.2,"HUAWEI ISP\nBE4"], 
+  [471.8,476.7,'r',1, 571.3,563.8,"MSC\nCS core 4", 563.7,556.3,"", 556.4,548.8,"", 548.8,541.3,"", 541.3,533.8,"MGW\nCS core 3", 534,526.4,"", 526.4,518.8,"SGSN\nPS core 2", 518.8,511.4,"SGSN\nPS core 1"], 
+  [476.7,499.2,'a',0, 699.4,689.5,"PAC-204"], [476.7,486.7,'r',-1, 361.8,354.2,"AD1", 354.2,346.8,"AD2", 346.8,339.3,"AD3", 339.3,331.8,"AD4", 331.8,324.3,"AD5", 324.3,316.8,"AD6", 316.8,309.3,"AD7", 309.3,301.9,"AD8"], 
+  [476.9,499.3,'a',0, 282.2,272.2,"PAC-220"], 
+  [491.7,496.8,'r',-1, 571.3,563.7,"MSC\nCS core 1", 563.7,556.3,"MGW\nCS core 1", 556.3,548.8,"MGW\nCS core 2", 548.8,541.3,"MSS\nCS core 2", 541.3,533.8,"SBC\n1", 533.8,526.4,"", 526.4,518.8,"", 518.8,511.4,""], 
+  [491.7,514.2,'a',0, 489,479,"PAC-225"], 
+  [494.3,506.7,'r',1, 668.6,658.5,"CR-02#2\nReserve", 658.5,648.6,"CR-02#1", 648.6,638.6,"MPBN\nRouter-03", 638.6,628.6,"MPBN\nSwitch-03", 628.6,618.7,"MPBN\nRouter-04", 618.7,608.7,"MPBN\nSwitch-04", 608.7,601.2,"DE7", 321.8,311.8,"IP-CORE\nRST-CR2", 311.8,301.9,"IP-CORE\nRST-CR1"], 
+  [496.6,506.6,'r',1, 361.8,354.3,"SMS Fraud\nScreening"], [496.8,501.7,'r',0, 571.3,563.7,"MSC\nCS core 1", 563.7,556.3,"MGW\nCS core 1", 556.3,548.8,"MGW\nCS core 2", 548.8,541.3,"MSS\nCS core 2"], 
+  [496.8,506.7,'r',1, 459,451.5,"HUAWEI LTE\nBF1", 451.5,444.1,"BF2", 444.1,436.5,"HUAWEI LTE\nBF3", 436.5,429.1,"HUAWEI LTE\nBF4", 429.1,421.6,"HUAWEI LTE\nBF5", 421.6,414.1,"HUAWEI LTE\nBF6", 414.1,406.6,"HUAWEI LTE\nBF7", 406.6,399.1,"HUAWEI LTE\nBF8", 354.2,346.8,"OMAP\nCall", 346.8,339.3,"", 339.3,331.8,"", 331.8,324.3,""], 
+  [499.2,506.7,'u',0, 261.4,258.3,"UL.3 (UPS21)"], [502.8,525.2,'a',0, 280.9,270.9,"PAC-217"], [514.2,536.6,'a',0, 699.4,689.5,"PAC-205"], [519.2,524.1,'r',0, 526.4,518.8,"LTE\nHSS1", 518.8,511.4,"LTE\nMSCS CAB1"], 
+  [519.3,524.3,'r',0, 571.3,563.7,"MGW\nDC 4", 563.7,556.3,"", 556.3,548.8,"", 548.8,541.3,"", 541.3,533.8,"", 533.8,526.4,""], [521.5,543.9,'a',0, 489,479,"PAC-226"], 
+  [521.7,534.1,'r',-1, 668.6,658.5,"CR-01#2\nReserve", 658.5,648.6,"CR-01#1", 648.6,638.6,"MPBN\nRouter-01", 638.6,628.6,"MPBN\nSwitch-01", 628.6,618.7,"MPBN\nRouter-02", 618.7,608.7,"MPBN\nSwitch-02", 608.7,598.6,"OOB\nSwitch"], 
+  [521.7,535.5,'r',-1, 361.8,354.2,"AF1"], [521.7,533,'r',-1, 354.2,346.8,"AF2", 346.8,339.3,"AF3", 339.3,331.8,"AF4"], [521.7,531.8,'r',-1, 331.8,324.3,"AF5", 324.3,316.8,"AF6", 316.8,309.3,"AF7"], 
+  [522.1,532,'e',0, 586.3,578.7,"DC-PDB\n29A"], [523,533,'e',0, 384.2,376.6,"DC-PDB\n25A"], 
+  [524.1,529.2,'r',1, 518.8,511.4,"", 459,451.5,"", 451.5,444.1,"", 444.1,436.5,"", 436.4,429,"", 429,421.5,"", 421.6,414.2,"", 414.1,406.6,"", 406.6,399.1,""], 
+  [524.3,529.3,'r',1, 571.3,563.7,"", 563.7,556.3,"", 556.4,548.8,"", 548.8,541.3,"", 541.2,533.7,"", 533.7,526.3,"", 526.3,518.7,""], [533.3,555.7,'a',0, 280.9,270.9,"PAC-216"], [534.6,544.5,'e',0, 586.3,578.7,"DC-PDB\n29B"], 
+  [535.5,545.5,'e',0, 384.2,376.6,"DC-PDB\n25B"], [544.2,547.9,'r',0, 623.7,616.2,"ODF 6", 616.2,608.7,"ODF 5", 608.7,601.2,"ODF 4", 511.4,504,"DDF 1"], 
+  [544.2,554.1,'r',-1, 459.1,451.6,"SPS\nBH1", 451.5,444.1,"VAS\nBH2", 444,436.5,"", 406.8,399.3,"VAS\nBI8"], [544.2,556.6,'r',-1, 436.5,429.1,"VAS\nBI4", 429.1,421.5,"VAS\nBI5", 421.6,414.1,"VAS\nBI6", 414.2,406.6,"VAS\nBI7"], 
+  [544.3,556.8,'r',-1, 556.3,548.8,"DNS Project\nLTE", 548.8,541.3,"NEW Femto", 541.3,533.8,"NEW Femto", 518.8,511.3,"DNS\nCS-CORE"], 
+  [544.4,554.4,'r',-1, 571.4,564,"M2000\nProject 4", 533.8,526.3,"STP-04\nProject", 526.3,518.8,"STP-03\nProject"], [544.4,556.9,'r',-1, 563.7,556.3,""], 
+  [544.5,559.3,'r',1, 362,352,"ISP6\nIBM", 352,342,"ISP5\nIBM", 342,332,"ISP4\nIBM"], [545.4,559,'r',1, 331.6,321.7,"AH4", 321.8,311.8,"AH5", 311.8,301.9,"AH6"], [549,571.4,'a',0, 699.4,689.5,"PAC-206"], 
+  [554,566.5,'r',1, 608.7,598.8,"DWDM\n1350 OMS"], 
+  [554.1,566.6,'r',1, 668.6,661,"DTN-E//OSS\n1", 661,653.6,"DTN-E//OSS\n2", 653.6,646,"DTN-E//OSS\n3", 646,638.6,"TAPPING\n4", 638.6,631.2,"DTN-E//OSS\n5", 631.2,623.6,"DTN-E//OSS\n6"], 
+  [555.8,565.8,'e',0, 384.2,376.6,"DC-PDB\n26A"], [556.6,566.6,'r',1, 623.6,616.2,"TAPPING\nProject 1", 616.2,608.7,"TAPPING\nProject 2"], [559,569.1,'e',0, 586.3,578.7,"DC-PDB\n23A"], [559,581.5,'a',0, 489,479,"PAC-227"], 
+  [563.7,586.2,'a',0, 280.9,270.9,"PAC-215"], [568.3,578.3,'e',0, 384.2,376.6,"DC-PDB\n26B"], [571.5,581.5,'e',0, 586.3,578.7,"DC-PDB\n23B"], 
+  [571.5,581.5,'r',1, 459,451.5,"", 451.5,444.1,"", 444.1,436.5,"", 436.5,429.1,"", 429.1,421.6,"", 421.6,414.1,"", 414.1,406.6,"", 406.6,399.1,""], [574,586.5,'r',-1, 361.8,351.7,"AI1", 351.7,341.7,"AI3", 341.7,334.4,"AI4"], 
+  [574,585.3,'r',-1, 316.8,309.4,"AI7", 309.3,301.9,"AI8"], [574.2,586.6,'r',-1, 334.4,324.3,"TNES/MSS\nTraffica"], [574.2,584.1,'r',-1, 324.3,316.9,"ISP\nCAT"], 
+  [576.6,589,'r',1, 571.3,563.8,"", 563.8,556.4,"", 556.3,548.8,"CL3", 548.8,541.3,"CL4", 541.3,533.8,"CL5", 533.8,526.4,"", 526.4,518.8,""], [579,588.9,'r',1, 518.7,511.3,"STP-05\nProject"], 
+  [581.5,591.6,'r',-1, 668.6,661,"IP RAN\nDH1", 661,653.6,"IP RAN", 653.6,646,"AS\nIP RAN", 623.6,616.2,"PRS\nDI7", 616,608.6,"TURE project\nDI8"], [581.5,594,'r',-1, 645.9,638.5,"DI4", 638.5,631,"DI5"], 
+  [581.5,593.9,'r',-1, 631.2,623.6,"DI6"], [581.5,589,'u',0, 261.4,258.3,"UL.2 (UPS21)"], [588.2,610.6,'a',0, 699.4,689.5,"PAC-207"], [589,592.8,'r',0, 608.7,601.2,"ODF 1"], [590.3,612.7,'a',0, 489,479,"PAC-228"], 
+  [591.8,604.3,'r',1, 331.9,324.3,"DTNISP#4", 324.3,316.9,"DTNISP#3", 316.9,306.9,"DTNISP#2", 306.9,297,"DTNISP#1"], [592.4,614.9,'a',0, 280.9,270.9,"PAC-214"], 
+  [596.5,606.5,'e',0, 586.3,578.7,"DC-PDB\n210A", 384.2,376.6,"DC-PDB\n213A"], [596.5,603.9,'r',1, 361.8,354.2,"symphony"], [596.5,600.2,'r',0, 354.3,346.8,""], 
+  [597.8,610.3,'r',-1, 459,449,"DTN-IPS\nProject 1", 449,439,"DTN-IPS\nProject 2", 439,429.1,"DTN-IPS\nProject 3", 429.1,419.1,"DTN-IPS\nProject 4", 419.1,409.2,"DTN-IPS\nProject 5", 409.2,399.1,"DTN-IPS\nProject 6"], 
+  [600.2,603.9,'r',1, 361.6,354.2,"LXC89\nLXC91", 354.2,346.8,"DDF 1\nsymphony", 346.9,339.3,"DDF 2\nsymphony", 339.3,331.8,"TOT"], 
+  [604,607.8,'r',0, 668.6,661,"DWDM\nRing2107", 661,653.6,"DWDM\nRing2107", 653.6,646,"DWDM\nRing2107", 646,638.6,"DWDM\nRing2107", 638.6,631.2,"DWDM\nRing2104", 631.2,623.6,"DWDM\nRing2102", 623.6,616.2,"", 616.2,608.7,"", 608.7,601.2,"ODF\nDWDM"], 
+  [604,607.8,'r',-1, 571.2,563.6,"", 563.6,556.2,"", 556.2,548.7,"", 548.8,541.3,"", 541.3,533.8,"", 533.8,526.4,"", 526.4,518.8,"", 518.8,511.4,""], [606.5,616.4,'e',0, 384.2,376.6,"DC-PDB\n213B"], 
+  [609,618.9,'e',0, 586.3,578.7,"DC-PDB\n210B"], [618.8,628.8,'e',0, 361.8,346.8,"COMMON\nPDU21B", 346.8,331.8,"COMMON\nPDU21B"], 
+  [618.8,626.5,'e',0, 331.8,324.2,"REC\n21A-A1", 324.2,316.8,"REC\n21A-A2", 316.8,309.2,"REC\n21B-B1", 309.2,301.8,"REC\n21B-B2"], 
+  [618.9,622.6,'r',-1, 668.6,661,"DDF\nIDD", 661,653.6,"DDF\nIDD & STP TB", 653.6,646,"DDF\nSTP", 646,638.6,"DDF\nSTP", 638.6,631.2,"ODF\nRNC", 631.2,623.6,"ODF\nMGW1 E///", 623.6,616.2,"ODF\nMGW2 E///", 616.2,608.7,"ODF\nIDD TB", 608.7,601.2,"ODF 1\nIDD"], 
+  [618.9,628.9,'e',0, 384.2,376.6,"DC-PDB\n27A"], [619,641.5,'a',0, 489,479,"PAC-229"], [623.4,645.8,'a',0, 699.4,689.5,"PAC-208"], [624.7,634.6,'e',0, 586.3,578.7,"DC-PDB\n211A"], [626.5,639,'r',-1, 571.3,563.7,"CN1"], 
+  [626.5,638.9,'r',-1, 563.7,556.3,"CN2"], [626.5,636.5,'r',-1, 556.2,548.7,"", 548.7,541.3,"", 541.3,533.7,"", 526.5,519,"", 519,511.5,""], [628.9,641.4,'r',1, 419.1,409.2,"TRCA\nBK7", 409.2,399.1,"TRCA\nBK8"], 
+  [628.9,639,'e',0, 384.2,376.6,"DC-PDB\n27B"], [631.4,641.4,'r',1, 459,451.5,"", 451.5,444.1,"", 444.1,436.5,"LANWAN-02", 436.5,429.1,"LANWAN-01", 429.1,421.6,"SYMPHONY\nProject"], [633.9,637.6,'r',-1, 623.6,616.2,""], 
+  [633.9,637.6,'r',0, 533.7,526.5,"DDF\nDTN-RST_A\nTS5"], [633.9,641.4,'u',0, 261.4,258.3,"UL.1 (UPS21)"], [637.2,647.1,'e',0, 586.3,578.7,"DC-PDB\n211B"], [639.1,646.5,'e',0, 384.2,376.5,"REC\nB3"], 
+  [641.4,653.9,'r',-1, 668.6,660.7,"DL1", 660.7,653.5,"DL2", 631.2,623.6,"DL6", 616.2,608.7,"", 608.7,601.2,""], [641.4,654.8,'r',-1, 653.5,646,"DL3", 646,638.5,"DL4", 638.5,631,"DL5"], 
+  [641.4,651.5,'e',0, 361.8,354.2,"REC\n21A-A3", 354.2,346.8,"REC\n21B-B3"], [641.4,652.6,'e',0, 331.8,324.3,"DC-PDB 8A", 324.3,316.8,"DC-PDB 8B"], [648.8,653.9,'r',0, 623.6,616.2,""], [650.1,663.8,'r',1, 556.3,548.8,"CO3"], 
+  [651.5,663.8,'r',1, 548.8,538.9,"CO4", 538.9,528.8,"CO5"], [652.6,663.8,'r',1, 563.7,556.3,"CO2"], [653.9,663.8,'r',1, 571.3,563.7,""], [655.3,677.7,'a',0, 489,479,"PAC-230"], [656.4,667.6,'r',0, 474,466.5,"OSI_LAN\nRouter"], 
+  [656.4,667.6,'r',-1, 459.1,451.6,"BL1", 451.3,443.8,"BL2", 443.8,436.4,"BL3", 436.4,429.1,"BL4", 429.1,421.6,"BL5"], [656.4,665.1,'r',-1, 421.6,414.2,"BL6"], [656.4,667.5,'r',-1, 414.2,406.6,"Switch\nGb-Link"], 
+  [656.4,663.8,'r',-1, 406.6,399.2,""], [656.4,663.8,'e',0, 384.2,376.5,"REC\nA3"], [660.5,682.9,'a',0, 699.4,689.5,"PAC-209"], [661.4,671.4,'a',0, 331.8,309.3,"PAC-212", 305.6,283.2,"PAC-213"], 
+  [663.8,667.6,'r',0, 526.4,519,"DDF\nDTN-RST_A\nTS7,8,6", 519,511.4,"DDF\nSTM1", 511.4,504,"DDF\nSTM1"], [665.1,678.8,'r',1, 636.2,626.2,"DM5", 626.2,616.3,"DM6"], 
+  [666.3,678.8,'r',1, 661,653.6,"DM2", 653.6,646,"", 646.2,636.2,"DM4", 616.2,608.7,"", 608.7,601.2,""], 
+  [678.8,682.5,'r',0, 668.6,661,"", 511.4,501.4,"ODF\nVPN", 474,466.4,"LXC69\nDXC19", 466.4,459,"DXC16\nDXC17", 459,451.5,"DLXC3\nDLXC4", 451.5,444,"DXC12\nDXC13", 444,436.5,"DXC10\nDXC11", 429.1,421.6,"LXC27\nDXC8", 421.6,414.1,"LXC24\nLXC25", 406.6,399.2,"LXC79\nLXC81"], 
+  [678.8,690.1,'r',-1, 571.3,563.8,"CP1", 526.4,518.8,"CP7"], [678.8,692.6,'r',-1, 563.7,553.8,"CP2"], [678.8,692.5,'r',-1, 553.8,543.8,"CP3", 541.3,533.8,"CP5"], [678.8,691.3,'r',-1, 533.8,526.4,"CP6"], 
+  [678.8,682.5,'r',-1, 518.8,511.4,"DDF\nSTM1"], [678.8,684.5,'r',0, 483.9,474,""], [678.8,686.4,'r',0, 474,466.4,"", 466.4,459,"", 451.5,444,"", 436.5,429.1,"", 414.1,406.6,"LXC22\nLXC23"], 
+  [682.5,686.4,'r',0, 474,466.5,"LXC68", 466.4,459,"DXC14\nDXC15", 459,451.5,"DLXC1\nDLXC2", 451.5,444,"DXC9\nDLXC5", 444.1,436.5,"LXC29\nLXC28", 429.1,421.6,"DXC7\nRST_C (01)", 421.6,414.1,"LXC26\nRST_B (CER8)", 406.6,399.2,"LXC75\nLXC77"], 
+  [682.5,686.3,'r',0, 436.5,429.1,""], [686.4,708.8,'a',0, 376.6,366.7,"PAC-211"], 
+  [693.8,697.5,'r',-1, 668.6,661,"", 661.2,653.6,"", 653.6,646.2,"", 638.6,631.2,"DDF DDF\nLXC34 TS6,7,8", 631.2,623.6,"", 623.6,616,"", 616,608.6,"", 608.6,601.2,""], 
+  [693.8,701.3,'r',1, 653.6,646.2,"", 646.2,638.6,"LXC71\nLXC73"], 
+  [693.8,697.5,'r',0, 586.3,578.7,"", 578.7,571.3,"", 518.8,511.4,"DDF\nSTM1", 511.4,504,"DDF\nSTM1", 436.5,429.1,"LXC15\nLXC16", 429.1,421.6,"VSAT", 414.1,406.6,"LXC18\nLXC19", 406.5,399.1,"Hutch hiT 7050\nSTM-4 (4*STM1)"], 
+  [693.8,701.3,'r',0, 481.4,474,"DXC1\nLXC1", 474,466.5,"LXC5\nLXC2", 459,451.5,"Node\nTMV\nLXC9", 451.5,444.1,"LXC8\nLXC12", 444.1,436.5,"LXC10\nLXC11\nDXC4", 421.6,414.1,"Node\nTT&T\n3TBB"], 
+  [693.8,697.4,'r',0, 466.5,459.1,"DXC3\nLXC7"], [693.8,701.3,'e',0, 279.4,268.2,"UPS-21"], [696.7,719.1,'a',0, 699.4,689.5,"PAC-210"], [697.4,701.3,'r',0, 466.5,459,"LXC6\nDXC2"], 
+  [697.5,701.3,'r',1, 653.6,646,"LXC63\nLXC64", 646,638.6,"DXC18"], [697.5,701.3,'r',0, 481.4,474,"Node\nAIS", 436.5,429.1,"DXC5\nRST_A (CC)", 429.1,421.6,"LXC14", 414.1,406.6,"LXC17\nDXC6", 406.6,399.1,"LXC20\nLXC21"], 
+  [701.3,708.8,'e',0, 279.4,268.2,"UPS-21"], 
+  [708.8,712.5,'r',-1, 668.6,661,"DDF\nLXC3", 661,653.6,"DDF\nLXC3", 653.6,646,"DDF\nLXC3,4", 646,638.6,"DDF\nLXC4", 638.6,631.2,"DDF\nLXC4", 631.2,623.6,"DDF\nLXC4 TS8", 623.6,616.2,"", 616.2,608.7,"", 608.7,601.2,"", 571.3,563.8,"", 563.8,556.3,"", 556.3,548.8,"", 548.8,541.3,"", 541.3,533.8,"", 533.8,526.4,"", 526.4,518.8,"", 518.8,511.4,"DDF\nSTM1"], 
+  [708.8,712.5,'r',0, 586.3,578.7,"", 578.7,571.3,"", 511.4,504,"DDF\nSTM1", 474,466.5,"TOT SDH", 466.5,459,"OSN 6800\nOTM_9017", 459,451.5,"WSM9013", 451.5,444.1,"OSN 3500\nHuawei", 421.6,414.1,""], 
+  [708.8,716.3,'r',0, 481.4,474,"OSN 3500\nHuawei\nJasTel", 444.1,436.5,"WSM\n9014", 436.5,429.1,"WSM\n9013", 429.1,421.6,"Lamda\nUnite", 414.1,406.6,"Switch,Hub\nfor ALU", 406.6,399.1,"CAT\nSymphony"], 
+  [712.5,716.3,'r',0, 481.4,474,"DTN-RST_A\nDTN-RST_B", 474,466.4,"", 466.4,459,"SDH", 459,451.5,"WSM_9018", 451.5,444.1,"Metro 6100\nHuawei", 421.6,414.1,""], 
+  [723.7,731.3,'r',0, 668.6,661,"R0/1", 653.5,646,"", 638.6,631.2,"LXC58", 623.6,616.2,"LXC87\nDXC25"], [723.7,727.5,'r',0, 661,653.6,"OSN 6800\nTestbed", 646,638.6,"", 631.2,623.7,""], [723.7,733.8,'r',0, 616.2,608.7,"UIH\nR0/8"], 
+  [723.7,727.4,'e',0, 608.7,601.3,"DCPDB\nUIH"], [723.7,731.3,'e',0, 279.4,268.2,"UPS-21\nOutput"], 
+  [727.5,731.3,'r',0, 646,638.6,"LXC38\nLXC39", 638.6,631.2,"LXC42\nLXC43", 631.2,623.7,"LXC46\nLXC47", 623.6,616.2,"LXC83\nLXC85", 608.7,601.2,""], [727.6,731.4,'r',0, 660.9,653.5,"Jastei"], 
+  [731.1,735,'r',0, 526.5,519,"R0/17", 519,511.5,"R0/18", 511.4,504,"R0/19", 504,496.5,"R20\nรวม", 496.5,489,"ERX147\n-R2/RA2", 489,481.5,"R021", 481.5,474.1,"R022"], [731.3,735,'r',0, 534,526.5,""], 
+  [731.3,742.4,'e',0, 444.1,436.5,"DC-PDB 5A", 436.5,429.1,"DC-PDB 5B"], [731.3,738.8,'e',0, 429.1,421.6,"REC 1", 421.6,414.1,"REC 2", 384.2,376.6,"REC 1", 376.6,369.2,"REC 2"], 
+  [731.3,741.2,'e',0, 414.1,399.2,"COMMON\nPDU21B", 399.2,384.2,"COMMON\nPDU21B"], [731.3,738.7,'e',0, 279.4,268.2,"UPS-21\nOutput"], 
+  [746.1,757.4,'e',0, 698.5,691,"SCADA", 691,683.5,"SCADA", 623.6,616.2,"DC-PDB 4A", 616.2,608.7,"DC-PDB 4B", 571.3,563.7,"DC-PDB 9A", 563.7,556.3,"DC-PDB 9B"], 
+  [746.1,756.2,'e',0, 676,662.4,"AC-PDB1\nDPAC1", 661,646,"AC panel\n(UPS)", 644.8,631.2,"AC-PDB2\nDPAC2"], [746.1,753.7,'e',0, 608.7,598.6,"DC-PDB\n212A", 596.2,586.3,"DC-PDB\n212B"], 
+  [753.7,761.1,'e',0, 354.2,346.8,"Rectifier 2,700 A", 346.8,339.3,"", 339.3,331.8,"", 331.8,324.3,"", 316.8,309.3,"Rectifier 2,700 A", 309.3,301.9,"", 301.9,294.3,"", 294.3,286.9,""]];
+const F2_PERF = [[379.5,668.6,7], [379.5,571.3,8], [379.5,459.1,8], [387,361.6,8], [402,668.6,9], [424.4,571.3,8], [431.9,571.3,8], [431.9,459.1,8], [431.9,361.6,8], [439.4,459.1,8], [439.4,361.6,8], [446.9,668.6,9], [454.3,668.6,9], [454.3,571.3,8], [454.3,459.1,8], [468.7,361.8,8], [476.7,571.3,8], [484.3,571.3,8], [506.7,668.6,9], [506.7,571.3,8], [506.7,459.1,8], [506.7,361.9,8], [514.2,668.6,9], [514.3,361.8,8], [529.2,459.1,8], [529.3,571.3,8], [536.6,459.1,8], [537,571.3,8], [559,361.8,8], [566.6,668.6,9], [566.6,361.9,8], [574,668.6,8], [582.8,459.1,8], [589,571.3,8], [590.3,459.1,8], [596.5,571.3,8], [605.3,361.8,8], [611.4,668.6,9], [618.9,571.3,8], [626.5,668.6,9], [633.9,668.6,6], [633.9,616.2,2], [641.4,459.1,8], [648.9,459.1,8], [663.8,571.3,6], [671.4,571.3,8], [678.8,661,8], [686.4,668.6,9], [701.3,668.6,9], [701.3,571.3,8]];
+// ชื่อแถวตู้ [ชื่อ, X] แถบ D C B A จากทิศตะวันออก
+const F2_ROWS = [['D',668.6,'DA',388,'DB',411,'DC',440,'DD',468,'DE',501,'DF',528,'DG',546,'DH',560,'DI',586,'DJ',606,'DK',621,'DL',647,'DM',673,'DN',696,'DO',711,'DP',728],
+  ['C',571.3,'CA',392,'CB',418,'CC',441.5,'CD',447,'CE',469.5,'CF',474.5,'CG',494.5,'CH',499.5,'CI',521.5,'CJ',526.5,'CK',550,'CL',583,'CM',606,'CN',631,'CO',657,'CP',685],
+  ['B',459.1,'BB',426,'BC',449.5,'BE',474,'BF',502,'BG',526.5,'BH',549,'BI',577,'BJ',604,'BK',635,'BL',662],
+  ['A',361.7,'AA',399,'AB',427,'AC',452,'AD',482,'AE',502,'AF',528,'AH',552,'AI',580,'AJ',598,'AK',624]];
+function f2Hall(p){
+  const G=new THREE.Group(); p.add(G); F2.G=G;
+  const {fl,rf,rk,cut}=F2, top=fl+rf, hy=F2.top, {RF,PF,WL,RK,DR,LED,PK,PG,PP}=F4.M, GV=M.galv, {lab,rlab,big}=labelKit(G,{rows:48,cols:12,cw:170,ch:85,bigs:32});
+  let sd=2121; const rr=()=>((sd=(sd*16807)%2147483647)/2147483647);
+  const WC=std(0xdfe4e6,.45,0), GL=M.glassB, WD=std(0xb08a5e,.65,0), GY=std(0xa9aeaa,.7,0), CL=glow(std(0xf6f7f2,.4,0),1.0), SF=std(0x4a6076,.85,0), TH=std(0x7f8b97,.5,.3);
+  const x0=BLD.x0+.3, x1=BLD.x1-.3, zs=f4z(349), zj=f4z(354), xj=4.5, zn=ZN-.3, zc=26.45, hx=5.9, h0=f4x(533), h1=f4x(480), hz=28.25, xe=f2x(586), xd=f2x(524), zv=f4z(319.5);
+  // พื้น: พื้นยก 60 ซม. ในห้องเครื่อง ห้องทำงาน ห้องควบคุม / พื้นกระเบื้องระดับชั้นที่โถงบันได ทางเดิน ห้องน้ำ
+  for(const q of [[x0,h0,zc,zs],[h0,hx,hz,zs-.01],[hx,11.1,zc,zj],[11.1,14.7,27.7,zj],[14.7,x1,27.7,31.9],[14.7,x1,39.8,zj],[x0,OF.a,zs,BLD.z1-.3],[OF.a,xe,zs,zn],[xe,STW.x0-.08,zv,zn]]) span(G, RF, q[0],q[1], fl,top, q[2],q[3]);
+  for(const [m,...q] of [[M.tileG,xd,xj,zs,STW.z0],[M.tileG,STW.x1,x1,STW.z0,zn],[M.tileG,xj,x1,zj,STW.z0],[WC,STW.x1+.06,9.6,64.2,zn],[M.conc,x0,11.1,BLD.z0+.3,zc],[M.tileG,h1,hx,zc,hz]]) span(G, m, q[0],q[1], fl,fl+(m===WC?.02:.01), q[2],q[3]);
+  // ทางลาด 1 (โถงบันได -> โถงหน้าห้องเครื่อง) และทางลาด 2 (หน้าลิฟต์ -> ห้องเครื่อง)
+  for(const [a,b,za,zb] of [[xe,xd,zs+.06,zv-.06],[h0,h1,zc+.06,hz-.06]]){ const at=x=>top-rf*(x-a)/(b-a); prism(G, M.conc, [[a,fl],[b,fl],[a,top]], za,zb);
+    for(let x=a+.2;x<b-.1;x+=.2) prism(G, M.joint, [[x,at(x)],[x+.02,at(x+.02)],[x+.02,at(x+.02)+.004],[x,at(x)+.004]], za+.1,zb-.1); }
+  // ผนังภายใน (ปิดหน้าตัดที่ระดับ cut) + ช่องประตู [ตำแหน่งกลาง, กว้าง, g = กระจก / d = ไม้ / o = ช่องเปิด]  บานเปิดค้างไว้
+  const wall=(xa,za,xb,zb,doors=[],yb=top,m=WL,t=.06)=>{ const H=za===zb, c=H?za:xa, A=H?Math.min(xa,xb):Math.min(za,zb), B=H?Math.max(xa,xb):Math.max(za,zb), dh=yb+2.15;
+    const P=(m,u0,u1,y0,y1,a=-t,b=t)=>H?span(G,m,u0,u1,y0,y1,c+a,c+b):span(G,m,c+a,c+b,y0,y1,u0,u1);
+    const S=(u0,u1,y0)=>{ if(u1-u0<.01) return; P(m,u0,u1,y0,cut-.012); P(m,u0,u1,cut-.012,hy); };
+    let u=A; for(const [k,w,s] of doors.slice().sort((a,b)=>a[0]-b[0])){ const a=k-w/2, b=k+w/2; S(u,a,fl); S(a,b,dh); u=b; if(s==='o') continue;
+      for(const e of [a,b-.05]) P(GV,e,e+.05,yb,dh,-t-.01,t+.01); P(GV,a,b,dh-.05,dh,-t-.01,t+.01);
+      const n=w>1.2?2:1, lw=w/n-.05; for(let i=0;i<n;i++){ const e=n===2&&i?b-.09:a+.05; H?span(G,s==='g'?GL:WD,e,e+.04,yb+.02,dh-.06,c+t,c+t+lw):span(G,s==='g'?GL:WD,c+t,c+t+lw,yb+.02,dh-.06,e,e+.04); } }
+    S(u,B,fl); };
+  const xc=f2x(618), zr=f4z(295.5), zw=f4z(325.5), z3=f4z(300.5), xs=f2x(525), zt=f4z(278), xm=(STW.x0+STW.x1)/2;
+  wall(x0,zs,xj,zs,[[f2x(602),1.7,'g']]); wall(xj,zj,xj,zw,[],fl); wall(xj,zj,x1,zj,[],fl);                                  // ผนังระหว่างห้องเครื่องกับฝั่งเหนือ
+  wall(x0,zr,xc,zr); wall(xc,zs,xc,zr,[[f4z(337),1.5,'d']]);                                                               // Control Room
+  wall(xc,zv,STW.x0-.08,zv,[[f2x(602),1.7,'g']]); wall(f2x(493.8),zs,f2x(493.8),zv,[[(zs+zv)/2,1.8,'g']],fl);             // โถงหน้าห้องเครื่อง ทางลาด 1 ประตูโถงบันได
+  wall(xs,zt,STW.x0-.08,zt); wall(xs,zv,xs,zt,[[f4z(289),.8,'d']]); wall(STW.x0-.07,STW.z0,STW.x0-.07,zn,[],fl);           // เก็บของ / ผนังข้างบันได
+  wall(STW.x1+.06,STW.z0,STW.x1+.06,zn,[],fl); wall(STW.x1,z3,10.65,z3,[[4.15,.9,'d'],[6.95,.9,'d'],[10.12,.85,'d']],fl); wall(6.4,z3,6.4,zn,[],fl); wall(9.6,z3,9.6,zn,[],fl);   // ห้องน้ำ 4 / 5
+  wall(xj,zw,10.65,zw,[[5.1,.85,'d'],[7.2,.85,'d'],[9.05,.75,'d'],[10.2,.75,'d']],fl); for(const x of [f2x(381.6),8.45,f2x(325.5)]) wall(x,zj,x,zw,[],fl);   // สุขาภิบาล ไฟฟ้า ที่ล้าง เตรียมอาหาร
+  const zp=f4z(313.75); wall(10.65,zw,10.65,z3,[],fl); wall(10.65,zp,x1,zp,[],fl); wall(12.5,zp,12.5,zn,[[f4z(294),.9,'d']],fl);                 // พักผ่อนพนักงาน / ห้องนอนพนักงาน
+  wall(x0,zc,11.1,zc,[[-10.8,1.3,'o'],[-9.2,.85,'d'],[4.46,1.4,'o'],[6.95,1.2,'o']]); for(const x of [-18,-11.56,-10,2.6,6.2,7.68]) wall(x,BLD.z0+.3,x,zc,[],fl);   // แนวช่องท่อ ที่วาง C.D.U. ลิฟต์ ฝั่งใต้
+  wall(h0,hz,hx,hz); wall(hx,zc,hx,hz); wall(f4x(458.8),zc,f4x(458.8),hz,[[(zc+hz)/2,1.4,'g']],fl);                       // โถงลิฟต์ปลายทางลาด 2
+  const xu=f4x(359), zu=f4z(654.5); wall(xu,zc,xu,zu,[[f4z(677),1.3,'g']]); wall(xu,zu,x1,zu);                            // ห้อง UPS / Rectifier
+  // ผิวผนังนอกด้านใน ฝ้าเพดาน และโคมไฟ
+  for(const [a,b,c,d] of [[x0,x0,BLD.z0+.3,BLD.z1-.3],[x0,OF.a,BLD.z1-.3,BLD.z1-.3],[OF.a,OF.a,BLD.z1-.3,zn],[x0,11.1,BLD.z0+.3,BLD.z0+.3],[11.1,11.1,BLD.z0+.3,27.7],[11.1,x1,27.7,27.7],[x1,x1,27.7,31.9],[14.7,x1,31.9,31.9],[14.7,14.7,31.9,39.8],[14.7,x1,39.8,39.8],[x1,x1,39.8,zn],[OF.b,x1,zn,zn]]) span(G, WL, a-.012,b+.012, fl,hy, c-.012,d+.012);
+  for(const q of [...F2_IN.filter(q=>q[5]<=58.3).map(q=>[q[0],q[1],q[4],q[5]]), [x0,x1,58.3,STW.z0],[x0,STW.x0,STW.z0,BLD.z1-.3],[STW.x1,x1,STW.z0,zn],[OF.a,STW.x0,BLD.z1-.3,zn]]) span(G, M.white, q[0],q[1], hy-.02,hy, q[2],q[3]);   // เว้นช่องบันได
+  for(let z=29;z<59;z+=3.6) for(let x=x0+2;x<14;x+=4) span(G, CL, x-.6,x+.6, hy-.06,hy-.02, z-.15,z+.15);
+  for(const [x,z] of [[-16,62.4],[-15,66.9],[-9,65],[-4,64.4],[-6,61.5],[2,61.2],[5,66],[8,66],[7,63.2],[11,65.8],[14,65.5],[12.5,61.2]]) span(G, CL, x-.6,x+.6, hy-.06,hy-.02, z-.15,z+.15);
+  for(const X of [451,551,651,751]) for(const Y of [706,583,483,384,258.5]){ const x=Math.min(f4x(Y),15.45), z=f4z(X); if(x>14.6&&z<39.8&&z>31.9 || x>11&&z<27.7) continue; span(G, M.conc, x-.25,x+.25, fl,cut-.012, z-.25,z+.25); span(G, M.conc, x-.25,x+.25, cut-.012,hy, z-.25,z+.25); }   // เสาตามกริด
+  // แผ่นพื้นเจาะรู + ลมเย็น
+  const air=[]; for(const [X,Y,n] of F2_PERF){ const z=f4z(X)-.6; for(let i=0;i<n;i++){ const x=f4x(Y)+i*.6; span(G, PF, x+.005,x+.595, top-.01,top+.004, z+.005,z+.595); for(let q=0;q<4;q++) air.push(x+rr()*.6, z+rr()*.6, rr()); } }
+  // ตู้ทุกใบตามแบบ
+  for(const [X0,X1,k,f,...L] of F2_BOX) for(let i=0;i<L.length;i+=3){ let a=f4x(L[i]), b=f4x(L[i+1]), c=f4z(X1), d=f4z(X0); const n=L[i+2];
+    { let s=0; if(b>x1-.05) s=b-x1+.05; if(c<39.85&&d>31.85&&b>14.65) s=Math.max(s,b-14.65); a-=s; b-=s; if(b>11.05&&c<27.75){ d+=27.75-c; c=27.75; } }
+    if(k==='u'){ span(G, PP, b-.12,b, top+1.1,top+1.7, c,d); continue; }
+    if(k==='a'){ const wz=d-c>b-a, h=1.95; span(G, PK, a,b, top,top+h, c,d);                                             // PAC: ตะแกรงลมกลับด้านหน้า
+      for(let y=top+.25;y<top+h-.3;y+=.12) wz?span(G, PG, (a+b)/2<0?b-.005:a-.005,(a+b)/2<0?b+.005:a+.005, y,y+.05, c+.12,d-.12):span(G, PG, a+.12,b-.12, y,y+.05, c-.005,c+.005);
+      lab(n, a,b, c,d, top+h+.005); continue; }
+    if(k==='e'){ const h=1.9; span(G, PP, a+.008,b-.008, top,top+h, c,d); for(const z of [c,d]) span(G, PG, a+.05,b-.05, top+.1,top+h-.1, z-.004,z+.004); span(G, LED[2], (a+b)/2-.05,(a+b)/2+.05, top+1.6,top+1.63, d,d+.01);
+      if(n) rlab(n, a,b, c,d, top+h+.005); continue; }
+    const thin=d-c<.45, mi=thin?1:rr()<.7?0:1, h=rk-(rr()<.15?.2:0), s=f||1, zf=s>0?c:d; span(G, thin?TH:RK[mi], a+.01,b-.01, top,top+h, c+.005,d-.005);
+    if(n && b-a>.35 && d-c>.25) rlab(n, a+.01,b-.01, c,d, top+h+.005, mi===2);
+    span(G, DR, a+.04,b-.04, top+.05,top+h-.05, zf-.006,zf+.006);
+    for(let q=0;q<2;q++){ const y=top+.4+rr()*(h-.7), u=a+.08+rr()*Math.max(.05,b-a-.3); span(G, LED[Math.floor(rr()*3)], u,Math.min(u+.14,b-.05), y,y+.025, zf-.014,zf+.014); } }
+  for(const [,Y,...L] of F2_ROWS) for(let i=0;i<L.length;i+=2){ const x=f4x(Y), z=f4z(L[i+1]); lab(L[i], x-.6,x-.04, z-.3,z+.3, top+.006);
+    }
+  // รางสายเหนือแถวตู้ ตามแนวแผ่นเจาะรูแต่ละแถบ
+  for(const [Y,n] of [[668.6,9],[571.3,8],[459.1,8],[361.7,8]]) for(const z of [58,54,50,46,42,38,34.4]){ const a=f4x(Y), b=a+n*.6; span(G, GV, a,b, top+rk+.3,top+rk+.34, z-.15,z+.15); for(let x=a+.6;x<b;x+=1.8) span(G, GV, x,x+.03, top+rk+.34,hy, z-.01,z+.01); }
+  // ขั้นบันไดลงจากพื้นยกไปทางเดินฝั่งใต้ ลิฟต์ และเครื่อง C.D.U.
+  for(const [x,w] of [[-10.8,1.3],[6.95,1.2]]) for(let k=0;k<3;k++) span(G, M.conc, x-w/2,x+w/2, fl,top-(k+1)*.15, zc-.06-(k+1)*.28,zc-.06-k*.28);
+  span(G, M.steel, 3.86,5.06, fl,fl+2.15, zc-.03,zc+.01); span(G, M.gap, 4.45,4.47, fl,fl+2.15, zc+.01,zc+.014);
+  for(const x of [-7.6,-5.2,-2.8,-.4]){ span(G, M.cdu, x-.8,x+.8, fl+.12,fl+1.3, 24.85,25.75); for(const u of [-.4,.4]){ cyl(G, M.black, .3,.03, x+u,fl+1.31,25.3); cyl(G, M.cduD, .06,.05, x+u,fl+1.33,25.3); } }
+  // Control Room: จอผนังรวม โต๊ะควบคุม / ห้องทำงาน / เก็บของ / พักผ่อน / ห้องนอน / เตรียมอาหาร / ห้องน้ำ
+  { const zv0=zr-.06, sc=[0,1].map(k=>cv(256,140,(g,w,h)=>{ g.fillStyle=k?'#0d2230':'#0a1a2c'; g.fillRect(0,0,w,h); g.strokeStyle='#23506e'; for(let x=16;x<w;x+=24){ g.beginPath(); g.moveTo(x,24); g.lineTo(x,h-10); g.stroke(); } g.fillStyle='#46d9d0'; g.fillRect(10,9,90,7);
+      if(k){ for(let i=0;i<10;i++){ g.fillStyle=i===6?'#ff5470':i%4===3?'#f7cf46':'#4fd08a'; const v=22+((i*37)%60); g.fillRect(18+i*23,h-14-v,14,v); } } else for(const [c,o] of [['#7cc4f5',0],['#f7cf46',26]]){ g.strokeStyle=c; g.lineWidth=3; g.beginPath(); for(let x=12;x<w-8;x+=8) g.lineTo(x,62+o+Math.sin(x*.06+o)*12+Math.sin(x*.21)*5); g.stroke(); } }));
+    for(let i=0;i<4;i++) for(let j=0;j<2;j++){ const a=-18.6+i*1.25; span(G, M.black, a,a+1.22, top+1.0+j*.72,top+1.7+j*.72, zv0-.07,zv0); const o=decal(G, sc[(i+j)%2], 1.16,.64, a+.61,top+1.35+j*.72,zv0-.074, Math.PI); o.material.emissive.set(0xffffff); o.material.emissiveMap=o.material.map; o.material.emissiveIntensity=.45; }
+    [-18.2,-16.4,-14.6].forEach((x,i)=>deskWorker(p, x,top,61.9, 0, i+1, i===1));
+    [[-16.05,66.1],[-14.45,66.1],[-12.2,66.1],[-9.7,66.1],[-7.4,66.1],[-11.6,63.6],[-9.4,63.6],[-7.2,63.6]].forEach(([x,z],i)=>deskWorker(p, x,top,z, 0, i, i%3===2)); }
+  span(G, M.white, xs+.1,STW.x0-.2, top+2.55,hy-.03, zt+.06,zt+.07); decal(G, wwLogo(), 1.25,.5, -3.9,top+1.5,zt+.075);                         // โลโก้ W&W (เดิมอยู่บนผนังกั้นหลังพนักงาน)
+  for(const z of [zv+.35,zt-.4]) for(let j=0;j<4;j++){ span(G, GV, xs+(z>zv+1?1.2:.2),STW.x0-.3, top+.1+j*.55,top+.13+j*.55, z-.22,z+.22); if(j<3) for(let x=xs+1.4;x<STW.x0-.7;x+=.62) span(G, WD, x,x+.45, top+.13+j*.55,top+.4+j*.55, z-.18,z+.18); }   // ชั้นเก็บของ
+  { const PA=M.white, loo=(x,z)=>{ span(G, PA, x-.2,x+.2, fl,fl+.42, z-.25,z+.25); span(G, PA, x-.24,x+.24, fl+.42,fl+.85, z+.2,z+.3); };
+    for(const [a,b] of [[STW.x1+.12,6.34],[6.46,9.54]]){ for(let k=0;k<3;k++){ const x=a+.5+k*.95; loo(x,zn-.45); span(G, WL, x+.46,x+.49, fl+.1,fl+2.05, zn-1.45,zn); } span(G, PA, b-.5,b, fl+.78,fl+.88, z3+.35,z3+1.7); span(G, GL, b-.02,b, fl+1.1,fl+1.8, z3+.35,z3+1.7); }
+    span(G, PP, xj+.1,xj+.35, fl+.3,fl+1.9, zj+.2,zj+1.2); for(const x of [6.7,7.4]) span(G, PP, x,x+.6, fl,fl+1.9, zj+.08,zj+.4); span(G, PA, 9.2,9.7, fl+.5,fl+.85, zj+.1,zj+.6);
+    span(G, WD, 14.95,x1-.02, fl,fl+.85, zj+.1,zp-.1); span(G, M.steel, 14.95,x1-.02, fl+.85,fl+.89, zj+.1,zp-.1); span(G, M.gap, 15.1,15.5, fl+.885,fl+.895, 60.7,61.3); span(G, PA, 10.2,10.85, fl,fl+1.75, zj+.1,zj+.75);   // เคาน์เตอร์อ่างล้าง ตู้เย็น
+    span(G, SF, 9.75,10.4, fl+.05,fl+.42, 65.4,67.4); span(G, SF, 9.75,9.95, fl+.42,fl+.85, 65.4,67.4); span(G, WD, 10.9,11.5, fl+.36,fl+.42, 65.8,67); for(const x of [10.95,11.42]) for(const z of [65.85,66.92]) span(G, WD, x,x+.05, fl,fl+.36, z,z+.05); span(G, M.black, 12.36,12.43, fl+1.1,fl+1.75, 65.7,66.9);   // โซฟา โต๊ะกลาง ทีวี
+    for(const z of [63.4,66.6]) for(const y of [.3,1.45]){ span(G, WD, 13.5,15.6, fl+y,fl+y+.08, z,z+.95); span(G, PA, 13.53,15.57, fl+y+.08,fl+y+.22, z+.03,z+.92); span(G, SF, 13.55,14.9, fl+y+.2,fl+y+.25, z+.02,z+.93); if(y<1) for(const x of [13.5,15.54]) for(const u of [z,z+.89]) span(G, GV, x,x+.06, fl,fl+2.0, u,u+.06); } }   // เตียงสองชั้น
+  // ชื่อห้อง (ลอยใต้ระดับตัด)
+  for(const [t,a,b,c,d] of [['CONTROL ROOM',-17,-15.6,60.5,64.4],['ห้องทำงาน 3',-14.1,-12.7,64.7,67.8],['ห้องทำงาน 2',-6.4,-5.2,62.9,65.9],['ห้องเก็บของ',-4.2,-2.6,62.9,65.9],['RAMP 1',-8.4,-6.8,60.4,62.6],['โถงบันได',-1.2,2.6,60.4,62.2],
+    ['ห้องน้ำ 4',3.6,6.2,64.4,67],['ห้องน้ำ 5',6.6,9.3,64.4,67],['ห้องพักผ่อน\nพนักงาน',9.8,12.3,63.4,67],['ห้องนอน\nพนักงาน',12.7,15.5,63.6,67.4],['เตรียมอาหาร',11,14.6,60,63],['ห้องไฟฟ้า',6.45,8.4,60,62.2],['สุขาภิบาล',4.6,6.3,60,62.2],['ทางเดิน',5.2,10,62.3,64.1],
+    ['UPS 21 / RECTIFIER',10,11.6,28.5,34],['ที่วาง C.D.U.',-6,-1,24.5,26.4],['RAMP 2',h0+.2,h1-.2,26.5,28.2],['โถงลิฟต์',.8,5.4,26.5,28.2],['SW & OMC EQUIPMENT ROOM',-4.3,-2.7,36,52]]) big(t, a,b, c,d, cut-.04);
+  F2.air=coldAir(air, top, rr);
+  F2.R={p, x0:BLD.x0-.6, x1:BLD.x1+1.5, z0:BLD.z0-.6, z1:ZN+.05, y:cut};
+}
+// บันไดหลักชั้น 1–4: 2 ช่วงสวนกันต่อชั้น ช่องกลางเปิดโล่ง มองขึ้นไปเห็นหลังคาเมทัลชีทเหนือชั้น 4
+function stairWell(p){
+  const G=new THREE.Group(); p.add(G); F2.S=G; const {x0,x1,z0,z1,top,fl:FL}=STW, WL=F4.M.WL, GV=M.galv, w=1.7, n=12, zl=z0+1.1, zh=z1-1.1, run=(zh-zl)/(n-1), A=[x0+.03,x0+w], B=[x1-w,x1-.03];
+  const post=(x,y,z,h=.95)=>span(G, M.steel, x-.02,x+.02, y,y+h, z-.02,z+.02), rail=(a,b)=>{ bar(G, M.steel, a, b, .028); for(const d of [.3,.6]) bar(G, M.steel, V(a.x,a.y-d,a.z), V(b.x,b.y-d,b.z), .012); };
+  for(let k=0;k<3;k++){ const a=FL[k], H=FL[k+1]-a, r=H/2/n, m=a+H/2;
+    for(let i=0;i<n-1;i++){ const ya=a+r*(i+1), za=zl+i*run, yb=m+r*(i+1), zb=zh-i*run;
+      span(G, M.conc, ...A, Math.max(a,ya-r-.14),ya, za,za+run); span(G, M.conc, ...B, yb-r-.14,yb, zb-run,zb);
+      span(G, M.joint, ...A, ya,ya+.004, za+.01,za+.05); span(G, M.joint, ...B, yb,yb+.004, zb-.05,zb-.01); }
+    span(G, M.conc, x0+.03,x1-.03, m-.18,m, zh,z1);                                                                    // ชานพัก
+    span(G, M.conc, x0,x1, FL[k+1]-.22,FL[k+1]+(k?0:.005), z0,zl);                                                                    // ชานชั้น
+    const xa=A[1]-.05, xb=B[0]+.05, y=.95; rail(V(xa,a+y,zl), V(xa,m+y,zh)); rail(V(xa,m+y,zh+.05), V(xb,m+y,zh+.05)); rail(V(xb,m+y,zh), V(xb,FL[k+1]+y,zl));
+    for(let i=0;i<=4;i++){ const t=i/4; post(xa,a+H/2*t,zl+(zh-zl)*t); post(xb,m+H/2*t,zh-(zh-zl)*t); }
+    const e=k===2?x0+.03:xa; rail(V(e,FL[k+1]+y,zl-.04), V(xb,FL[k+1]+y,zl-.04)); for(let i=0;i<=3;i++) post(e+(xb-e)*i/3,FL[k+1],zl-.04); }          // ราวกันตกขอบช่องโล่ง (ชั้น 4 กั้นเต็มถึงผนัง)
+  // ผนังช่องบันไดเหนือชั้น 2 ประตูชั้น 3 และ 4 แถบเลขชั้น
+  for(const [ya,yb] of [[MSC.top,F2.fl],[F2.top,top]]){ span(G, WL, x0-.13,x0, ya,yb, z0,z1+.1); span(G, WL, x1,x1+.19, ya,yb, z0,z1+.1); span(G, WL, x0,x1, ya,yb, z0-.02,z0+.01); }
+  span(G, WL, x0,x1, F2.top,FL[3], z1-.012,z1);
+  for(const k of [2,3]){ const y=FL[k], c=(x0+x1)/2+.9; span(G, GV, c-.55,c+.55, y,y+2.15, z0,z0+.03); span(G, std(0x7d8f9c,.5,.3), c-.5,c+.5, y,y+2.1, z0+.03,z0+.05); span(G, M.steel, c+.36,c+.42, y+.95,y+1.1, z0+.05,z0+.1); }
+  for(let k=0;k<4;k++) decal(G, cv(256,128,(g,W,H)=>{ g.fillStyle='#17405f'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.font='800 78px "Noto Sans Thai",Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('ชั้น '+(k+1),W/2,H/2+4); }), .6,.3, x0+.012,FL[k]+1.75,z0+.65, Math.PI/2);
+  // โครงหลังคาเหนือช่องบันได: แป/จันทันเหล็กใต้แผ่นเมทัลชีท และโคมแขวน
+  for(let z=z0+.5;z<z1;z+=1.1) span(G, M.steel, x0,x1, top-.16,top-.02, z-.03,z+.03); for(const x of [x0+1.1,x1-1.1]) span(G, GV, x-.05,x+.05, top-.36,top-.16, z0,z1);
+  for(const z of [z0+1.8,z1-1.6]){ const x=(x0+x1)/2; span(G, glow(std(0xf6f7f2,.4,0),1.0), x-.6,x+.6, top-.5,top-.46, z-.08,z+.08); }
+}
 function mscGround(p){
   const G=new THREE.Group(); p.add(G); MSC.G=G;
   const {fl,rf,top}=MSC, fr=fl+rf, R=(a0,b0,a1,b1)=>[mx(b0),mx(b1),mz(a1),mz(a0)];   // R(ix0,iy0,ix1,iy1) → [x0,x1,z0,z1]
@@ -3347,10 +3585,8 @@ function mscGround(p){
     span(G, M.galv, xa,xb, ya+.9,ya+.94, zb-.08,zb-.03);                                     // ราวจับผนังหลัง
     span(G, M.white, xa-.03,xb+.03, yb,yb+.05, za,zb); span(G, CL, xa+.35,xb-.35, yb-.02,yb, za+.3,zb-.3);   // ฝ้าและแผงไฟ
      span(G, M.steel, (q[0]+q[1])/2-.55,(q[0]+q[1])/2+.55, fl,fl+2.2, q[3]-.02,q[3]); lab('LIFT', q[0],q[1],q[2],q[3], top+.005); }
-  // บันไดหลัก (ข้างโถง): 2 ช่วงขึ้นสวนกัน ชานพักด้านผนังนอก
-  { const [x0,x1,z0,z1]=R(1503,1588,1813,1844), xm=(x0+x1)/2, n=10, run=(z1-z0-1.3)/n, rise=1.95/n, ym=fl+1.95;
-    for(let i=0;i<n;i++){ const y=fl+rise*(i+1); span(G, M.conc, x0+.1,xm-.05, fl,y, z0+1.2+i*run,z0+1.2+(i+1)*run); span(G, M.conc, xm+.05,x1-.1, ym,ym+rise*(i+1), z1-.1-(i+1)*run,z1-.1-i*run); }
-    span(G, M.conc, x0+.1,x1-.1, fl,ym, z1-1.2,z1-.1); span(G, WM, xm-.05,xm+.05, fl,top, z0+1.2,z1-1.2); lab('STAIR', x0,x1,z0,z0+1.1, ym+.02, false); }
+  // บันไดหลัก (ข้างโถง) สร้างรวมทุกชั้นใน stairWell
+  { const [x0,x1,z0]=R(1503,1588,1813,1844); lab('STAIR', x0+.2,x1-.2,z0+.1,z0+1.0, fl+.02, false); }
   // ห้องน้ำ: โถส้วม อ่างล้างมือ ผนังกั้นห้องย่อย
   { const loo=(x,z)=>{ span(G, PA, x-.2,x+.2, fl,fl+.42, z-.25,z+.25); span(G, PA, x-.25,x+.25, fl+.42,fl+.85, z+.2,z+.3); };
     for(const iy of [[1844,2097,'Restroom หญิง\nLADIES'],[2097,2356,'Restroom ชาย\nMEN']]){ const [x0,x1,z0,z1]=R(1503,iy[0],1813,iy[1]);   // ห้องน้ำหญิง (ฝั่งตะวันออก) / ชาย (ฝั่งตะวันตก)
@@ -6038,7 +6274,7 @@ const INSH = sh => { sh.uniforms.uIn=IN_U; sh.fragmentShader = 'uniform float uI
       if(f) c.customProgramCacheKey=()=>m.customProgramCacheKey()+'|in';
       if(c.isMeshStandardMaterial) c.onBeforeCompile=(sh,r)=>{ if(f) f(sh,r); INSH(sh); }; else if(f) c.onBeforeCompile=f;
       cp.set(m,c); INM.add(c); } o.material=c; };
-  if(MSC.G) MSC.G.traverse(sw); if(F4.G) F4.G.traverse(sw);
+  if(MSC.G) MSC.G.traverse(sw); for(const g of [F4.G,F2.G,F2.S]) if(g) g.traverse(sw);
   if(GENRM.p){ const bb=new THREE.Box3(), a=V(0,0,0), b=V(0,0,0);
     bldSrc.traverse(o=>{ if(!o.isMesh || INM.has(o.material)) return; bb.setFromObject(o); a.copy(bb.min); b.copy(bb.max); GENRM.p.worldToLocal(a); GENRM.p.worldToLocal(b);
       const x0=Math.min(a.x,b.x), x1=Math.max(a.x,b.x), z0=Math.min(a.z,b.z), z1=Math.max(a.z,b.z), y1=Math.max(a.y,b.y);
@@ -6054,7 +6290,7 @@ const genCut = (() => { GENRM.c=GENRM.p.localToWorld(V(GENRM.cx,0,GENRM.cz));   
   const mats=new Set(), rcv=[]; for(const g of [bldG, ...genMov.map(m=>m.o)]) g.traverse(o => { if(o.isMesh && (g!==bldG || INM.has(o.material))){ mats.add(o.material); rcv.push([o, o.receiveShadow]); } });   // เฉพาะของภายใน
   const c = {on:false, R:null, cuts:p=>c.on && planes.every(q=>q.distanceToPoint(p)<0), set(v, R=GENRM){ if(v) fit(R); const ch=c.on!==v || (v && c.R!==R); c.on=v; c.R=v?R:null; renderer.localClippingEnabled=v;
     if(ch && c.ins!==v){ c.ins=v; IN_U.value=v?1:0; for(const [o,r] of rcv) o.receiveShadow=v?false:r; mats.forEach(m=>m.needsUpdate=true); }   // ทุกมุมมองภายใน (MSC ชั้น 1, ห้อง Generator): ของภายในห้องและเครื่อง GEN ไม่รับเงาแดด (อยู่ในอาคาร) ผนังนอกอาคารยังมีเงาตามปกติ
-    $('bGen').setAttribute('aria-pressed', v && R===GENRM); $('bMsc').setAttribute('aria-pressed', v && R===MSC.R); $('bF4').setAttribute('aria-pressed', v && R===F4.R); F4.caps.visible=F4.air.visible=v && R===F4.R;
+    $('bGen').setAttribute('aria-pressed', v && R===GENRM); $('bMsc').setAttribute('aria-pressed', v && R===MSC.R); $('bF4').setAttribute('aria-pressed', v && R===F4.R); $('bF2').setAttribute('aria-pressed', v && R===F2.R); for(const F of [F2,F4]) F.caps.visible=F.air.visible=v && R===F.R;
     if(typeof gcText==='function') gcText();
     if(ch){ renderer.shadowMap.needsUpdate=true; dirty=true; } }};
   return c; })();
@@ -6907,7 +7143,7 @@ $('bSky').onclick = () => {
 // มุมมองจากหน้าต่างห้องทำงานชั้น 2 (หน้าต่างบานที่ 3 จากฝั่งตะวันออก) ยืนข้างโต๊ะพนักงาน มองออกไปทางทิศเหนือ
 $('bOffice').onclick = () => {
   const r=2.6, el=.05, cx=-4.25+.45+DX, cz=ZN-1.6+DZ;
-  select(-1, false, {x:cx, y:BLD.f+UP+1.5, z:cz+r*Math.cos(el), az:Math.PI, el, r});
+  select(-1, false, {x:cx, y:BLD.f+UP+2.1, z:cz+r*Math.cos(el), az:Math.PI, el, r});
   touched = true;
 };
 // มุมมองจากหน้าต่างแถบยาวชั้น 2 ตึก Call Center (ต้นแถบ ข้างหน้าต่างตาราง ด้านลานจอด) มองไปทางทิศตะวันตก เห็นตึก MSC และทางเดินระหว่างตึก
@@ -6941,6 +7177,10 @@ function gcText(){ const g=GEN[GC], on=!!g && (GC===8 || genCut.on && genCut.R==
 // ดูห้อง Server ชั้น 4: ตัดอาคารเหนือ F4.cut ออก มองลงจากด้านบน
 const f4Go = () => { const c=F4.R.p.localToWorld(V((F4_IN[0][0]+F4_IN[0][1])/2,0,(F4_IN[0][4]+F4_IN[0][5])/2));
   select(-1, false, {x:c.x+2, y:F4.fl+1, z:c.z, az:Math.PI/2, el:1.2, r:clamp(48*Math.max(1,1.5/camera.aspect),48,90)}); genCut.set(true, F4.R); touched = true; };
+// ดูชั้น 2 (ห้องเครื่อง SW & OMC ห้องทำงาน บันได)
+const f2Go = () => { const c=F2.R.p.localToWorld(V((BLD.x0+BLD.x1)/2,0,(BLD.z0+ZN)/2));
+  select(-1, false, {x:c.x+2.5, y:F2.fl, z:c.z, az:Math.PI/2, el:1.25, r:clamp(50*Math.max(1,1.5/camera.aspect),50,95)}); genCut.set(true, F2.R); touched = true; };
+$('bF2').onclick = () => { if(genCut.on && genCut.R===F2.R){ select(-1); return; } setMenu(false); f2Go(); };
 $('bF4').onclick = () => { if(genCut.on && genCut.R===F4.R){ select(-1); return; } setMenu(false); f4Go(); };
 $('bMsc').onclick = () => { if(genCut.on && genCut.R===MSC.R && MSC.k<0){ select(-1); return; } setMenu(false); mscGo(-1); };
 MSC.gens.forEach((g,k) => { const b=document.createElement('button'); onDispose(()=>b.remove()); b.type='button'; b.className='gn'; b.textContent=GEN[g.no].n; b.dataset.no=g.no; b.setAttribute('aria-pressed','false');
@@ -7790,7 +8030,7 @@ function frame(now){
   }
   genRun.step(now);
   f4Crew.show(!!(F4.caps && F4.caps.visible && bldG.visible)); if(f4Crew.on && !still){ f4Crew.step(now/1000); dirty=true; }   // ทีมงานห้อง Server ชั้น 4
-  if(F4.air && F4.air.visible){ F4.air.material.uniforms.t.value=still?.4:now/1000%1000; F4.air.material.uniforms.h.value=renderer.domElement.height; if(!still) dirty=true; }   // ลมเย็นลอยขึ้นจากพื้นยกชั้น 4
+  for(const {air} of [F2,F4]) if(air && air.visible){ air.material.uniforms.t.value=still?.4:now/1000%1000; air.material.uniforms.h.value=renderer.domElement.height; if(!still) dirty=true; }   // ลมเย็นลอยขึ้นจากพื้นยกชั้น 2 / 4
   crowd.step(clamp(now-crowdT,0,100)/1000, camera, !still); crowdT=now;
   if(!dirty) return; dirty=false;
   aimCamera();
@@ -7801,7 +8041,7 @@ function frame(now){
   sight.origin.set(cam.x,cam.y,cam.z); sight.direction.subVectors(camera.position,sight.origin).normalize();
   const inOff = officeBox.containsPoint(camera.position);
   for(const [m,op] of officeGlass) m.opacity = inOff ? .04 : op;                         // มองจากในห้อง: กระจกใส
-  const mscIn = genCut.on && (genCut.R===MSC.R && camera.position.y > MSC.fl+.3 || genCut.R===F4.R && camera.position.y > F4.fl+F4.rf+.2);   // ดูภายใน MSC ชั้น 1: ไม่ต้องซ่อนอาคาร ซูมลงไปดูระดับสายตาได้ (ชั้น 4 ต้องอยู่เหนือระดับตัด)
+  const mscIn = genCut.on && (genCut.R===MSC.R && camera.position.y > MSC.fl+.3 || [F2,F4].some(F => genCut.R===F.R && camera.position.y > F.fl+F.rf+.2));   // ดูภายใน MSC ชั้น 1: ไม่ต้องซ่อนอาคาร ซูมลงไปดูระดับสายตาได้ (ชั้น 4 ต้องอยู่เหนือระดับตัด)
   const camIn = bldBox.containsPoint(camera.position) && !recessBox.containsPoint(camera.position) && !inOff && !mscIn, onBld = bldBox.containsPoint(sight.origin) || cam.r > 40;
   const hit = !onBld && sight.intersectBox(bldBox, tmp), show = inOff || sv.on || (!camIn && !(hit && hit.distanceTo(sight.origin) < cam.r));
   if(show !== bldG.visible){ bldG.visible = show; genMov.forEach(m => m.o.visible = show); entDoors.forEach(d => d.g.visible = show); genDoor.g.visible = show; mdbDoors.forEach(d => d.g.visible = show); fdDoors.forEach(d => d.g.visible = show); liftDoors.forEach(d => { if(d.g) d.g.visible = show; }); renderer.shadowMap.needsUpdate = true; }

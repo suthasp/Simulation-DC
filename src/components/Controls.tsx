@@ -13,8 +13,9 @@ export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
           <button id="bOffice" type="button" data-en="Office window">มองจากห้องทำงาน</button>
           <button id="bCC" type="button" data-en="Call Center window">มองจากตึก Call Center</button>
           <button id="bGen" type="button" aria-pressed="false" data-en="Generator room">ภายในห้อง Generator</button>
-          <button id="bMsc" type="button" aria-pressed="false" data-en="MSC Building 1F">อาคาร MSC ชั้น 1</button>
-          <button id="bF4" type="button" aria-pressed="false" data-en="MSC Building 4F">อาคาร MSC ชั้น 4</button>
+          <button id="bMsc" type="button" aria-pressed="false" data-en="MSC 1F">MSC ชั้น 1</button>
+          <button id="bF2" type="button" aria-pressed="false" data-en="MSC 2F">MSC ชั้น 2</button>
+          <button id="bF4" type="button" aria-pressed="false" data-en="MSC 4F">MSC ชั้น 4</button>
         </div>
         <div className="row">
           <div className="trs" id="gns"></div>
