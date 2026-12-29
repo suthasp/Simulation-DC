@@ -7179,7 +7179,7 @@ const f4Go = () => { const c=F4.R.p.localToWorld(V((F4_IN[0][0]+F4_IN[0][1])/2,0
   select(-1, false, {x:c.x+2, y:F4.fl+1, z:c.z, az:Math.PI/2, el:1.2, r:clamp(48*Math.max(1,1.5/camera.aspect),48,90)}); genCut.set(true, F4.R); touched = true; };
 // ดูชั้น 2 (ห้องเครื่อง SW & OMC ห้องทำงาน บันได)
 const f2Go = () => { const c=F2.R.p.localToWorld(V((BLD.x0+BLD.x1)/2,0,(BLD.z0+ZN)/2));
-  select(-1, false, {x:c.x+2.5, y:F2.fl, z:c.z, az:Math.PI/2, el:1.25, r:clamp(50*Math.max(1,1.5/camera.aspect),50,95)}); genCut.set(true, F2.R); touched = true; };
+  select(-1, false, {x:c.x+2.5, y:F2.fl, z:c.z, az:Math.PI/2, el:1.25, r:clamp(Math.max(Math.min(75/camera.aspect,95), 53/camera.aspect+8),50,150)}); genCut.set(true, F2.R); touched = true; };   // จอแนวตั้ง: ถอยจนเห็นครบทั้งความยาวตึก
 $('bF2').onclick = () => { if(genCut.on && genCut.R===F2.R){ select(-1); return; } setMenu(false); f2Go(); };
 $('bF4').onclick = () => { if(genCut.on && genCut.R===F4.R){ select(-1); return; } setMenu(false); f4Go(); };
 $('bMsc').onclick = () => { if(genCut.on && genCut.R===MSC.R && MSC.k<0){ select(-1); return; } setMenu(false); mscGo(-1); };
