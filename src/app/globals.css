@@ -106,6 +106,9 @@ html,body{height:100%;overflow:hidden;background:#a9c4de;color:var(--ink);font-f
 .svx{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:10px 20px;font-size:14px;line-height:1.35;z-index:6}
 .svx small{display:block;font-size:12px;color:#a9c6dd}
 .pegf[hidden],.svx[hidden]{display:none}
+/* ระหว่างมุมมองคนยืน ป้ายนี้บอกวิธีใช้แทน จึงซ่อนคำแนะนำใต้หัวข้อ ไม่ให้ทับกัน / จอแคบ: ป้ายลงมาอยู่ใต้หัวข้อ */
+body:has(.svx:not([hidden])) .title p{display:none}
+@media (max-width:1340px){.svx{top:78px}}
 canvas.place{cursor:crosshair}
 /* เมนูแซนวิชบนมือถือ แท็บเล็ต และหน้าต่างที่แคบกว่าแถบปุ่ม */
 .burger{display:none;position:fixed;right:14px;top:14px;width:48px;height:48px;padding:0;border:1.5px solid var(--e);border-radius:4px;background:#0a1a2c;
@@ -173,6 +176,7 @@ canvas.place{cursor:crosshair}
   .svx{top:78px;font-size:13px}
 }
 /* มือถือแนวตั้ง: ตัดลายขีดออก ให้ชื่ออยู่บรรทัดเดียว ไม่ทับเข็มทิศ */
+@media (max-width:600px){.svx{left:92px;right:8px;transform:none;padding:6px 12px}.svx small{font-size:11px}}
 @media (max-width:480px){.title h1{padding-right:0;white-space:nowrap}.title::before{background-size:0 0,auto}}
 /* มือถือแนวนอน: การ์ดข้อมูลชิดขวา ไม่บังหม้อแปลง */
 @media (max-height:500px) and (orientation:landscape){.card{left:auto;right:14px;top:70px;bottom:auto;width:250px}}
