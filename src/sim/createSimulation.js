@@ -40,7 +40,7 @@ let GC=0;   // เลข GEN ที่แสดงการ์ดอยู่ (�
 const GAP = 4.4, PLINTH = 0.8, PZ = -4.8;
 const trX = i => (i - 2.5) * GAP + (i > 3 ? 0.4 : 0);
 // อาคาร 4 ชั้นฝั่งตรงข้ามถนน และ TR7/TR8 บนนั่งร้านข้างอาคาร
-const GR = {w:5.8, r:3.6, d:7.4, g:4.6, h:3.78, s:1.2};              // ช่องเว้ามุมอาคาร กว้าง w ลึก d / ห้อง รปภ. กว้าง r กระจกหน้าห้องลึก g
+const GR = {w:5.8, r:3.6, d:7.4, g:4.6, h:4.03, s:1.2, ly:1.15};              // ช่องเว้ามุมอาคาร กว้าง w ลึก d / ห้อง รปภ. กว้าง r กระจกหน้าห้องลึก g / ly = พื้นชาน เสมอพื้นชั้น 1 (MSC.fl) h = ฝ้า
 const officeGlass = [];                                           // กระจกห้องทำงาน [วัสดุ, ความทึบเมื่อมองจากนอกอาคาร]
 const OF = {a:-16.8, b:3.4, d:4.5};                              // ห้องทำงานชั้น 2 หลังหน้าต่างด้านหลังอาคาร (x a..b ลึก d)
 const ANX = 5, AX = -2;   // AX: เลื่อนทั้งกลุ่ม Generator/MDB/Day Tank/ดาดฟ้า CDU ไปทางทิศตะวันออก 2 ม. (-x)
@@ -1441,7 +1441,7 @@ function buildingBack(p){
   span(p, B, x0-cw+.1,x0-cw+.8, 0,f-.42, Z+cw-.8,Z+cw-.1);
   span(p, M.tileG, x0-cw,x0, 0,.12, sz,Z+cw);
   // ชานพักยกสูงรอบมุม บันไดสองด้าน: ด้านหน้าร้าน (ลงตามแนว +z) และด้านข้าง (ลงตามแนว -x) เสามุมตั้งอยู่ระหว่างบันได
-  const ly=.9, fz=Z+.6, lb=Z-4.2-GR.s, st=.18, sd=.32, sx=x0-cw+4*sd;                    // sx: ขอบบนบันไดข้าง ขั้นล่างสุดจบที่แนวมุมผนังปลายชาน (x0-cw) ไม่ยื่นออกทางเดิน
+  const ly=GR.ly, fz=Z+.6, lb=Z-4.2-GR.s, st=ly/6, sd=.256, sx=x0-cw+5*sd;                    // sx: ขอบบนบันไดข้าง ขั้นล่างสุดจบที่แนวมุมผนังปลายชาน (x0-cw) ไม่ยื่นออกทางเดิน
   const se=x0+GR.w;                                                                       // ชานและบันไดหน้าสุดแค่แนวผนังขวาของช่องเว้า
   span(p, M.tileG, x0,-11.6, 0,ly, Z-GR.d,Z); span(p, M.tileG, x0,se, 0,ly, Z,fz);                                            // ชานหน้าร้านและหน้าห้อง รปภ.
   span(p, M.tileG, sx,x0, 0,ly, lb,fz);                                                  // ชานด้านข้างใต้พื้นยื่น (แคบลง ต่อกับชานหน้าห้อง รปภ.)
@@ -1451,7 +1451,7 @@ function buildingBack(p){
   span(p, B, x0-cw,x0, 0,f-.42, lb-.3,lb);                                                // ผนังปลายชานด้านข้าง
   cyl(p, M.red, .08,.5, x0-.2,ly+.25,lb+.12); span(p, M.red, x0-1.2,x0-.8, ly+1.1,ly+1.4, lb,lb+.03);   // ถังดับเพลิงและป้าย
   const hz=lb+.22;                                                                       // ราวจับสแตนเลสชิดผนังปลายชาน (ด้านข้างบันได)
-  tube(p, M.steel, [V(sx+.1,ly,hz),V(sx+.1,ly+.95,hz),V(sx-4*sd+.15,st+.95,hz),V(sx-4*sd+.15,st,hz)], .03, 16);
+  tube(p, M.steel, [V(sx+.1,ly,hz),V(sx+.1,ly+.95,hz),V(sx-5*sd+.15,st+.95,hz),V(sx-5*sd+.15,st,hz)], .03, 16);
   // ห้อง รปภ. ยุบลึกเข้าไปในอาคาร: ช่องเว้าหน้าห้อง กระจกใสกรอบอะลูมิเนียม มองเห็นเจ้าหน้าที่ รปภ. นั่งประจำโต๊ะด้านใน
   const gz=Z-GR.g, gb=Z-GR.d, gx1=x0+GR.w, gr=x0+GR.r, gm=x0+GR.r/2;
   const clear = std(0xcfe3ea, .05, .2); clear.transparent=true; clear.opacity=.18; clear.depthWrite=false; clear.userData.noCast=true;
@@ -1474,7 +1474,7 @@ function buildingBack(p){
   span(p, M.galv, x0,gr+.9, ly+.9,ly+.95, gz-.03,gz+.03);
   // ภายในห้อง: ผนังสีอ่อน ตู้เอกสาร โต๊ะ จอมอนิเตอร์กล้องวงจรปิด เก้าอี้ และเจ้าหน้าที่ รปภ.
   span(p, M.white, x0,gr+.9, ly,GR.h, gb,gb+.02);
-  decal(p, trueLogo('TOC-RST'), 1.7,1.0, (x0+gr+.9)/2+.2,ly+2.45,gb+.03);                   // โลโก้ true และ TOC-RST ผนังหลัง รปภ.
+  decal(p, trueLogo('TOC-RST'), 1.7,1.0, (x0+gr+.9)/2+.2,ly+2.34,gb+.03);                   // โลโก้ true และ TOC-RST ผนังหลัง รปภ.
   decal(p, cv(1024,400,(g,w,h)=>{ g.fillStyle='#2f80c8'; g.textAlign='center'; g.textBaseline='middle'; g.font='bold 150px Arial, Helvetica, sans-serif';
     g.fillText('081-631-0001',w/2,h*.28); g.fillText('081-808-1170',w/2,h*.74); }), 1.0,.39, (x0+gr+.9)/2+.2,ly+1.7,gb+.03);   // เบอร์ Hotline ใต้โลโก้
   span(p, M.cdu, x0+.1,x0+.6, ly,ly+1.8, gb+.1,gb+.6);
@@ -1527,7 +1527,7 @@ function buildingBack(p){
     span(p, M.white, bx+.6,bx+.7, 1.1,1.2, Z+.03,Z+.06);                                                                  // เต้ารับ
     cyl(p, gs, .2,.7, bx+.55,.35,Z+.35,'',.22); cyl(p, std(0x4d5154,.5,.2), .23,.06, bx+.55,.73,Z+.35);              // ถังขยะเทาฝาแกว่ง
     // ราวจับสแตนเลส (แบบรูปถ่าย): เสาตั้งบนชานบน โค้งเป็นแนวนอนสั้น ลาดลงตามบันได แล้วโค้งลงเป็นเสาตั้งที่พื้นหน้าขั้นล่างสุด
-    { const zt=fz-.45, zb=fz+4*sd+.2, hr=.95, pts=[V(rx,ly,zt),V(rx,ly+hr-.12,zt),V(rx,ly+hr-.02,zt+.06),V(rx,ly+hr,zt+.2),V(rx,ly+hr,fz-.08),
+    { const zt=fz-.45, zb=fz+5*sd+.2, hr=.95, pts=[V(rx,ly,zt),V(rx,ly+hr-.12,zt),V(rx,ly+hr-.02,zt+.06),V(rx,ly+hr,zt+.2),V(rx,ly+hr,fz-.08),
         V(rx,hr+st+.04,zb-.22),V(rx,hr-.02,zb-.04),V(rx,hr-.14,zb),V(rx,0,zb)];
       mesh(p, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'centripetal'), 90, .024, 8), M.steel, 0,0,0);
       cyl(p, M.steel, .045,.012, rx,ly+.006,zt); cyl(p, M.steel, .045,.012, rx,.006,zb); }   // แป้นยึดโคนเสา
@@ -1537,7 +1537,7 @@ function buildingBack(p){
   { const va=Z-ENT.a, vb=Z-ENT.b, vx=gx1+ENT.v;
     const ve=Z-ENT.e;                                                                    // กระจกติดตาย 3 ช่องต่อจากประตูถึงขอบหน้าผนัง (แบบรูปถ่าย)
     span(p, B, gx1,gx1+.25, GR.h-.35,GR.h, va-.2,ve);
-    span(p, B, gx1,gx1+.25, 0,GR.h, va-.2,va); span(p, B, gx1,gx1+.25, 0,ly, vb,ve);
+    span(p, B, gx1,gx1+.25, 0,GR.h, va-.2,va); span(p, B, gx1,gx1+.25, 0,ly-.01, vb,ve);
     for(const z of [va,vb]) span(p, M.galv, gx1-.04,gx1+.25, ly,GR.h-.35, z-.05,z+.05);
     span(p, M.galv, gx1-.04,gx1+.25, ly+ENT.dh-.05,ly+ENT.dh+.05, va,vb);
     span(p, M.glassB, gx1+.08,gx1+.1, ly+ENT.dh+.05,GR.h-.35, va+.05,vb-.05);             // ช่องแสงเหนือประตู
@@ -1548,7 +1548,6 @@ function buildingBack(p){
       span(p, M.white, gx1+.6,gx1+.62, ly+.1,ly+1.0, vb+.15,vb+.7);                    // กระดานประกาศพิงกระจกด้านใน
       for(const [z,x,hb] of [[vb+1.0,.35,.45],[vb+1.45,.3,.35],[vb+1.95,.35,.5],[vb+2.3,.3,.3]]) span(p, std(0xa8784a,.85), gx1+.15,gx1+.15+x, ly,ly+hb, z-.2,z+.2); }   // กล่องลังกระดาษวางชิดกระจก
     span(p, M.white, gx1,vx, ly,GR.h, va-.2,va-.18); span(p, M.white, gx1,vx, ly,GR.h, ve-.02,ve);
-    span(p, M.conc, gx1+.12,vx, ly-.02,ly, va-.2,ve);                                    // พื้นโถง
     span(p, M.cdu, vx-.02,vx, ly,GR.h, va-.2,ve);
     span(p, M.white, gx1,vx, GR.h-.03,GR.h, va-.2,ve);
     span(p, M.paint, gx1-.03,gx1, ly+ENT.dh+.2,ly+ENT.dh+.45, (va+vb)/2-.4,(va+vb)/2+.4); }
@@ -3108,9 +3107,10 @@ const MSC_IN = [[BLD.x0+.3,14.7,27.7,58.3],[BLD.x0+.3,11.1,BLD.z0+.3,27.7],[BLD.
 // ยกอาคาร MSC เหนือชั้นล่างขึ้น UP: ทุกจุดที่สูงกว่า T ในกรอบอาคารเลื่อนขึ้น (ผนัง/เสาที่ตั้งจากพื้นจึงยืดออก)
 //   คงเดิม: ช่องเว้า/ห้อง รปภ. ประตู กันสาด และแอร์ด้านหน้าที่ระดับชาน  ท่อไอเสีย Generator ที่ตั้งบนผนังทิศเหนือยืดเฉพาะช่วงบน (ปลายล่างต่อกับท่อจากห้อง Generator)
 function raiseMsc(p, n0){
-  const T=3.79, bb=new THREE.Box3(), O=p.getWorldPosition(V(0,0,0)), ramp=y=>UP*Math.min(1,Math.max(0,(y-7.6)/2));
+  const bb=new THREE.Box3(), O=p.getWorldPosition(V(0,0,0)), ramp=y=>UP*Math.min(1,Math.max(0,(y-7.6)/2));
   const fix=(o)=>{ if(o.userData.up || o.isLight) return; bb.setFromObject(o); if(bb.isEmpty()) return;
     const x0=bb.min.x-O.x, x1=bb.max.x-O.x, y0=bb.min.y, y1=bb.max.y, z0=bb.min.z-O.z, z1=bb.max.z-O.z;
+    const T = x0>BLD.x0-.3 && x1<BLD.x0+GR.w+ENT.v+.1 && z0>BLD.z1-GR.d-.1 && z1<BLD.z1+.02 ? GR.h+.01 : 3.79;   // ช่องเว้า/ห้อง รปภ. ฝ้าสูงกว่าส่วนอื่น
     if(y1<=T || x0<-22 || x1>17.4 || z0<22 || z1>69) return;
     if(y0>=2.8 && y1<=3.96 || z1<=BLD.z0+.01 && y1<=4.36 || z0<BLD.z0-.3 && y1<5.2 && x1<9 && z1<BLD.z0+.1) return;
     const pipe = z0>ZN+.1 && x0>6.8 && x1<12.6 && (!o.isMesh || o.geometry!==UNIT || y1-y0<.1 && x1-x0<.5), g=pipe?ramp:y=>y>T?UP:0;   // ท่อตั้งและแหวนรัด
@@ -6710,13 +6710,13 @@ const shedHits = shedDoors.map(d => d.hit);
 const ENT_HIT = TR.length+2;
 let entOpen = false;
 const entDoors = [-1,1].map(s => {
-  const Z=BLD.z1, x=BLD.x0+GR.w, w=(ENT.a-ENT.b)/2-.02, y0=.9, y1=y0+ENT.dh-.05, ym=(y0+y1)/2, src=new THREE.Group();
+  const Z=BLD.z1, x=BLD.x0+GR.w, w=(ENT.a-ENT.b)/2-.02, y0=GR.ly, y1=y0+ENT.dh-.05, ym=(y0+y1)/2, src=new THREE.Group();
   const lo=Math.min(0,-s*w), hi=Math.max(0,-s*w);
   span(src, M.glassB, -.02,.02, y0+.12,y1-.12, lo+.08,hi-.08);
   for(const z of [lo,hi]) span(src, M.galv, -.04,.04, y0,y1, z===lo?lo:hi-.08, z===lo?lo+.08:hi);
   for(const y of [y0+.06,y1-.06]) span(src, M.galv, -.04,.04, y-.06,y+.06, lo,hi);
   span(src, M.galv, -.04,.04, y0+.06,y0+.25, lo,hi);
-  const hz=-s*(w-.14); span(src, M.steel, -.08,-.05, .95,1.45, hz-.015,hz+.015); span(src, M.steel, -.07,-.04, 1.05,1.07, hz-.015,hz+.015); span(src, M.steel, -.07,-.04, 1.33,1.35, hz-.015,hz+.015);
+  const hz=-s*(w-.14); span(src, M.steel, -.08,-.05, y0+.85,y0+1.35, hz-.015,hz+.015); span(src, M.steel, -.07,-.04, y0+.95,y0+.97, hz-.015,hz+.015); span(src, M.steel, -.07,-.04, y0+1.23,y0+1.25, hz-.015,hz+.015);
   const g = bake(src); g.position.set(x+DX,0,(s<0?Z-ENT.a:Z-ENT.b)+DZ);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(.15,y1-y0,w)); hit.position.set(0,ym,-s*w/2); hit.visible = false; hit.userData.i = ENT_HIT; g.add(hit);
   return {g, s, hit};
