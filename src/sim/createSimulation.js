@@ -2207,7 +2207,7 @@ function buildingBack(p){
         for(const x of [tx0+.1,tx1-.1]) for(const z of [tz0+.1,tz1-.1]) span(p, tkD, x-.05,x+.05, .06,.55, z-.05,z+.05);
         span(p, tk, tx0,tx1, .55,2.0, tz0,tz1); span(p, tkD, tx0-.01,tx1+.01, .55,.62, tz0-.01,tz1+.01);
         cyl(p, M.galv, .03,1.2, tx0-.04,1.3,tz1-.3); cyl(p, M.galv, .05,.4, tx0+.4,2.2,tz0+.4);             // มาตรวัดระดับ ท่อหายใจ
-        tag('FUEL TANK','GEN No.5', (tx1-tx0)-.2,((tx1-tx0)-.2)*.5, (tx0+tx1)/2,2.005,(tz0+tz1)/2, 0,true);
+        tag('FUEL TANK','GEN No.5', 1.15,.575, tx0-.006,1.5,iz0+2.1, -Math.PI/2);   // ป้ายติดข้างถังฝั่ง GEN No.5 ระหว่างท่อส่งของปั๊มกับมาตรวัดระดับ
         const fx=bx0-.15; bar(p, M.galv, V(tx0+.2,.6,tz1), V(fx,.12,bz1+.1), .025); bar(p, M.galv, V(fx,.12,bz1+.1), V(fx,.12,z5), .025);
         bar(p, M.galv, V(fx,.12,z5), V(xa+2.6+6.6-.2,.38,z5+.35), .02);
         // ชุดปั๊มน้ำมันถัง GEN No.5 (แบบรูปถ่าย) ด้านทิศตะวันออกของบ่อถัง: ปั๊ม 2 ตัววางตามแนว z บนโครงท่อเขียวที่พื้น วาล์วด้ามส้ม
@@ -2247,7 +2247,7 @@ function buildingBack(p){
           span(p, tk, x0,x1, .5,yt, fz0,fz1); span(p, tkD, x0-.01,x1+.01, .5,.57, fz0-.01,fz1+.01);
           cyl(p, M.galv, .03,1.0, x0+.25,1.2,fz0-.04); cyl(p, M.galv, .05,.4, x1-.3,yt+.2,fz1-.3);     // มาตรวัดระดับ ท่อหายใจ
           cyl(p, M.galv, .035,yh-yt, (x0+x1)/2,(yt+yh)/2,zh);                                          // ท่อเติมจากท่อรวม
-          tag('FUEL TANK',t, (x1-x0)-.3,((x1-x0)-.3)*.5, (x0+x1)/2,yt+.005,(fz0+fz1)/2+.1, 0,true); };
+          tag('FUEL TANK',t, 1.15,.575, (x0+.29+x1)/2,1.35,fz0-.006, Math.PI); };   // ป้ายติดหน้าถังฝั่งเครื่อง เยื้องหลบมาตรวัดระดับ
         ftank('6/1', xa+.4,xa+2.0); ftank('6/2', xa+2.2,xa+3.8); ftank('7', xa+5.2,xa+7.0);
         const px=xa+4.5, pz=fz0+.7, pb=std(0x2f6fb0,.45,.3);                                           // ปั๊มน้ำมันเข้าถัง
         span(p, M.conc, px-.4,px+.4, 0,.12, pz-.3,pz+.3); span(p, D, px-.35,px+.35, .12,.18, pz-.22,pz+.22);
