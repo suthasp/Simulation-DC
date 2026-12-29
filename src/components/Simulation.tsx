@@ -1,13 +1,19 @@
 'use client';
 
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PerspectiveCamera } from 'three';
 import { readAvatar, type AvatarInfo } from '@/avatars/catalog';
 import { createRig, loadAvatar } from '@/avatars/rig';
 import { createSimulation } from '@/sim/createSimulation';
 
-type Sim = ReturnType<typeof createSimulation>;
+type Sim = ReturnType<typeof createSimulation> extends Generator<number, infer S, void> ? S : never;
+
+/** พักให้เบราว์เซอร์วาดหน้าจอหนึ่งครั้ง (แท็บที่ซ่อนอยู่ไม่มีการวาด จึงแค่คืนคิวงาน) */
+const paint = () => new Promise<void>((next) => {
+  if (document.hidden) setTimeout(next);
+  else requestAnimationFrame(() => setTimeout(next));
+});
 
 /** สิ่งที่ UI นอก canvas สั่งฉากได้ */
 export type SimHandle = {
@@ -17,23 +23,40 @@ export type SimHandle = {
   wear(avatar: AvatarInfo, walk: boolean): Promise<void>;
 };
 
+export type SceneProps = {
+  onReady: (sim: SimHandle) => void;
+  /** ความคืบหน้าของการสร้างฉาก 0–1 */
+  onProgress: (done: number) => void;
+};
+
 /** เชื่อมฉาก TOC-RST เข้ากับ renderer, scene, camera และ render loop ของ React Three Fiber */
-export function Simulation({ onReady }: { onReady: (sim: SimHandle) => void }) {
+export function Simulation({ onReady, onProgress }: SceneProps) {
   const renderer = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
   const sim = useRef<Sim | null>(null);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  if (failure) throw failure.error; // ให้ SceneBoundary แสดงข้อความแทนแถบโหลดที่ค้าง
 
   useEffect(() => {
     const canvas = renderer.domElement;
     canvas.id = 'view';
     canvas.tabIndex = 0;
 
-    // รอให้ข้อความ "กำลังโหลด" ขึ้นจอก่อน เพราะการสร้างฉากใช้ main thread หลายวินาที
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      const created = createSimulation({ renderer, scene, camera });
+    const life = new AbortController();
+    const build = async () => {
+      // การสร้างฉากใช้ main thread หลายวินาที: ทำทีละช่วงแล้วพักให้แถบโหลดขยับ
+      const steps = createSimulation({ renderer, scene, camera, signal: life.signal });
+      let step = steps.next();
+      while (!step.done) {
+        onProgress(step.value);
+        await paint();
+        if (life.signal.aborted) return;
+        step = steps.next();
+      }
+      const created = step.value;
+      created.frame(performance.now()); // ภาพแรกต้องอยู่บนจอก่อนเอาหน้าโหลดออก
       sim.current = created;
 
       let latest = 0; // เลือกซ้อนกันระหว่างโหลด: ใช้ตัวล่าสุดเท่านั้น
@@ -41,7 +64,7 @@ export function Simulation({ onReady }: { onReady: (sim: SimHandle) => void }) {
         const turn = ++latest;
         try {
           const assets = await loadAvatar(avatar);
-          if (cancelled || turn !== latest) return;
+          if (life.signal.aborted || turn !== latest) return;
           created.setAvatar(createRig(assets));
           if (walk) created.startWalk();
         } catch (error) {
@@ -52,15 +75,19 @@ export function Simulation({ onReady }: { onReady: (sim: SimHandle) => void }) {
 
       const saved = readAvatar();
       if (saved) void wear(saved, new URLSearchParams(window.location.search).has('walk'));
-    }, 50);
+    };
+    const timer = setTimeout(() => {
+      build().catch((error) => {
+        if (!life.signal.aborted) setFailure({ error });
+      });
+    });
 
     return () => {
-      cancelled = true;
       clearTimeout(timer);
-      sim.current?.dispose();
+      life.abort();
       sim.current = null;
     };
-  }, [renderer, scene, camera, onReady]);
+  }, [renderer, scene, camera, onReady, onProgress]);
 
   useEffect(() => {
     sim.current?.resized();

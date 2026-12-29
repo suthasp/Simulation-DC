@@ -10,16 +10,20 @@ const LU = Math.PI;
 const RE_DIRECT = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
 /**
- * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera }} ctx
- * @returns {{ frame(now: number): void, resized(): void, dispose(): void, setAvatar(rig: import('../avatars/rig').AvatarRig | null): void, startWalk(): void, pickView(on: boolean): void }}
+ * สร้างฉากทีละช่วง: yield ความคืบหน้า (0–1) ให้ผู้เรียกพักให้หน้าจอวาดแถบโหลด แล้ว return ตัวควบคุมฉากเมื่อพร้อมแสดง
+ * ห้าม yield หลังเริ่มผูกปุ่มจนกว่าจะประกาศตัวแปรครบ (ก่อน warmUp) เพราะการคลิกระหว่างพักจะเรียกตัวแปรที่ยังไม่มี
+ * signal: ยกเลิกเมื่อ component ถูกถอด (ได้แม้ยังสร้างไม่เสร็จ) เพื่อคืนทรัพยากรทั้งหมด
+ * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, signal: AbortSignal }} ctx
+ * @returns {Generator<number, { frame(now: number): void, resized(): void, setAvatar(rig: import('../avatars/rig').AvatarRig | null): void, startWalk(): void, pickView(on: boolean): void }, void>}
  */
-export function createSimulation({ renderer, scene, camera }){
+export function* createSimulation({ renderer, scene, camera, signal }){
 const canvas = renderer.domElement;
 THREE.ColorManagement.enabled = false;    // สีในฉากแปลงเป็น linear เองใน std()
 
 // สิ่งที่ต้องคืนเมื่อ component ถูกถอด
 const life = new AbortController(), cleanups = [], shared = {};
 const onDispose = fn => { cleanups.push(fn); };
+signal.addEventListener('abort', dispose, {once:true});
 const listen = (target, type, fn, opts) => target.addEventListener(type, fn, {...opts, signal:life.signal});
 const every = (fn, ms) => { const id = setInterval(fn, ms); onDispose(() => clearInterval(id)); };
 
@@ -132,6 +136,7 @@ const drawSky = (function sky(){
   };
 })();
 drawSky(SKY0);
+yield .06;
 
 const sun = new THREE.DirectionalLight(0xfff1da, 2.5*LU);
 sun.position.set(12, 27, 19); sun.target.position.set(-5, 0, -1);
@@ -207,6 +212,7 @@ function grime(strength, blots, extra){
   }), true);
 }
 const gSoft = grime(.07, 90), gHard = grime(.2, 170);
+yield .12;
 const gRoad = grime(.12, 120, (g,w,h)=>{ for(let y=0;y<h;y+=3){ g.fillStyle=`rgba(40,40,38,${rnd(.02,.2)})`; g.fillRect(0,y,w,1.4); } });
 
 // โคมไฟถนน: จดตำแหน่งโคม (กลุ่ม, พิกัดในกลุ่ม, รัศมีที่ส่องพื้น) ไว้สร้างแสงตอนกลางคืน ดู "ไฟถนนกลางคืน"
@@ -261,6 +267,7 @@ const gLouv = tex(cv(64,128,(g,w,h)=>{ g.fillStyle='#2a2d30'; g.fillRect(0,0,w,h
 const gLouv2 = tex(cv(32,128,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=8){ g.fillStyle='#b5b5b5'; g.fillRect(0,y,w,3); } }), true);
 const gRib = tex(cv(64,64,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=16){ g.fillStyle='#8f8f8f'; g.fillRect(0,y,w,5); g.fillStyle='#cfcfcf'; g.fillRect(0,y+5,w,3); } }), true);
 const gRain = grime(.06, 70, (g,w,h)=>{ for(let i=0;i<70;i++){ const x=rnd(0,w), y=rnd(0,h*.6), l=rnd(h*.08,h*.35), q=g.createLinearGradient(0,y,0,y+l); q.addColorStop(0,`rgba(70,76,80,${rnd(.03,.13)})`); q.addColorStop(1,'rgba(70,76,80,0)'); g.fillStyle=q; g.fillRect(x,y,rnd(1,5),l); } });
+yield .14;
 const M = {
   cab:   std(0x92938a, .55, .1, gSoft, 2.2),
   cabD:  std(0x7f8078, .55, .1, gSoft, 2.2),
@@ -6016,8 +6023,8 @@ TR.forEach((t,i) => {
   if(i>5) return trRack(east,i);
   (i<4?trCabinet:trHouse)(root,i); meter(root, trX(i)-(i<4?1.35:1.75));
 });
-canal(root); highVoltage(root); site(root); rackSite(east); cableBridge(east); village(root); bake(root);
-const bldSrc = new THREE.Group(); bldSrc.position.set(DX,0,DZ); building(bldSrc);
+canal(root); yield .2; highVoltage(root); site(root); rackSite(east); cableBridge(east); village(root); yield .22; bake(root); yield .28;
+const bldSrc = new THREE.Group(); bldSrc.position.set(DX,0,DZ); building(bldSrc); yield .34;
 // Generator: แยกส่วนเครื่องยนต์/ไดชาร์จ/หม้อน้ำ (q) และใบพัด (f) ออกจากอาคาร bake แยก เพื่อสั่นและหมุนตอนเดินเครื่อง
 bldSrc.updateMatrixWorld(true);
 const genMov = GENS.map(({q,f}) => { const wp=f&&f.getWorldPosition(V(0,0,0)); if(f) f.parent.remove(f); scene.attach(q); const o=bake(q); scene.remove(q);   // f (ใบพัด) ไม่มีก็ได้ เช่น ตู้ GEN No.8
@@ -6037,6 +6044,7 @@ const INSH = sh => { sh.uniforms.uIn=IN_U; sh.fragmentShader = 'uniform float uI
       const x0=Math.min(a.x,b.x), x1=Math.max(a.x,b.x), z0=Math.min(a.z,b.z), z1=Math.max(a.z,b.z), y1=Math.max(a.y,b.y);
       const e=.5, y0=Math.min(a.y,b.y); if(x0>=GENRM.x0-e && x1<=GENRM.x1+e && z0>=GENRM.z0-e && z1<=GENRM.z1+e && y0<GENRM.y) sw(o); }); } }   // รวมผนังห้อง (หนาไม่เกิน e) ที่สูงเลยฝ้าด้วย
 const bldG = bake(bldSrc);
+yield .37;
 // ดูภายในห้อง Generator: ตัดทุกส่วนของอาคารที่อยู่เหนือ GENRM.y ในกรอบห้อง (หลังคา CDU ท่อ) ทิ้ง เฉพาะตอนเปิด (ไม่ตัดเงา จึงมีแดดส่องเข้าห้อง)
 const genCut = (() => { GENRM.c=GENRM.p.localToWorld(V(GENRM.cx,0,GENRM.cz));   // set(v, R): R = กรอบที่ตัด (GENRM หรือ MSC.R อาคาร MSC ชั้น 1)
   const planes=[0,1,2,3,4].map(()=>new THREE.Plane());
@@ -6632,7 +6640,7 @@ function guardStep(t, dt){
   g.rotation.y+=Math.atan2(Math.sin(yaw-g.rotation.y),Math.cos(yaw-g.rotation.y))*Math.min(1,dt*4); g.visible=bldG.visible;
 }
 guardStep(0,1);
-laundry(); canalShops(); sevenStore(); foodShops(); westRoad(); boonma(); newHomes(); apartment(); royalStand(); morehair(); temfah();
+yield .39; laundry(); canalShops(); sevenStore(); yield .41; foodShops(); westRoad(); boonma(); yield .44; newHomes(); apartment(); royalStand(); morehair(); temfah(); yield .46;
 const recessBox = new THREE.Box3(V(BLD.x0+DX,0,BLD.z1-GR.d+DZ), V(BLD.x0+GR.w+ENT.v+DX,GR.h,BLD.z1+DZ+.01));   // ช่องเว้าใต้อาคาร: กล้องเข้าไปได้โดยไม่ซ่อนอาคาร
 // ห้องทำงานชั้น 2 ด้านหลังอาคาร: กล้องอยู่ในห้องนี้ได้โดยไม่ซ่อนอาคาร (มุมมองจากหน้าต่าง)
 const officeBox = new THREE.Box3(V(OF.a+DX,BLD.f+UP,ZN-OF.d+DZ), V(OF.b+DX,2*BLD.f-.3+UP,ZN-.2+DZ));
@@ -6642,6 +6650,7 @@ const fenceG = bake(fenceSrc);
 const gateSrc = new THREE.Group(); gateLeaf(gateSrc, linkMat);
 const gateG = bake(gateSrc); gateG.position.set(GATE.x,0,GATE.z+GATE.w); gateG.rotation.y = Math.PI; fenceG.add(gateG);   // บานพับอยู่ฝั่งมุมรั้ว ที่จับอยู่ฝั่งด้านใน
 trees();
+yield .5;
 
 // จอ LED 7-segment แสดงอุณหภูมิที่ตู้ของหม้อแปลงทุกเครื่อง (ค่าจำลอง: temp ใน TR ±5 °C)
 const SEG = {0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg','°':'abfg',C:'afed'};
@@ -7776,9 +7785,7 @@ function frame(now){
   if(F4.air && F4.air.visible){ F4.air.material.uniforms.t.value=still?.4:now/1000%1000; F4.air.material.uniforms.h.value=renderer.domElement.height; if(!still) dirty=true; }   // ลมเย็นลอยขึ้นจากพื้นยกชั้น 4
   crowd.step(clamp(now-crowdT,0,100)/1000, camera, !still); crowdT=now;
   if(!dirty) return; dirty=false;
-  const c=Math.cos(cam.el);
-  camera.position.set(cam.x+cam.r*c*Math.sin(cam.az), Math.max(.3,cam.y+cam.r*Math.sin(cam.el)), cam.z+cam.r*c*Math.cos(cam.az));
-  camera.lookAt(cam.x,cam.y,cam.z);
+  aimCamera();
   compass(cam.az);
   SEVGOODS.g.visible = Math.hypot(camera.position.x-SEVGOODS.x, camera.position.y, camera.position.z-SEVGOODS.z) < SEVGOODS.near;
   // ถ้าอาคารบังจุดที่กำลังดู ให้ซ่อนอาคารชั่วคราว
@@ -7796,6 +7803,28 @@ function frame(now){
   golfHead();
   renderer.render(scene,camera);
 }
+function aimCamera(){
+  const c=Math.cos(cam.el);
+  camera.position.set(cam.x+cam.r*c*Math.sin(cam.az), Math.max(.3,cam.y+cam.r*Math.sin(cam.el)), cam.z+cam.r*c*Math.cos(cam.az));
+  camera.lookAt(cam.x,cam.y,cam.z);
+}
+// เตรียมการ์ดจอก่อนภาพแรก: คอมไพล์ shader แบบขนาน แล้ววาดทีละส่วนเพื่อส่ง geometry/texture ขึ้นการ์ดจอ (หน้าจอไม่ค้างยาว และรู้ % จริง)
+function* warmUp(){
+  aimCamera(); camera.updateMatrixWorld();
+  yield .52;
+  renderer.compile(scene, camera);
+  const wait = new Set(renderer.info.programs), all = wait.size, stop = performance.now()+30e3;
+  while(wait.size && performance.now()<stop){ wait.forEach(q => { if(q.isReady()) wait.delete(q); }); yield .56+.2*(1-wait.size/all); }
+  const list=[]; let total=0, sum=0, part=[];
+  scene.traverseVisible(o => { if(!o.geometry) return; const n=(o.geometry.attributes.position?.count||0)+500; list.push([o,o.layers.mask,n]); total+=n; o.layers.mask=0; });
+  const size=total/24, draw=() => { part.forEach(([o,mask]) => o.layers.mask=mask); renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); part.forEach(([o]) => o.layers.mask=0); part=[]; };
+  let n=0;
+  for(const q of list){ part.push(q); n+=q[2]; if(n>=size){ draw(); sum+=n; n=0; yield .76+.22*sum/total; } }
+  if(part.length) draw();
+  list.forEach(([o,mask]) => o.layers.mask=mask);
+  renderer.shadowMap.needsUpdate=dirty=true;
+  yield .98;
+}
 // สวมโมเดล Rocketbox ให้ทุกคนในฉาก (ต้องอยู่หลังสร้างคนครบทุกกลุ่ม)
 const crowd = createCrowd({ scene, folk:FOLK, clipped:genCut.cuts, changed(){ dirty=true; },
   prepare(m,patch){ m.envMapIntensity=patch?.5:.8; m.envMap=scene.environment; envMats.add(m); m.onBeforeCompile=patch||shared.lampPatch; }, release(m){ envMats.delete(m); } });
@@ -7812,5 +7841,6 @@ function dispose(){
   for(const m of mats){ for(const v of Object.values(m)) if(v?.isTexture) v.dispose(); m.dispose(); }
   scene.environment?.dispose(); scene.environment = null; scene.fog = null; scene.clear();
 }
-return { frame, resized, dispose, setAvatar: walker.set, startWalk, pickView };
+yield* warmUp();
+return { frame, resized, setAvatar: walker.set, startWalk, pickView };
 }

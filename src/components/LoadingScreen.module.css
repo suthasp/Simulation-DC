@@ -1,0 +1,23 @@
+.screen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;color:#f3f2ea;background:linear-gradient(#17283b,#0d1722);
+  transition:opacity .5s ease .3s}
+.screen[data-done]{opacity:0;pointer-events:none}
+.panel{width:min(440px,100%)}
+.name{font-size:44px;font-weight:800;line-height:1.15}
+.sub{font-size:16px;line-height:1.6;color:#b9c7d6}
+.sub span{margin-left:10px;font-size:14px;color:#8fa2b6}
+.row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:44px 0 12px}
+.stage{font-size:15px;font-weight:600;line-height:1.5}
+.stage span{display:block;font-size:13px;font-weight:400;color:#8fa2b6}
+.percent{font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.percent small{margin-left:3px;font-size:18px;color:#b9c7d6}
+.track{height:6px;border-radius:3px;overflow:hidden;background:rgba(243,242,234,.16)}
+/* transform เคลื่อนบน compositor จึงลื่นแม้ main thread กำลังสร้างฉาก */
+.fill{height:100%;background:#f2d94a;transform-origin:left;transition:transform .4s ease-out;will-change:transform}
+
+@media (max-width:480px){
+  .name{font-size:36px}
+  .sub span{display:block;margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .screen,.fill{transition:none}
+}

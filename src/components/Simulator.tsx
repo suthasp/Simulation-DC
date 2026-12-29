@@ -5,6 +5,7 @@ import { Component, useCallback, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom';
 import { saveAvatar, type AvatarInfo } from '@/avatars/catalog';
 import { Hud } from './Hud';
+import { LoadingScreen, type LoadingHandle } from './LoadingScreen';
 import type { SimHandle } from './Simulation';
 
 // ฉาก 3 มิติใช้ WebGL / document จึงโหลดเฉพาะฝั่งเบราว์เซอร์
@@ -35,7 +36,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 export function Simulator() {
-  const [ready, setReady] = useState(false);
+  const loading = useRef<LoadingHandle | null>(null);
   const [picking, setPicking] = useState(false);
   const sim = useRef<SimHandle | null>(null);
 
@@ -47,7 +48,7 @@ export function Simulator() {
 
   const onReady = useCallback((handle: SimHandle) => {
     sim.current = handle;
-    setReady(true);
+    loading.current?.set(1);
     // ลิงก์ /characters ส่งมาที่ /?characters: เปิดหน้าต่างให้เลย แล้วเอาออกจาก URL เพื่อไม่ให้เปิดซ้ำตอนรีเฟรช
     const url = new URL(window.location.href);
     if (!url.searchParams.has('characters')) return;
@@ -55,6 +56,8 @@ export function Simulator() {
     window.history.replaceState(null, '', url);
     openPicker();
   }, [openPicker]);
+
+  const onProgress = useCallback((done: number) => loading.current?.set(done), []);
 
   const closePicker = useCallback(() => {
     flushSync(() => setPicking(false)); // ปิด dialog ก่อน ฉากจึงรับโฟกัสคีย์บอร์ดได้
@@ -69,9 +72,9 @@ export function Simulator() {
 
   return (
     <SceneBoundary>
-      <SceneCanvas onReady={onReady} />
+      <SceneCanvas onReady={onReady} onProgress={onProgress} />
       <Hud onCharacters={openPicker} />
-      {!ready && <Message>กำลังโหลดโมเดล 3 มิติ… / Loading 3D model…</Message>}
+      <LoadingScreen ref={loading} />
       {picking && <CharacterDialog onClose={closePicker} onStart={start} />}
     </SceneBoundary>
   );
