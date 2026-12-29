@@ -15,6 +15,7 @@ export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
           <button id="bGen" type="button" aria-pressed="false" data-en="Generator room">ภายในห้อง Generator</button>
           <button id="bMsc" type="button" aria-pressed="false" data-en="MSC 1F">MSC ชั้น 1</button>
           <button id="bF2" type="button" aria-pressed="false" data-en="MSC 2F">MSC ชั้น 2</button>
+          <button id="bF3" type="button" aria-pressed="false" data-en="MSC 3F">MSC ชั้น 3</button>
           <button id="bF4" type="button" aria-pressed="false" data-en="MSC 4F">MSC ชั้น 4</button>
         </div>
         <div className="row">
