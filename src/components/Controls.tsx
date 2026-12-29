@@ -36,14 +36,15 @@ export function Tools() {
     <>
       <button className="compass" id="compass" type="button" title="เข็มทิศ: คลิกเพื่อหันทิศเหนือขึ้นด้านบน" aria-label="เข็มทิศ">
         <svg viewBox="-50 -50 100 100" aria-hidden="true">
-          <circle r="46" fill="none" stroke="#8a929a" strokeWidth="1.5"/>
+          <circle r="48.5" fill="none" stroke="#4d7ba6" strokeWidth="1.5"/>
+          <circle r="45" fill="none" stroke="#46d9d0" strokeWidth="3" pathLength="360" strokeDasharray="50 40" strokeDashoffset="-20"/>
           <g id="cRose">
-            <g stroke="#8a929a" strokeWidth="1.2">
-              <line y1="-46" y2="-40"/><line y1="40" y2="46"/><line x1="-46" x2="-40"/><line x1="40" x2="46"/>
+            <g stroke="#7cc4f5" strokeWidth="1.5">
+              <line y1="-48" y2="-43"/><line y1="43" y2="48"/><line x1="-48" x2="-43"/><line x1="43" x2="48"/>
             </g>
-            <polygon points="0,-30 6,0 0,4 -6,0" fill="#c62828"/>
-            <polygon points="0,30 6,0 0,-4 -6,0" fill="#5b6570"/>
-            <circle r="3" fill="#2b3440"/>
+            <polygon points="0,-30 6,0 0,4 -6,0" fill="#ff5470"/>
+            <polygon points="0,30 6,0 0,-4 -6,0" fill="#7f9cb8"/>
+            <circle r="3" fill="#081422"/>
           </g>
           <text className="n" id="cN">N</text><text id="cE">E</text><text id="cS">S</text><text id="cW">W</text>
         </svg>
