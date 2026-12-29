@@ -4002,7 +4002,7 @@ function sevenStore(){
     if(door>=0 && !auto){ const u=a+(b-a)*(door+.5)/n; for(const s of [-1,1]) span(g, M.galv, u+s*.09-.02,u+s*.09+.02, .9,1.5, -.02,.02); }
     if(auto){ const w=(d1-d0)/2, c=(d0+d1)/2, pg=new THREE.Group(); pg.position.copy(g.position); pg.rotation.y=g.rotation.y; scene.add(pg);   // บานเลื่อนคู่ 2 บาน อยู่หน้ากระจกบานติดตาย เลื่อนแยกออกซ้าย-ขวา (กลุ่ม pg วางตามแนวผนัง ไม่ bake)
       pg.updateMatrixWorld(true); const D={c, w, o:0, p:pg.localToWorld(V(c,0,0))}; SEVDOOR.push(D);
-      D.L=[-1,1].map(s=>{ const q=new THREE.Group(); q.position.set(c+s*w/2,0,0); pg.add(q);
+      D.L=[-1,1].map(s=>{ const q=new THREE.Group(); q.userData.autoDoor=true; q.position.set(c+s*w/2,0,0); pg.add(q);
         span(q, gl, -w/2,w/2, F+.1,C-.4, .015,.025); span(q, blk, -w/2,w/2, F,F+.1, .005,.035); span(q, blk, -w/2,w/2, C-.4,C-.35, .005,.035);
         for(const e of [-1,1]) span(q, blk, e*w/2-(e>0?.05:0),e*w/2+(e<0?.05:0), F,C-.35, .005,.035);
         span(q, M.galv, -s*(w/2-.12)-.02,-s*(w/2-.12)+.02, .9,1.5, .035,.06);                             // มือจับใกล้ขอบชนกลางประตู
@@ -5761,7 +5761,7 @@ const ccWalk = (() => {
   const B=yPath({...p, pts:[L(nE-2.6,ez),L(nE+3.15,ez),L(nE+3.15,ez-2.6),L(x0-6.6,ez-4.2),L(x0-6.6,66.5),L(wx,62),L(wx,kz+1.2),L(CCD.ks1+.8,kz),L(kx-2.2,kz)]});   // ขากลับ: เข้าโรงอาหาร
   const gm=std(0xa9d6ef,.05,.1); gm.transparent=true; gm.opacity=.45; gm.depthWrite=false;
   const fr=std(0x9aa0a4,.35,.6);
-  const door=(x,z,y,h,m)=>[-1,1].map(s=>{ const g=new THREE.Group(); scene.add(g);
+  const door=(x,z,y,h,m)=>[-1,1].map(s=>{ const g=new THREE.Group(); g.userData.autoDoor=true; scene.add(g);
     span(g, m, -.015,.015, 0,h, -.48,.48); for(const zz of [-.5,.5]) span(g, fr, -.03,.03, 0,h, zz-.025,zz+.025);
     for(const yy of [0,h]) span(g, fr, -.03,.03, yy-.03,yy+.03, -.5,.5);
     return {g, s, o:0, x, z, y}; });
@@ -5793,9 +5793,11 @@ function ccStep(t){
   if(!wait) c.clk+=dt;
   const ke=Math.min(1,dt*2.5); c.ox+=(tx-c.ox)*ke; c.oz+=(tz-c.oz)*ke;
   vis=pose(c.clk); g.position.x+=c.ox; g.position.z+=c.oz;
-  const lx=g.position.x-DX, lz=g.position.z-DZ; g.position.y=ccFloor(lx,lz); g.visible=on && vis;
-  const ps=[g, ...golfOff.W.map(w=>w.g)].filter(o=>o.visible);                                    // คนที่อยู่หน้าประตู (พนักงานหญิง + ผู้โดยสารรถกอล์ฟ)
-  for(const q of c.doors){ const near = ps.some(o=>Math.hypot(o.position.x-DX-q.x, o.position.z-DZ-q.z) < 2.6);   // เซนเซอร์ประตูอัตโนมัติ
+  const lx=g.position.x-DX, lz=g.position.z-DZ; g.position.y=ccFloor(lx,lz); g.visible=on && vis; ccDoors();
+}
+function ccDoors(){
+  const c=ccWalk, on=bldG.visible, me=shared.player?.(), ps=[c.p.g, ...golfOff.W.map(w=>w.g)].filter(o=>o.visible).map(o=>o.position); if(me) ps.push(me);                                    // คนที่อยู่หน้าประตู (พนักงานหญิง + ผู้โดยสารรถกอล์ฟ + ผู้เล่นในมุมมองคนยืน)
+  for(const q of c.doors){ const near = ps.some(o=>Math.hypot(o.x-DX-q.x, o.z-DZ-q.z) < 2.6 && Math.abs(o.y-q.y) < 1.5);   // เซนเซอร์ประตูอัตโนมัติ
     q.o += ((near?1:0)-q.o)*.12; if(Math.abs((near?1:0)-q.o)<.002) q.o=near?1:0;
     q.g.visible=on; q.g.position.set(q.x+DX, q.y, q.z+q.s*(.5+.95*q.o)+DZ); }
 }
@@ -6656,7 +6658,7 @@ const walker = (() => {
   let near=null, nx=1e9, nz=1e9, to=null, stuck=0, yaw=0, chk=0, clear=true, floor=null, sp=0;
   const collect = (x,z) => {                                                      // คัดสามเหลี่ยมรอบตัวเป็น mesh เดียว
     const P=[], a=V(0,0,0), b=V(0,0,0), c=V(0,0,0), sph=new THREE.Sphere();
-    for(const o of svMeshes()){ const g=o.geometry, p=g.attributes.position, ix=g.index; if(!g.boundingSphere) g.computeBoundingSphere();
+    for(const o of svMeshes()){ if(o.parent?.userData.autoDoor) continue; const g=o.geometry, p=g.attributes.position, ix=g.index; if(!g.boundingSphere) g.computeBoundingSphere();
       sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if(Math.hypot(sph.center.x-x,sph.center.z-z)>sph.radius+NR) continue;
       const n=ix?ix.count:p.count, e=o.matrixWorld.elements, A=p.array, id=!p.isInterleavedBufferAttribute && e[0]===1 && e[5]===1 && e[10]===1 && !e[12] && !e[13] && !e[14];
       for(let i=0;i<n;i+=3){ const i0=ix?ix.getX(i):i, i1=ix?ix.getX(i+1):i+1, i2=ix?ix.getX(i+2):i+2;
@@ -6697,6 +6699,7 @@ const walker = (() => {
       if(w.third()){ const c=Math.cos(goal.el); D.set(c*Math.sin(goal.az),Math.sin(goal.el),c*Math.cos(goal.az)); const h=cast(O.set(goal.x,goal.y,goal.z),D,sv.r+.3)[0]; w.room=h?Math.max(.6,h.distance-.25):99; if(!fly) goal.r=Math.min(sv.r,w.room); }   // กล้องไม่ทะลุกำแพง
       const o=w.rig.root; o.visible=w.third() && !fly && cam.r>.9; o.position.set(fly?goal.x:cam.x, (fly?goal.y:cam.y)-sv.eye, fly?goal.z:cam.z); o.rotation.y=yaw;
       w.rig.update(dt, sp); dirty=true; } };
+  shared.player = () => sv.on && !fly ? {x:goal.x, y:goal.y-sv.eye, z:goal.z} : null;                     // ให้ประตูอัตโนมัติเห็นผู้เล่น
   listen(window, 'keyup', e => w.key(e,false)); listen(window, 'blur', () => held.clear());
   onDispose(() => { w.set(null); near?.geometry.dispose(); nearM.dispose(); });
   return w; })();
@@ -6992,13 +6995,14 @@ const stockStep=t=>{ const c=STOCK, w=t*.7, up=Math.max(0,Math.sin(w*.9))**2, hi
     a.g.visible=car; a.hl.visible=on; p.g.visible=!!walk; a.bag.visible=walk===2;
     headU.hlD.value[j].set(hx,hz); headU.hlP.value[j].set(a.g.position.x+hx*(a.h+.06),a.g.position.y+.68,a.g.position.z+hz*(a.h+.06),on?1:0);
     if(walk) p.g.position.y=fy(p.g.position.x,p.g.position.z); }
-    // ประตูเลื่อนอัตโนมัติ: เซนเซอร์เห็นคนในระยะ 2.4 ม. เปิด 0.9 วินาที ค้างจนคนผ่าน แล้วปิด
     { const a=A[0]; let k=((t-a.off)%T+T)%T, i=0; while(i<a.ph.length && k>=a.ph[i][1]){ k-=a.ph[i][1]; i++; }
       cStep(CASH[0], t, i<a.ph.length && a.ph[i][0]==='shop' ? k : -1, a.p); }                                     // แคชเชียร์คิดเงินลูกค้าคันที่ 1
-    kStep(t); cStep(CASH[1], t, K[2].pk, K[2].p); stockStep(t); grStep(t); const PP=[...A.map(a=>a.p.g), ...K.map(o=>o.p.g)];
-    for(const D of SEVDOOR){ const near=PP.some(g=>g.visible && Math.hypot(g.position.x-D.p.x,g.position.z-D.p.z)<2.4);
-      D.o=still?0:clamp(D.o+(near?1:-1)*dt/.9,0,1); const e=D.o*D.o*(3-2*D.o); for(const {q,s} of D.L) q.position.x=D.c+s*(D.w/2+e*(D.w-.1)); } };
-  step(0); return {A,K,T,step};
+    kStep(t); cStep(CASH[1], t, K[2].pk, K[2].p); stockStep(t); grStep(t); doors(dt); };
+  // ประตูเลื่อนอัตโนมัติ: เซนเซอร์เห็นคน (ลูกค้า + ผู้เล่นในมุมมองคนยืน) ในระยะ 2.4 ม. เปิด 0.9 วินาที ค้างจนคนผ่าน แล้วปิด
+  function doors(dt){ const me=shared.player?.(), PP=[...A.map(a=>a.p.g), ...K.map(o=>o.p.g)].filter(g=>g.visible).map(g=>g.position); if(me) PP.push(me);
+    for(const D of SEVDOOR){ const near=PP.some(g=>Math.hypot(g.x-D.p.x,g.z-D.p.z)<2.4 && Math.abs(g.y-D.p.y)<1.5);
+      D.o=clamp(D.o+(near?1:-1)*dt/.9,0,1); const e=D.o*D.o*(3-2*D.o); for(const {q,s} of D.L) q.position.x=D.c+s*(D.w/2+e*(D.w-.1)); } }
+  step(0); return {A,K,T,step,doors};
 })();
 // ── รถ 3 คันบนถนนสายหลักฝั่งเหนือ ขาไปตะวันออก (+ ขาไปตะวันตก 2 คัน) (ช่องซ้ายสุด) วิ่งจากปลายถนนฝั่งตะวันตกจนสุดถนนฝั่งตะวันออก แล้ววนใหม่ ──
 const hwyDrive = (() => {
@@ -7370,7 +7374,7 @@ function frame(now){
   }
   if(!still && bldG.visible && (nearYard || golf.run || yardCar.out)){ walkYard(now/1000); dirty=true; }   // คนเดินในลานจอดหลังตึก
   if(golf.off && !golf.off.done){ golfPaxStep(now); dirty=true; }   // ผู้โดยสารรถกอล์ฟเดินเข้าตึก Call Center
-  if(!still){ roadDrive.step(now/1000); ccStep(now/1000); sevenCust.step(now/1000); hwyDrive.step(now/1000); heli.step(now/1000); dirty=true; }   // พนักงานหญิงเดินเข้าตึก Call Center + ประตูอัตโนมัติ
+  if(!still){ roadDrive.step(now/1000); ccStep(now/1000); sevenCust.step(now/1000); hwyDrive.step(now/1000); heli.step(now/1000); dirty=true; } else if(sv.on){ ccDoors(); sevenCust.doors(clamp((now-crowdT)/1000,0,.1)); }   // พนักงานหญิงเดินเข้าตึก Call Center + ประตูอัตโนมัติ
   if(!still && shared.exc){ digExc(now/1000); dirty=true; }   // รถแมคโคขุดดิน (เป้ากล้องถูกจำกัด z≤84 จึงไม่ใช้เงื่อนไขระยะ)
   if(Math.hypot(cam.x-POND.x, cam.z-POND.z) < 90){                    // ขยับปลาเฉพาะเมื่ออยู่ในระยะมองเห็น
     const t=now/1000;
