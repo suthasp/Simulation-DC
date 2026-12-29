@@ -7153,21 +7153,22 @@ $('bCC').onclick = () => {
   touched = true;
 };
 // ดูภายในห้อง Generator (ใต้ดาดฟ้า CDU): ตัดหลังคาออก มองลงจากฝั่งทางเดินข้าง (ตะวันตก) หันไปทางผนังเกล็ดฝั่งลานจอด เห็น GEN No.5–7 และ Day Tank  กดซ้ำเพื่อปิดหลังคาคืน
-const genRoomGo = () => { const r=clamp(19/Math.min(1,camera.aspect*1.1),19,36), c=GENRM.c;
-  select(-1, false, {x:c.x, y:.6, z:c.z, az:Math.PI/2, el:1.0, r}); genCut.set(true); touched = true; };
+const fitView = f => { select(-1, false, f()); baseView = f; };   // มุมมองที่คำนวณใหม่เองเมื่อหมุนจอ/เปลี่ยนขนาดหน้าต่าง (ดู resized)
+const genRoomGo = () => { const c=GENRM.c;
+  fitView(() => ({x:c.x, y:.6, z:c.z, az:Math.PI/2, el:1.0, r:clamp(19/Math.min(1,camera.aspect*1.1),19,36)})); genCut.set(true); };
 $('bGen').onclick = () => { if(genCut.on && genCut.R===GENRM && !GC){ select(-1); return; } genRoomGo(); };
 // ปุ่ม GEN No.5–7: ดูเครื่องในห้อง Generator อาคารเดิมใกล้ ๆ พร้อมการ์ด / GEN No.8 ยังไม่มีในโมเดล: แสดงการ์ดอย่างเดียว
 const genGo = no => { if(no===8){ const g=GENRM.g8, c=g.p.localToWorld(V(g.x,g.y,g.z));
-    select(-1, false, {x:c.x, y:c.y+1, z:c.z, az:.35, el:.42, r:15*Math.max(1,1.2/camera.aspect)}); GC=8; gcText(); touched = true; return; }
+    fitView(() => ({x:c.x, y:c.y+1, z:c.z, az:.35, el:.42, r:15*Math.max(1,1.2/camera.aspect)})); GC=8; gcText(); return; }
   const g=GENRM.gs[no], c=GENRM.p.localToWorld(V(g.x,GENRM.fl,g.z));
-  select(-1, false, {x:c.x, y:c.y+1.2, z:c.z, az:Math.PI/2+.55, el:.62, r:9.5*Math.max(1,1.2/camera.aspect)}); GC=no; genCut.set(true); touched = true; };
+  fitView(() => ({x:c.x, y:c.y+1.2, z:c.z, az:Math.PI/2+.55, el:.62, r:9.5*Math.max(1,1.2/camera.aspect)})); GC=no; genCut.set(true); };
 // MSC_VIEW: ปุ่มดูภายในอาคาร MSC ชั้น 1 และ GEN1–GEN4 (ตัดอาคารเหนือ MSC.cut ออก แบบเดียวกับปุ่มห้อง Generator)
 const mscFar = () => clamp(Math.max(Math.min(75/camera.aspect,95), 53/camera.aspect+8),50,150);   // ระยะกล้องชั้น 1 และ 2  จอแนวตั้ง: ถอยจนเห็นครบทั้งความยาวตึก
 const mscGo = k => { const R=MSC.R, g=MSC.gens[k], c=R.p.localToWorld(g ? V(g.px??g.x,0,g.pz??g.z) : V((BLD.x0+BLD.x1)/2,0,(BLD.z0+ZN)/2));
   // GEN1/2 เล็งที่ตู้ควบคุม (px,pz) จากฝั่งหน้าตู้ ซูมเข้าแล้วเห็นหน้าปัด
-  const v = g ? {x:c.x, y:MSC.fl+(g.py||(g.px?1.5:1.2)), z:c.z, az:Math.PI/2+(g.da||(g.px?-.75:.55)), el:.62, r:9.5*Math.max(1,1.2/camera.aspect)}
+  const v = () => g ? {x:c.x, y:MSC.fl+(g.py||(g.px?1.5:1.2)), z:c.z, az:Math.PI/2+(g.da||(g.px?-.75:.55)), el:.62, r:9.5*Math.max(1,1.2/camera.aspect)}
               : {x:c.x+2.5, y:1, z:c.z, az:Math.PI/2, el:1.25, r:mscFar()};
-  select(-1, false, v); MSC.k=k; GC=g?g.no:0; genCut.set(true, R); touched = true; };
+  fitView(v); MSC.k=k; GC=g?g.no:0; genCut.set(true, R); };
 // การ์ดข้อมูล GEN แบบเดียวกับการ์ด TR (ข้อมูลจาก GEN): GC = เลขเครื่องที่เลือก 1–8, 0 = ไม่แสดง
 function gcText(){ const g=GEN[GC], on=!!g && (GC===8 || genCut.on && genCut.R===(GC<5 ? MSC.R : GENRM)); $('gcard').hidden=!on;
   document.querySelectorAll('.gn').forEach(b => b.setAttribute('aria-pressed', on && +b.dataset.no===GC)); if(!on) return; const f=n=>n.toLocaleString('en-US');
@@ -7176,11 +7177,11 @@ function gcText(){ const g=GEN[GC], on=!!g && (GC===8 || genCut.on && genCut.R==
   $('gLoc').textContent = GC<5 ? L('MSC ชั้น 1','MSC 1F') : GC<8 ? L('ห้อง Generator','Generator room') : L('ตู้คอนเทนเนอร์','Container');
   $('gStat').textContent = genRun && genRun.on ? L('เดินเครื่อง','Running') : L('พร้อมใช้งาน (Standby)','Standby'); }
 // ดูห้อง Server ชั้น 4: ตัดอาคารเหนือ F4.cut ออก มองลงจากด้านบน
-const f4Go = () => { const up=camera.aspect<1, c=F4.R.p.localToWorld(up ? V((BLD.x0+BLD.x1)/2,0,(BLD.z0+ZN)/2) : V((F4_IN[0][0]+F4_IN[0][1])/2,0,(F4_IN[0][4]+F4_IN[0][5])/2));   // จอแนวตั้ง: เล็งกลางตึกและถอยจนเห็นครบ
-  select(-1, false, {x:c.x+2, y:F4.fl+1, z:c.z, az:Math.PI/2, el:1.2, r:up?mscFar():clamp(48*Math.max(1,1.5/camera.aspect),48,90)}); genCut.set(true, F4.R); touched = true; };
+const f4Go = () => { fitView(() => { const up=camera.aspect<1, c=F4.R.p.localToWorld(up ? V((BLD.x0+BLD.x1)/2,0,(BLD.z0+ZN)/2) : V((F4_IN[0][0]+F4_IN[0][1])/2,0,(F4_IN[0][4]+F4_IN[0][5])/2));   // จอแนวตั้ง: เล็งกลางตึกและถอยจนเห็นครบ
+    return {x:c.x+2, y:F4.fl+1, z:c.z, az:Math.PI/2, el:1.2, r:up?mscFar():clamp(48*Math.max(1,1.5/camera.aspect),48,90)}; }); genCut.set(true, F4.R); };
 // ดูชั้น 2 (ห้องเครื่อง SW & OMC ห้องทำงาน บันได)
 const f2Go = () => { const c=F2.R.p.localToWorld(V((BLD.x0+BLD.x1)/2,0,(BLD.z0+ZN)/2));
-  select(-1, false, {x:c.x+2.5, y:F2.fl, z:c.z, az:Math.PI/2, el:1.25, r:mscFar()}); genCut.set(true, F2.R); touched = true; };
+  fitView(() => ({x:c.x+2.5, y:F2.fl, z:c.z, az:Math.PI/2, el:1.25, r:mscFar()})); genCut.set(true, F2.R); };
 $('bF2').onclick = () => { if(genCut.on && genCut.R===F2.R){ select(-1); return; } setMenu(false); f2Go(); };
 $('bF4').onclick = () => { if(genCut.on && genCut.R===F4.R){ select(-1); return; } setMenu(false); f4Go(); };
 $('bMsc').onclick = () => { if(genCut.on && genCut.R===MSC.R && MSC.k<0){ select(-1); return; } setMenu(false); mscGo(-1); };
@@ -7354,7 +7355,10 @@ function startWalk(){ pickBack=null; sv.back=frontView(); sv.on=true; svPlace=fa
     svPlace=true; svUI(); });
 }
 // R3F ปรับขนาด canvas และ camera.aspect ให้แล้ว ที่นี่จัดมุมกล้องใหม่และสั่งวาด
-function resized(){ dirty = true; if(!touched) go(baseView?baseView():sel<0?homeView():trView(sel), true); }
+let scrW=canvas.clientWidth, scrH=canvas.clientHeight;
+function resized(){ dirty = true; const w=canvas.clientWidth, h=canvas.clientHeight, turned=scrH>0 && h>0 && (w>h)!==(scrW>scrH), k=h/scrH; scrW=w; scrH=h;
+  if(!touched) go(baseView?baseView():sel<0?homeView():trView(sel), true);
+  else if(turned && !sv.on && goal.r>4 && goal.el>0) go({...goal, r:goal.r*k}, true); }   // หมุนจอหลังเลื่อน/ซูมเอง: คงจุดที่ดูและขนาดบนจอไว้ (ยกเว้นมุมมองคนยืน มุมจากหน้าต่าง และมองฟ้า)
 
 const sight = new THREE.Ray(), tmp = new THREE.Vector3();
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
