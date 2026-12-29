@@ -26,12 +26,23 @@ npm run build    # ทดสอบ production build
 | `src/sim/createSimulation.js` | โมเดล กล้อง การโต้ตอบ สภาพอากาศ และแอนิเมชัน |
 | `src/components/SceneCanvas.tsx` | `<Canvas>` ของ React Three Fiber |
 | `src/components/Simulation.tsx` | เชื่อมฉากเข้ากับ render loop ของ R3F |
+| `src/avatars/catalog.ts` | รายชื่อตัวละครในหน้าเลือก (ไทย/อังกฤษ) |
+| `src/avatars/rig.ts` | โหลดโมเดล ท่ายืน และท่าเดิน |
+| `src/components/characters/` | หน้าเลือกตัวละคร `/characters` |
 | `src/components/Hud.tsx` และไฟล์ข้างเคียง | เมนู การ์ดข้อมูล เข็มทิศ |
 
 ## ทดลองสภาพอากาศและมุมมองผ่าน URL
 
 - `/?wx=65&cloud=100&hour=14`: `wx` = รหัสอากาศ WMO, `cloud` = เมฆ (%), `hour` = เวลาไทย
 - `/#TR5`: เปิดตรงไปที่หม้อแปลงเครื่องนั้น
+
+## ตัวละคร
+
+เลือกที่ `/characters` แล้วกด "เดินใน TOC-RST" หรือวางหุ่นคนในฉากหลักก็ได้ ตัวที่เลือกจะจำไว้ในเบราว์เซอร์
+
+- คลิกพื้น หรือ `W` `A` `S` `D` = เดิน, `Shift` = เร็วขึ้น, ลาก = หันมอง, ล้อเมาส์ = ซูม (ซูมเข้าสุด = มองจากสายตา)
+- เพิ่มตัวละคร: วาง `<id>.glb` ใน `public/avatars/models/` และ `<id>.webp` ใน `public/avatars/thumbs/` แล้วเพิ่มใน `src/avatars/catalog.ts` โมเดลต้องใช้โครงกระดูกของ Rocketbox
+- โมเดลมาจาก Microsoft Rocketbox (MIT) ต้องเก็บ `public/avatars/LICENSE.txt` ไว้
 
 ## อัปเกรด three.js
 

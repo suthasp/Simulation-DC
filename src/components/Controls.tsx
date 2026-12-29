@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 /** เมนูมุมมอง */
 export function ViewMenu() {
   return (
@@ -19,6 +21,7 @@ export function ViewMenu() {
         <button id="bSky" type="button" data-en="Sun / Moon">ดวงอาทิตย์/ดวงจันทร์</button>
         <button id="bFence" type="button" aria-pressed="true" data-en="Show fence">แสดงรั้ว</button>
         <button id="bGate" type="button">เปิดประตู</button>
+        <Link href="/characters" data-en="Choose character">เลือกตัวละคร</Link>
         <button id="bLang" type="button"></button>
       </nav>
     </>

@@ -3,6 +3,8 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import type { PerspectiveCamera } from 'three';
+import { readAvatar } from '@/avatars/catalog';
+import { createRig, loadAvatar } from '@/avatars/rig';
 import { createSimulation } from '@/sim/createSimulation';
 
 type Sim = ReturnType<typeof createSimulation>;
@@ -21,12 +23,26 @@ export function Simulation({ onReady }: { onReady: () => void }) {
     canvas.tabIndex = 0;
 
     // รอให้ข้อความ "กำลังโหลด" ขึ้นจอก่อน เพราะการสร้างฉากใช้ main thread หลายวินาที
-    const timer = setTimeout(() => {
-      sim.current = createSimulation({ renderer, scene, camera });
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const created = createSimulation({ renderer, scene, camera });
+      sim.current = created;
       onReady();
+
+      const avatar = readAvatar();
+      if (!avatar) return;
+      try {
+        const assets = await loadAvatar(avatar);
+        if (cancelled) return;
+        created.setAvatar(createRig(assets));
+        if (new URLSearchParams(window.location.search).has('walk')) created.startWalk();
+      } catch (error) {
+        console.error('โหลดตัวละครไม่สำเร็จ ใช้มุมมองคนยืนแบบเดิมแทน', error);
+      }
     }, 50);
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       sim.current?.dispose();
       sim.current = null;
