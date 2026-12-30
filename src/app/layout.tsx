@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'ระบบจำลอง TOC-RST',
+  title: 'Data Center Operation',
   description: 'ระบบจำลอง 3 มิติ TOC-RST: หม้อแปลง Generator และอาคาร MSC',
 };
 

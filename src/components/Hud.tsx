@@ -11,7 +11,7 @@ export const Hud = memo(function Hud({ onCharacters }: { onCharacters: () => voi
   return (
     <>
       <div className="title">
-        <h1 data-en="Data Center Facility Simulator">ระบบจำลอง TOC-RST</h1>
+        <h1 data-en="Data Center Operation">Data Center Operation</h1>
         <p className="mouse" data-en="Drag to rotate, scroll to zoom, click a transformer or generator for a closer look">ลากเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม คลิกที่หม้อแปลงหรือเครื่องกำเนิดไฟฟ้าเพื่อดูใกล้ ๆ</p>
         <p className="touch" data-en="Drag to rotate, pinch to zoom, tap a transformer or generator">ลากเพื่อหมุน บีบนิ้วเพื่อซูม แตะหม้อแปลงหรือเครื่องกำเนิดไฟฟ้าเพื่อดูใกล้ ๆ</p>
       </div>

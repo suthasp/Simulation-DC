@@ -40,7 +40,7 @@ export function LoadingScreen({ ref }: { ref: Ref<LoadingHandle> }) {
   return (
     <div className={styles.screen} data-done={done || undefined}>
       <div className={styles.panel}>
-        <p className={styles.name}>TOC-RST</p>
+        <p className={styles.name} lang="en">Data Center Operation</p>
         <p className={styles.sub}>ระบบจำลอง 3 มิติ<span lang="en">3D System Simulation</span></p>
         <div className={styles.head} aria-hidden="true">
           {/* เส้นตกแต่งเหนือแถบ: ขีดประสองข้างและกรอบคางหมูครอบคำว่า LOADING */}

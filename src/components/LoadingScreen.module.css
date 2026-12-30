@@ -22,7 +22,7 @@
 .stage span{display:block;font-size:13px;font-weight:400;color:#86aeca}
 
 @media (max-width:480px){
-  .name{font-size:34px}
+  .name{font-size:min(34px,7.4vw)}
   .sub span{display:block;margin-left:0}
   .head span{font-size:15px}
 }

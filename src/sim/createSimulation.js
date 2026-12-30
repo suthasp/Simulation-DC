@@ -7338,7 +7338,7 @@ function toggleGate(){ gateOpen = !gateOpen; gateText(); }
 const brandText = t => t.brand==='เจริญชัย' ? L('เจริญชัย','Charoenchai') : t.brand;
 function setLang(){
   document.documentElement.lang = L('th','en');
-  document.title = L('ระบบจำลอง TOC-RST','Data Center Facility Simulator');
+  document.title = 'Data Center Operation';
   canvas.setAttribute('aria-label', L('โมเดล 3 มิติลานหม้อแปลง TR1 ถึง TR8','3D model of the transformer yard, TR1 to TR8'));
   document.querySelector('.bar').setAttribute('aria-label', L('มุมมอง','Views')); $('bMenu').setAttribute('aria-label', L('เมนู','Menu'));
   document.querySelectorAll('[data-en]').forEach(e => { e.dataset.th = e.dataset.th || e.textContent; e.textContent = L(e.dataset.th, e.dataset.en); });
