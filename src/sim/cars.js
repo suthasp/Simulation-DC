@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 
 const BLK = 0x101113, DRK = 0x1d1f22, GRY = 0x55595d, ALU = 0xc3c8cc, CHR = 0xe6eaed, LENS = 0xf2f6fa, RED = 0xa80d14, ORG = 0xe07a14, C = new THREE.Color();
-const mix = (a, b, t) => a + (b - a) * t, sat = (t) => Math.min(1, Math.max(0, t)), PI = Math.PI;
+export const mix = (a, b, t) => a + (b - a) * t, sat = (t) => Math.min(1, Math.max(0, t)), PI = Math.PI;
+export const uniq = (l, d) => l.sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > d);   // เรียงและตัดค่าที่ชิดกันเกิน d
 
 // เส้นโค้งผ่านจุด ไม่แกว่งเกินจุด (monotone cubic)
 function curve(P){
@@ -17,7 +18,7 @@ function curve(P){
 }
 
 // รวมชิ้นส่วนเป็นก้อนเดียว สีอยู่ที่จุด
-class Bag {
+export class Bag {
   constructor(){ this.p = []; this.n = []; this.c = []; this.i = []; }
   add(g, col = 0xffffff){
     const o = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal; C.set(col).convertSRGBToLinear();
@@ -28,13 +29,13 @@ class Bag {
   geometry(){ const g = new THREE.BufferGeometry(), f = (n, a) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3)); f('position', this.p); f('normal', this.n); f('color', this.c); g.setIndex(this.i); return g; }
 }
 const geo = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
-const grid = (rows, flip) => { const P = [], I = [], m = rows[0].length; for(const r of rows) for(const q of r) P.push(...q); for(let i = 0; i < rows.length - 1; i++) for(let j = 0; j < m - 1; j++){ const a = i * m + j, b = a + 1, c = a + m, d = c + 1; flip ? I.push(a, b, c, b, d, c) : I.push(a, c, b, b, c, d); } return geo(P, I); };
+export const grid = (rows, flip) => { const P = [], I = [], m = rows[0].length; for(const r of rows) for(const q of r) P.push(...q); for(let i = 0; i < rows.length - 1; i++) for(let j = 0; j < m - 1; j++){ const a = i * m + j, b = a + 1, c = a + m, d = c + 1; flip ? I.push(a, b, c, b, d, c) : I.push(a, c, b, b, c, d); } return geo(P, I); };
 
 /** ผิวตัวถัง: เส้นรอบคันมองจากบน (มุมโค้ง) กับรูปตัดแนวตั้ง
  *  a = ระยะตามเส้นรอบคันจากกลางหน้ารถไปทางขวาจนถึงกลางท้ายรถ, y = ความสูงจริง
  *  s: F,R ปลายหน้า/หลัง  w ครึ่งความกว้าง  Lf,nf,Lr,nr ความยาวและความเหลี่ยมของมุม  lo(x),hi(x) ขอบล่าง/บน
  *     sec = [v, เพิ่มกว้าง, เลื่อนหน้า, เลื่อนหลัง]  mf,mr = จุดเริ่มเลื่อนตามแนวยาว  arch = [[x,y,r]] ซุ้มล้อ */
-class Skin {
+export class Skin {
   constructor(s){
     Object.assign(this, s); this.lo = curve(s.lo); this.hi = curve(s.hi); const col = (k) => curve(s.sec.map((q) => [q[0], q[k]])); this.dw = col(1); this.df = col(2); this.dr = col(3); this.arch = s.arch || [];
     const T = [], q = (L, n, x1, sg, th) => [x1 + sg * L * Math.max(0, Math.cos(th)) ** (2 / n), this.w * Math.max(0, Math.sin(th)) ** (2 / n)], N = 90;
@@ -106,13 +107,13 @@ function kit(type, hi){
 
   // ── ตัวถังและห้องโดยสาร ──
   const sp = (n, a, b) => [...Array(n + 1).keys()].map((k) => mix(a, b, k / n)), arcs = B.arch.flatMap(([x, y, R]) => { const e = Math.sqrt(R * R - (y - B.lo(x)) ** 2), n = hi ? 12 : 7; return [...Array(n + 1).keys()].map((k) => X(x + e * Math.cos(k / n * PI))); });
-  const aF = X(h - s.Lf * .35), aR = X(-h + s.Lr * .35), uniq = (l) => l.sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > (hi ? .012 : .02));
-  const st = uniq([...sp(hi ? 10 : 4, 0, aF), ...sp(hi ? 7 : 3, aF, X(h - s.Lf)), ...sp(hi ? 10 : 4, X(h - s.Lf), X(-h + s.Lr)), ...sp(hi ? 7 : 3, X(-h + s.Lr), aR), ...sp(hi ? 8 : 3, aR, A), ...arcs]); st[0] = 0; st[st.length - 1] = A;
+  const aF = X(h - s.Lf * .35), aR = X(-h + s.Lr * .35), gap = hi ? .012 : .02;
+  const st = uniq([...sp(hi ? 10 : 4, 0, aF), ...sp(hi ? 7 : 3, aF, X(h - s.Lf)), ...sp(hi ? 10 : 4, X(h - s.Lf), X(-h + s.Lr)), ...sp(hi ? 7 : 3, X(-h + s.Lr), aR), ...sp(hi ? 8 : 3, aR, A), ...arcs], gap); st[0] = 0; st[st.length - 1] = A;
   if(s.bed) st.push(X(s.bed[1]), X(s.bed[1] - .012)), st.sort((a, b) => a - b);
   const zb = s.w - .11, hole = s.bed && ((x, z) => x > s.bed[0] && x < s.bed[1] && Math.abs(z) < zb + .03);
   const cx = s.g.F, crown = (x, z, q) => { const f = sat((x - cx + .3) / .4), n = sat((h - x) / .5), e = 1 - Math.abs(q) ** 5; return s.bed && x < -.4 ? 0 : (.022 * e + (f ? .018 * f * n * Math.exp(-(((Math.abs(z) - s.w * .56) / .1) ** 2)) + .014 * f * n * (1 - q * q) : 0)); };
   paint.add(B.shell(st, hi ? [0, .06, .14, .26, .4, .52, .62, .72, .8, .87, .92, .96, .985, 1] : [0, .14, .5, .8, .93, 1], hi ? 14 : 6, crown, hole));
-  const gF = G.at(s.g.F - .3), gR = G.at(s.g.R + .28), gs = uniq([...sp(hi ? 9 : 4, 0, gF), ...sp(hi ? 12 : 4, gF, gR), ...sp(hi ? 8 : 4, gR, G.A)]); gs[0] = 0; gs[gs.length - 1] = G.A;
+  const gF = G.at(s.g.F - .3), gR = G.at(s.g.R + .28), gs = uniq([...sp(hi ? 9 : 4, 0, gF), ...sp(hi ? 12 : 4, gF, gR), ...sp(hi ? 8 : 4, gR, G.A)], gap); gs[0] = 0; gs[gs.length - 1] = G.A;
   paint.add(G.shell(gs, hi ? [0, .1, .2, .3, .4, .5, .6, .7, .78, .84, .89, .93, .965, 1] : [0, .25, .5, .75, .88, 1], hi ? 10 : 4, (x, z, q) => (T === 'jeep' ? .02 : .035) * (1 - q * q)));
   // ใต้ท้องรถ และซุ้มล้อด้านใน
   box('trim', BLK, 0, s.lo + .06, 0, 2 * h - .5, .16, 2 * s.w - .62);
@@ -179,7 +180,7 @@ function kit(type, hi){
     both((sd) => box('trim', BLK, (x0 + x1) / 2, yt + .008, sd * (s.w - .075), x1 - x0, .018, .075)); box('trim', BLK, x0 - .03, yt + .008, 0, .06, .018, 1.6); }
   if(type === 'canopy'){ // หลังคาไฟเบอร์คลุมกระบะ + แร็คหลังคา
     const K = new Skin({ F: -.47, R: -h + .01, w: .885, Lf: .12, nf: 3.6, Lr: .14, nr: 3.6, lin: 1, mf: -.9, mr: -1.9, lo: 1.1, hi: [[-2.65, 1.8], [-1.5, 1.86], [-.47, 1.85]], sec: [[0, .015, 0, 0], [.4, 0, -.005, .13], [.75, -.05, -.015, .27], [.92, -.13, -.04, .37], [1, -.24, -.08, .44]] }), ks = [...sp(hi ? 7 : 3, 0, K.at(-.55)), ...sp(hi ? 9 : 3, K.at(-.62), K.at(-h + .16)), ...sp(hi ? 9 : 4, K.at(-h + .06), K.A)];
-    paint.add(K.shell(uniq(ks), hi ? [0, .15, .35, .55, .72, .82, .9, .96, 1] : [0, .4, .8, 1], hi ? 10 : 4, (x, z, q) => .035 * (1 - q * q))); const k = (bag, col, rows, o) => put(bag, col, K.patch(rows, { v: 1, off: .006, ...o }));
+    paint.add(K.shell(uniq(ks, gap), hi ? [0, .15, .35, .55, .72, .82, .9, .96, 1] : [0, .4, .8, 1], hi ? 10 : 4, (x, z, q) => .035 * (1 - q * q))); const k = (bag, col, rows, o) => put(bag, col, K.patch(rows, { v: 1, off: .006, ...o }));
     k('trim', BLK, [[0, .0, .035], [K.A, .0, .035]], { nu: hi ? 40 : 14, nv: 1, off: .01 }); const e = K.A;
     if(hi){ for(const [a, b] of [[e - .74, e - .728]]) k('trim', BLK, [[a, .05, .9], [b, .05, .9]], { nu: 1, nv: 6 }); k('trim', BLK, [[e - .74, .885, .9], [e, .885, .9]], { nu: 8, nv: 1 }); k('trim', BLK, [[e - .08, .16, .23], [e, .16, .23]], { nu: 2, nv: 1, off: .025 }); both((sd) => { const p = K.p(e - .5, K.y(e - .5, .93), .01, sd); box('trim', BLK, p[0], p[1], p[2], .07, .05, .035); });
       k('glass', 0xffffff, [[e - .6, .3, .82], [e - .5, .28, .84], [e, .28, .84]], { nu: 8, nv: 3 }); }

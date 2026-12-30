@@ -6,6 +6,7 @@ import { createCrowd } from '../avatars/crowd';
 import { createGoods } from './sevenGoods';
 import { createMotorbikes } from './motorbikes';
 import { createCars, carInfo, carLamps } from './cars';
+import { createGolfCart, golfLamps } from './golfcart';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
 const LU = Math.PI;
@@ -6130,29 +6131,11 @@ function canal(p){
           pts.forEach((q,i)=>{ const a=pts[Math.max(0,i-1)], b=pts[Math.min(N,i+1)], tx=b[0]-a[0], tz=b[1]-a[1], l=Math.hypot(tx,tz), x=q[0]+fo*tz/l, z=q[1]-fo*tx/l; if(Math.abs(z-tz0)<bd){ bd=Math.abs(z-tz0); bx=x; } });
           XTREE.push([bx+2.8, tz0]); }
         fence(xc+hw2+FR+.4, gx0); fence(gx1, EW-.05);
-        // รถกอล์ฟจอดริมขอบคันหินแดงขาว ด้านในประตูหน้า (แบบรูปถ่าย): ตัวรถขาว กันชนดำคาดเหลือง หลังคาผ้าใบเทา กระจกบังลมใส เบาะดำ 2 แถว
+        // รถกอล์ฟจอดริมขอบคันหินแดงขาว ด้านในประตูหน้า (แบบรูปถ่าย): คนขับ + ผู้โดยสาร 4 คน
         { const n=line.length-1, a=line[n-3], b=line[n-1], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz), ux=dx/l, uz=dz/l;
           const cx0=(a[0]+b[0])/2-(hw2-.85)*uz, cz0=(a[1]+b[1])/2+(hw2-.85)*ux;   // จอดบนถนนชิดขอบคันหินด้านใน
           const gc=new THREE.Group();                                                                     // สร้างที่จุดกำเนิด แล้ว bake แยกเป็นชิ้นที่เคลื่อนที่ได้ (คลิกให้วิ่ง)
-          const wb=std(0xf2f3f1,.35,.1), bk=std(0x1b1c1e,.6,.1), cvs=std(0x8e959a,.85,0), yl=std(0xf0c419,.5,0), tyre=std(0x151515,.9,0);
-          const gls=new THREE.MeshStandardMaterial({color:0xcfe3ee, roughness:.05, metalness:.1, transparent:true, opacity:.28, side:THREE.DoubleSide});
           const E=.85;                                                                                    // ช่วงต่อความยาวสำหรับเบาะโดยสารแถวกลาง
-          span(gc, bk, -.55,.55, .22,.3, -1.15-E,1.1);                                                     // พื้นรถ
-          span(gc, wb, -.6,.6, .3,.78, .55,1.18); span(gc, wb, -.56,.56, .78,.88, .62,1.12);                // หน้ารถ (ฝากระโปรงโค้ง)
-          span(gc, wb, -.6,.6, .3,.62, -1.2-E,-.55-E);                                                        // ท้ายรถ
-          for(const s of [-1,1]){ span(gc, wb, s*.6-.04,s*.6+.04, .3,.5, -.55-E,.55); }                    // ขอบข้างตัวถัง
-          span(gc, bk, -.6,.6, .18,.36, 1.18,1.3); for(let k=0;k<6;k++) span(gc, k%2?bk:yl, -.55+k*.183,-.55+(k+1)*.183, .22,.32, 1.3,1.31);   // กันชนดำคาดเหลือง
-          for(const s of [-1,1]){ span(gc, bk, s*.38-.1,s*.38+.1, .58,.68, 1.18,1.19); span(gc, std(0xffe9b0,.3,0,null,0,{emissive:0x3a2a00}), s*.38-.07,s*.38+.07, .6,.66, 1.19,1.2); }   // ไฟหน้า
-          { const rd=std(0xb3242a,.3,.2); for(const s of [-1,1]){ span(gc, bk, s*.5-.075,s*.5+.075, .4,.58, -1.215-E,-1.2-E); span(gc, rd, s*.5-.055,s*.5+.055, .42,.56, -1.23-E,-1.215-E); } }   // ไฟท้าย
-          span(gc, std(0x333333,.5,.2), -.12,.12, .66,.7, 1.18,1.19);                                     // โลโก้
-          // เบาะคู่หน้าและเบาะหลังหันท้าย
-          span(gc, bk, -.52,.52, .55,.68, -.45,.05); span(gc, bk, -.52,.52, .68,1.1, -.5,-.38);
-          span(gc, bk, -.52,.52, .62,.74, -1.15-E,-.7-E); span(gc, bk, -.52,.52, .74,1.08, -.68-E,-.56-E);
-          span(gc, M.galv, -.5,.5, .9,.94, -1.18-E,-1.14-E);                                                  // ราวจับท้าย
-          // เบาะโดยสารแถวกลาง หันหน้าไปทางหน้ารถ บนฐานกล่องขาว และมือจับที่พนักเบาะหน้า (แบบรูปถ่าย)
-          span(gc, wb, -.56,.56, .3,.55, -.5-E+.05,.0-E+.05); span(gc, bk, -.52,.52, .55,.68, -.45-E,.05-E); span(gc, bk, -.52,.52, .68,1.1, -.5-E,-.38-E);
-          for(const s of [-1,1]) bar(gc, M.galv, V(s*.45,.95,-.52), V(s*.45,1.12,-.52), .015);
-          span(gc, M.galv, -.45,.45, 1.1,1.13, -.535,-.505);
           const PG=[0,1,2,3].map(()=>new THREE.Group());                                                  // ผู้โดยสาร 4 คน แยกกลุ่ม (ไม่ bake) เพื่อซ่อนตอนลงจากรถ
           // ผู้โดยสารหญิงนั่งแถวกลางฝั่งขวา: เสื้อเบลาส์สีชมพูอ่อน กระโปรงยาวสีกรมท่า ผมยาวสีดำ มือวางบนตัก
           { const px=.25, pz=-.22-E, bl=std(0xf2b8c6,.75,0), sk2=std(0x2b3550,.8,0), sk=std(0xc99a78,.75,0), hr=std(0x1a1512,.7,0), sh=std(0x3a2a22,.5,0);
@@ -6187,7 +6170,6 @@ function canal(p){
             mesh(PG[1], new THREE.SphereGeometry(.124,14,10,0,Math.PI*2,0,1.3), hr, px,1.52,pz-.01); }       // ผมสั้น
           // ผู้โดยสารเบาะหลัง นั่งหันหน้าออกท้ายรถ: ชายเสื้อเชิ้ตขาว กางเกงสแลคดำ วางเท้าบนแผ่นพักเท้าท้ายรถ
           { const px=.22, q=-.78-E, yo=.06, wt=std(0xeef0f2,.75,0), sl=std(0x23252a,.8,0), sk=std(0xa87a5a,.75,0), hr=std(0x151210,.75,0), sh=std(0x111111,.5,0);
-            span(gc, bk, -.55,.55, .28,.32, -1.42-E,-1.15-E);                                            // แผ่นพักเท้าท้ายรถ
             span(PG[2], wt, px-.18,px+.18, .68+yo,1.26+yo, q-.09,q+.12);                                    // ลำตัว
             span(PG[2], wt, px-.21,px+.21, 1.12+yo,1.29+yo, q-.1,q+.12);                                    // ไหล่
             span(PG[2], wt, px-.012,px+.012, .8+yo,1.25+yo, q-.1,q-.092);                                   // แนวกระดุมเสื้อ
@@ -6218,8 +6200,6 @@ function canal(p){
             mesh(PG[3], new THREE.SphereGeometry(.12,14,10), hr, px,1.47+yo,q+.025).scale.set(1.02,1.1,1);   // ผมคลุมศีรษะ
             mesh(PG[3], new THREE.SphereGeometry(.05,8,6), hr, px,1.46+yo,q+.14);                            // มวยผม
             bar(PG[3], hr, V(px,1.44+yo,q+.16), V(px,1.2+yo,q+.15), .035); }                                 // หางม้า
-          // พวงมาลัย
-          { const sw=mesh(gc, new THREE.TorusGeometry(.15,.018,6,16), bk, -.25,1.02,.38); sw.rotation.x=-1.05; bar(gc, bk, V(-.25,.85,.6), V(-.25,1.0,.42), .02); }
           // คนขับ: เจ้าหน้าที่ Fire man ชุดหมีสีแดงส้ม แถบสะท้อนแสงเหลือง/เงิน หมวกแก๊ปแดง นั่งเบาะหน้าฝั่งพวงมาลัย มือจับพวงมาลัย
           { const dx=-.25, fr=std(0xd8401f,.7,0), rf=std(0xe8e46a,.35,.3,null,0,{emissive:0x2a2a00}), sk=std(0xb98462,.75,0), sh=std(0x111111,.5,0), hz=-.22;
             const D=folk(spotAt(gc, dx,0,hz), {id:'construction-male-07', clip:'chair', seat:.68, foot:.3, hands:[[-.13,1.0,.5],[.13,1.0,.5]]}), db=spotAt(D, -dx,0,-hz); (gc=>{
@@ -6239,15 +6219,7 @@ function canal(p){
             cyl(gc, sk, .055,.1, dx,1.33,hz);
             mesh(gc, new THREE.SphereGeometry(.12,14,10), sk, dx,1.49,hz).scale.set(1,1.12,1);            // ศีรษะ
             cyl(gc, fr, .13,.08, dx,1.6,hz); span(gc, fr, dx-.11,dx+.11, 1.57,1.59, hz+.08,hz+.2); })(db); }       // หมวกแก๊ปแดง ปีกหน้า
-          // ล้อ 4 ล้อ
-          for(const s of [-1,1]) for(const z of [-.78-E,.8]){ cyl(gc, tyre, .26,.2, s*.56,.26,z,'x'); cyl(gc, M.galv, .12,.21, s*.56,.26,z,'x'); }
-          // เสาหลังคา กระจกบังลม หลังคาผ้าใบ
-          for(const s of [-1,1]){ bar(gc, bk, V(s*.55,.85,.62), V(s*.57,1.88,.5), .022); bar(gc, bk, V(s*.55,.75,-1.0-E), V(s*.57,1.88,-1.0-E), .022); }
-          { const w=mesh(gc, new THREE.PlaneGeometry(1.12,.95), gls, 0,1.38,.57); w.rotation.x=-.1; w.userData.noCast=true; span(gc, bk, -.57,.57, .88,.92, .6,.64); }
-          span(gc, cvs, -.66,.66, 1.88,1.95, -1.2-E,.62); span(gc, cvs, -.64,.64, 1.95,2.0, -1.1-E,.52);       // หลังคาผ้าใบ ขอบพับลง
-          for(const s of [-1,1]) span(gc, cvs, s*.66-.02,s*.66+.02, 1.78,1.9, -1.2-E,.62);
-          span(gc, cvs, -.66,.66, 1.76,1.9, .6,.64); span(gc, cvs, -.66,.66, 1.76,1.9, -1.22-E,-1.18-E);
-          golf.g=bake(gc); golf.g.position.set(cx0,0,cz0); golf.g.rotation.y=Math.atan2(ux,uz); golf.pax=PG; PG.forEach(q=>golf.g.add(q));
+          golf.g=bake(gc); golf.g.position.set(cx0,0,cz0); golf.g.rotation.y=Math.atan2(ux,uz); golf.pax=PG; PG.forEach(q=>golf.g.add(q)); golf.g.add(createGolfCart(std));   // ตัวรถอยู่ใน golfcart.js
           golf.hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.1,2.7+E)); golf.hit.position.set(0,1.05,-E/2); golf.hit.visible=false; golf.g.add(golf.hit);
           // เส้นทางวิ่ง (พิกัดโลก): กลับรถรูปตัว U ที่ประตูหน้า วิ่งชิดซ้ายตามถนนภายในเข้าลานจอด เลี้ยวขวาตามแนวหน้าสวนศาลพระพรหม
           //   แล้วเลี้ยวซ้ายลงทางระหว่างสวนกับหลังคาโซลาร์ เข้าจอดใต้กันสาดจุดรถเทียบหน้าตึก Call Center / ขากลับวิ่งอ้อมเกาะกันสาด ย้อนกลับมาจอดที่เดิม
@@ -6902,9 +6874,8 @@ const parkLights = (g,x,z,ry,type,far) => { const o=new THREE.Group(); o.positio
   carGlow(o,L); const d=h+(far??3.2); lampAt(g, x+Math.cos(ry)*d,.9,z-Math.sin(ry)*d, 4.2, 2); };   // แสงไฟหน้าตกบนพื้นหน้ารถ (far = ระยะจากหน้ารถ)
 parkLights.wm=new THREE.MeshBasicMaterial({color:0xfffaf0,toneMapped:false}); parkLights.rm=new THREE.MeshBasicMaterial({color:0xff2418,toneMapped:false});
 const golfHL = new THREE.Group(); golfHL.visible=false; golf.g.add(golfHL);
-{ const wm=new THREE.MeshBasicMaterial({color:0xfffaf0,toneMapped:false}), rm=new THREE.MeshBasicMaterial({color:0xff2418,toneMapped:false}); for(const m of [-1,1]){ const o=new THREE.Mesh(new THREE.BoxGeometry(.16,.08,.012),wm); o.position.set(m*.38,.63,1.2); golfHL.add(o);
-    const t=new THREE.Mesh(new THREE.BoxGeometry(.11,.14,.012),rm); t.position.set(m*.5,.49,-2.082); golfHL.add(t); }                      // ไฟท้ายแดง
-  carGlow(golfHL, [[.38,.63,1.23, 1.5, 0,1, 0],[-.38,.63,1.23, 1.5, 0,1, 0], [.5,.49,-2.1, .7, 0,-1, 1],[-.5,.49,-2.1, .7, 0,-1, 1]]); }
+{ const wm=new THREE.MeshBasicMaterial({color:0xfffaf0,toneMapped:false}), rm=new THREE.MeshBasicMaterial({color:0xff2418,toneMapped:false}); 
+  carGlow(golfHL, golfLamps(golfHL,wm,rm)); }
 function golfHead(){ const g=golf.g, a=g.rotation.y, x=Math.sin(a), z=Math.cos(a), on=nightOn && !!golf.run;
   golfHL.visible=on; headU.hlD.value[1].set(x,z); headU.hlP.value[1].set(g.position.x+x*1.22,.63,g.position.z+z*1.22,on?1:0); }
 const yardCar = (() => {
