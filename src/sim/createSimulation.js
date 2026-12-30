@@ -11,6 +11,7 @@ import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
+import { createTransformerParts } from './transformer';
 import { createGolfCart, golfLamps } from './golfcart';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
@@ -467,15 +468,22 @@ const cBlue = cv(256,160,(g,w,h)=>{ g.fillStyle='#1d2c55'; g.fillRect(0,0,w,h); 
 //  TRANSFORMERS
 // ══════════════════════════════════════════════════
 function handle(p, x, y, z){ box(p, M.galv, .035,.15,.02, x,y,z); box(p, M.black, .022,.11,.035, x,y-.01,z+.02); }
-
-// ครีบระบายความร้อนด้านข้าง + ท่อร่วม
-function radiator(p, side, x0, n, h, d, y, z, m=M.fin){
-  for(let i=0;i<n;i++) box(p, m, .022, h, d, side*(x0+i*.062), y, z);
-  const len = n*.062+.1;
-  for(const dz of [-d*.33, d*.33]) for(const dy of [-h*.42, h*.42])
-    cyl(p, m, .045, len, side*(x0+len/2-.1), y+dy, z+dz, 'x');
+// วัสดุและชิ้นส่วนหม้อแปลง (transformer.js): สีพ่นมีคราบน้ำฝน แผงระบายความร้อน น็อต วาล์ว เกจ
+const cDial = cv(128,128,(g,w)=>{ const c=w/2; g.fillStyle='#f4f3ec'; g.fillRect(0,0,w,w); g.translate(c,c); for(let k=0;k<=24;k++){ const a=-2.2+k*4.4/24; g.save(); g.rotate(a); g.fillStyle=k>19?'#c8202a':'#1c1c1a'; g.fillRect(-1.2,-54,2.4,k%4?7:13); g.restore(); }
+  g.fillStyle='#1c1c1a'; g.textAlign='center'; g.font='700 17px Arial'; g.fillText('°C',0,30); for(let k=0;k<=6;k++){ const a=-2.2+k*4.4/6; g.font='700 11px Arial'; g.fillText(k*20,Math.sin(a)*33,-Math.cos(a)*33+4); }
+  g.save(); g.rotate(-.55); g.fillStyle='#c8202a'; g.beginPath(); g.moveTo(-3,8); g.lineTo(0,-46); g.lineTo(3,8); g.fill(); g.restore(); g.fillStyle='#1c1c1a'; g.beginPath(); g.arc(0,0,6,0,7); g.fill(); });
+const TFM = {tank:std(0x403e3e,.48,.2,gRain,1.6), finD:std(0x484342,.46,.25,gRain,1.8), fin:std(0xa3acb0,.4,.4,gRain,1.8), cab:std(0x94958c,.46,.12,gRain,2.2), cabD:std(0x80817a,.5,.12,gSoft,2.2), house:std(0xcbccc5,.48,.06,gRain,2.8), houseR:std(0xb9bab2,.52,.06,gSoft,3), qtc:std(0xb5b3a8,.44,.12,gRain,2),
+  zinc:std(0xb4babd,.34,.75), dark:std(0x191a1b,.6,.1), glass:M.glass, brass:std(0xa98a4c,.4,.72), red:std(0xb3222a,.42,.1), copper:M.copper, earth:std(0x7fa62e,.5,0), dial:std(0xffffff,.35,0,tex(cDial)), white:M.white};
+const TF = createTransformerParts(TFM);
+// แผ่นป้ายพิกัดสเตนเลสข้างถัง
+const cRate = (kva, br) => cv(320,240,(g,w,h)=>{ const l=g.createLinearGradient(0,0,w,h); l.addColorStop(0,'#c9ccce'); l.addColorStop(.5,'#e4e6e7'); l.addColorStop(1,'#b9bdc0'); g.fillStyle=l; g.fillRect(0,0,w,h); g.strokeStyle='#33383c'; g.lineWidth=3; g.strokeRect(9,9,w-18,h-18); g.fillStyle='#22262a'; g.textAlign='center';
+  g.font='700 23px Tahoma,"Noto Sans Thai",sans-serif'; g.fillText(br,w/2,40); g.font='700 15px Arial'; g.fillText('OIL IMMERSED TRANSFORMER',w/2,62); g.textAlign='left'; g.font='13px Arial';
+  [['RATED POWER',kva+' kVA'],['PHASE / FREQ.','3 / 50 Hz'],['HIGH VOLTAGE','22 kV'],['COOLING','ONAN']].forEach(([a,b],i)=>{ const y=88+i*32; g.strokeRect(22,y-17,w-44,28); g.fillText(a,30,y+2); g.font='700 15px Arial'; g.fillText(b,186,y+2); g.font='13px Arial'; }); for(const x of [18,w-18]) for(const y of [18,h-18]){ g.beginPath(); g.arc(x,y,4,0,7); g.fill(); } });
+// ข้างถังด้านหน้า (ช่องว่างหน้าแผงระบายความร้อน): เกจ ป้ายพิกัด วาล์วถ่ายน้ำมัน สายดิน
+function tankSide(q, g, i, X, z, y1){
+  q.dial(V(X,y1,z), V(1,0,0)); q.valve(V(X,.27,z), V(1,0,0)); q.ground(V(-X,.24,z), V(-1,0,0), .002, V(0,0,.05));
+  q.rbox('zinc', X,X+.006, y1-.4,y1-.21, z-.095,z+.095, .002); decal(g, cRate(TR[i].kva, TR[i].brand), .18,.175, X+.0075,y1-.305,z, Math.PI/2);
 }
-function frontFins(p, w, h, d, y, z, m=M.finD){ const n=Math.round(w/.078); for(let i=0;i<=n;i++) box(p, m, .02, h, d, -w/2+i*w/n, y, z); }
 
 // ป้ายยี่ห้อบนครีบหน้า: ตรา / พิกัด kVA / เจริญชัย
 function brandPlates(p, i, y, z){
@@ -498,75 +506,77 @@ function brandPlates(p, i, y, z){
 // TR1–TR4 : ถังน้ำมันครีบ + ตู้เทาด้านบน
 function trCabinet(root, i){
   const g = new THREE.Group(); g.position.set(trX(i), PLINTH, 0); root.add(g);
-  for(const x of [-.5,.5]) box(g, M.black, .12,.14,2.3, x,.07,.05);
-  span(g, M.tank, -.66,.66, .14,1.32, -.85,.8);
-  span(g, M.cabD, -.78,.78, 1.3,1.36, -1.0,.98);
-  frontFins(g, 1.36, 1.04, .36, .74, .98); brandPlates(g, i, .75, 1.16);
-  frontFins(g, 1.36, 1.04, .3, .74, -1.0);
-  for(const s of [-1,1]) radiator(g, s, .74, 8, 1.04, 1.4, .8, -.12);
+  const q = TF.begin(), X_=V(1,0,0), Y_=V(0,1,0), NX=V(-1,0,0);
+  for(const x of [-.5,.5]) q.skid('dark', x, .0,.14, -1.1,1.2);
+  q.rbox('tank', -.66,.66, .14,1.3, -.85,.8, .02); q.lid('cabD', .78, 1.3,1.36, -1.0,.98);
+  q.fins('finD', 1.24,1.04,.36, .74,.8,1); q.fins('finD', 1.24,1.04,.3, .74,-.85,-1); brandPlates(g, i, .75, 1.165);
+  for(const s of [-1,1]){ q.radiator('fin', s, .66,.78, 8, 1.04,1.34, .79,-.14); for(const z of [-.72,.7]) q.lug('tank', s*.69,1.17,z,.034); }
+  tankSide(q, g, i, .66, .67, 1.1);
 
   // ตู้ด้านหน้า (แรงต่ำ)
-  span(g, M.cab, -.73,.73, 1.36,2.6, .5,1.2);
-  span(g, M.cab, -.765,.765, 2.6,2.635, .46,1.25);
-  span(g, M.gap, -.715,.715, 1.385,2.585, 1.19,1.204);
-  for(const s of [-1,1]) box(g, M.cab, .7,1.185,.022, s*.356,1.985,1.212);
-  handle(g, -.09,1.96,1.228); handle(g, .09,1.96,1.228);
-  decal(g, cDanger, .2,.2, -.36,2.12,1.226); decal(g, cDanger, .2,.2, .36,2.12,1.226);
-  decal(g, plate(TR[i].name,'#f0da55','#a58f22'), .4,.262, .39,2.4,1.227);
+  q.rbox('cab', -.73,.73, 1.36,2.6, .5,1.19, .014); q.roof('cab', -.77,.77, 2.6, .455,1.255);
+  for(const s of [-1,1]){ q.door('cab', s<0?-.71:.002, s<0?-.002:.71, 1.39,2.58, 1.192, s); q.handle(s*.075,1.96,1.216);
+    q.louver('cab', s, s*.731, 1.6,.85, .4,.2); q.rivets('cab', [0,1,2,3,4,5].map(k=>V(s*.73,1.42+k*.226,.53)), s>0?X_:NX); }
+  q.rbox('zinc', -.03,.03, 1.63,1.66, 1.216,1.226,.004); q.put('zinc', new THREE.TorusGeometry(.016,.0035,6,12,Math.PI), V(0,1.63,1.234)); q.rbox('brass', -.02,.02, 1.595,1.632, 1.224,1.244,.005);   // หูล็อกและแม่กุญแจ
+  decal(g, cDanger, .2,.2, -.36,2.12,1.2195); decal(g, cDanger, .2,.2, .36,2.12,1.2195);
+  decal(g, plate(TR[i].name,'#f0da55','#a58f22'), .4,.262, .39,2.4,1.22);
 
   // ตู้ด้านหลัง (แรงสูง) มีช่องเว้าให้เกจ
-  span(g, M.cab, -.5,.5, 1.36,1.72, -.9,.5);
-  span(g, M.cab, -.7,.7, 1.7,2.56, -.95,.5);
-  span(g, M.cab, -.73,.73, 2.56,2.59, -.99,.46);
+  q.rbox('cab', -.5,.5, 1.36,1.72, -.9,.5); q.rbox('cab', -.7,.7, 1.7,2.56, -.95,.5, .014); q.roof('cab', -.735,.735, 2.56, -.99,.46, .03);
   for(const s of [-1,1]){
-    cyl(g, M.galv, .1,.05, s*.63,1.385,.16); cyl(g, M.black, .055,.2, s*.63,1.5,.16); cyl(g, M.galv, .075,.05, s*.63,1.6,.16);
-    box(g, M.gap, .006,.82,.01, s*.701,2.13,-.2);
-    if(i>1){ box(g, M.cabD, .02,.42,.46, s*.702,2.12,.12); box(g, M.glass, .02,.33,.36, s*.708,2.12,.12); }
+    q.rod('zinc', V(s*.62,1.36,.16),V(s*.62,1.385,.16),.1,20); for(let k=0;k<6;k++) q.nut(V(s*.62+Math.cos(k*1.047)*.082,1.385,.16+Math.sin(k*1.047)*.082), Y_, .009);          // จุกเติมน้ำมัน/เกจลูกลอย
+    q.rod('dark', V(s*.62,1.385,.16),V(s*.62,1.6,.16),.052,18); for(const y of [1.42,1.565]) q.rod('zinc', V(s*.62,y,.16),V(s*.62,y+.012,.16),.056,18); q.rod('zinc', V(s*.62,1.6,.16),V(s*.62,1.622,.16),.072,18,.06); q.nut(V(s*.62,1.622,.16), Y_, .016);
+    q.span('dark', s*.7005-.002,s*.7005+.002, 1.74,2.54, -.203,-.197); const d=s>0?X_:NX; q.rivets('cab', [0,1,2,3,4].flatMap(k=>[V(s*.7,1.78+k*.18,-.225),V(s*.7,1.78+k*.18,-.92)]), d);
+    q.louver('cab', s, s*.701, 1.9,-.56, .42,.17); if(i>1) q.window('cabD', s, s*.7, 2.12,.12, .46,.42); else { q.rbox('cabD', s>0?.698:-.712, s>0?.712:-.698, 1.93,2.33, -.1,.34,.005); for(const z of [-.075,.315]) for(const y of [1.955,2.305]) q.nut(V(s*.712,y,z), d, .0065); }
   }
-  for(const x of [-.4,.4]) mesh(g, new THREE.TorusGeometry(.05,.012,8,14), M.galv, x,2.64,.85);
+  for(const x of [-.4,.4]) q.eye(x,2.635,.85); q.collar(V(0,2.1,-.95), V(0,0,-1), .07); q.end(g);
 }
 
 // TR5–TR6 : ตู้ครอบหลังใหญ่สีขาวเทา
 function trHouse(root, i){
   const g = new THREE.Group(); g.position.set(trX(i), PLINTH, 0); root.add(g);
   const W=1.28, F=1.35, B=-2.75, T=3.12, t=.04;
-  for(const x of [-.7,.7]) box(g, M.black, .14,.16,3.6, x,.08,-.6);
-  span(g, M.tank, -.95,.95, .16,1.5, -1.7,.85);
-  frontFins(g, 1.95, 1.1, .36, .82, 1.02); brandPlates(g, i, .8, 1.2);
+  const q = TF.begin(), X_=V(1,0,0), NX=V(-1,0,0), Z_=V(0,0,1);
+  for(const x of [-.7,.7]) q.skid('dark', x, 0,.16, -2.4,1.2, .14);
+  q.rbox('tank', -.95,.95, .16,1.45, -1.7,.84, .02); q.lid('cabD', 1.02, 1.45,1.5, -1.76,.9);
+  q.fins('finD', 1.84,1.1,.36, .82,.84,1); brandPlates(g, i, .8, 1.205); tankSide(q, g, i, .95, .7, 1.2);
   // ผนัง
-  span(g, M.house, -W,W, 1.4,T, F-t,F);
-  span(g, M.house, -W,W, .12,T, B,B+t);
-  span(g, M.houseR, -W,W, 1.4,1.44, .85,F);
+  q.span('house', -W,W, 1.4,T, F-t,F); q.span('house', -W,W, .12,T, B,B+t); q.span('houseR', -W,W, 1.4,1.44, .85,F);
   for(const s of [-1,1]){
-    const a=s>0?W-t:-W, b=a+t, o=s*(W+.003);
-    span(g, M.house, a,b, 1.4,T, .62,F);
-    span(g, M.house, a,b, 1.72,T, -.95,.62);
-    span(g, M.house, a,b, .12,T, B,-.95);
-    for(const z of [.62,-.95,-1.85]) box(g, M.houseR, .008, z===-1.85?2.95:1.38, .012, o, z===-1.85?1.63:2.42, z);
-    span(g, M.gap, s>0?.95:-W+.02, s>0?W-.02:-.95, 1.5,1.72, -.95,.62);
-    radiator(g, s, 1.0, 10, 1.3, 1.42, .88, -.16);
-    if(i===4){ box(g, M.houseR, .02,.42,.62, o,2.3,-.2); box(g, M.glass, .03,.34,.54, o,2.3,-.2); }
-    else { box(g, M.white, .14,.78,.66, s*(W+.07),2.2,.1); box(g, M.glass, .02,.36,.36, s*(W+.135),2.18,.1); handle(g, s*(W+.13),2.2,.38); }
+    const a=s>0?W-t:-W, b=a+t, d=s>0?X_:NX;
+    q.span('house', a,b, 1.4,T, .62,F); q.span('house', a,b, 1.72,T, -.95,.62); q.span('house', a,b, .12,T, B,-.95);
+    for(const z of [.62,-.95,-1.85]){ const y0=z===-1.85?.16:1.74; q.span('dark', s*(W+.0005)-.001,s*(W+.0005)+.001, y0,T, z-.003,z+.003);                               // รอยต่อแผ่น + หมุดย้ำสองข้าง
+      const n=Math.round((T-y0)/.22), P=[]; for(let k=0;k<=n;k++) for(const e of [-.03,.03]) P.push(V(s*W, y0+.05+k*(T-y0-.1)/n, z+e)); q.rivets('house', P, d); }
+    q.rbox('houseR', s>0?W-.01:-W-.008, s>0?W+.008:-W+.01, 1.4,T, F-.03,F+.006, .003); q.rbox('houseR', s>0?W-.01:-W-.008, s>0?W+.008:-W+.01, .12,T, B-.006,B+.03, .003);      // เหล็กฉากมุมตู้
+    q.span('dark', s>0?.95:-W+.02, s>0?W-.02:-.95, 1.5,1.72, -.95,.62);
+    for(const y of [.62,2.55]) q.louver('house', s, s*(W+.001), y,-2.3, .55,.36); q.louver('house', s, s*(W+.001), 2.72,-1.4, .55,.28);
+    q.radiator('fin', s, .95,1.04, 10, 1.3,1.36, .88,-.19, .06);
+    if(i===4) q.window('houseR', s, s*W, 2.3,-.2, .62,.42);
+    else { q.rbox('white', s>0?W:-W-.14, s>0?W+.14:-W, 1.81,2.59, -.23,.43, .012); q.rbox('white', s>0?W+.136:-W-.15, s>0?W+.15:-W-.136, 1.835,2.565, -.205,.405, .006); q.roof('white', s>0?W-.005:-W-.17, s>0?W+.17:-W+.005, 2.59, -.26,.46, .012);
+      q.window('zinc', s, s*(W+.15), 2.18,.1, .38,.38); for(const y of [1.95,2.45]) q.hinge(V(s*(W+.143),y,-.21)); q.rod('zinc', V(s*(W+.15),2.2,.37),V(s*(W+.166),2.2,.37),.014,14); q.rbox('dark', s*(W+.17)-.006,s*(W+.17)+.006, 2.14,2.215, .36,.38,.004); }
   }
+  for(let k=0;k<5;k++) for(const y of [.2,1.65,T-.04]) q.rivets('house', [V(-1.1+k*.55,y,B)], V(0,0,-1)); for(const x of [-.64,.64]) q.span('dark', x-.003,x+.003, .14,T, B-.0015,B+.001);   // แผ่นหลังตู้
   // หลังคา
-  span(g, M.houseR, -W-.12,W+.12, T,T+.2, B-.12,F+.14);
+  q.rbox('houseR', -W-.12,W+.12, T,T+.2, B-.12,F+.14, .014); q.span('dark', -W-.05,W+.05, T-.006,T, B-.05,F+.06);
+  { const P=[]; for(let k=0;k<9;k++) P.push(V(-1.3+k*.325,T+.1,F+.14)); q.rivets('zinc', P, Z_, .008); for(const s of [-1,1]) q.rivets('zinc', [...Array(13)].map((_,k)=>V(s*(W+.12),T+.1,B+k*.34)), s>0?X_:NX, .008); }
   const rf = mesh(g, new THREE.CylinderGeometry(.05*Math.SQRT2, Math.SQRT2/2, .12, 4, 1).rotateY(Math.PI/4).toNonIndexed(), M.houseR, 0,T+.26,(B+F)/2);
   rf.geometry.computeVertexNormals(); rf.scale.set(2*W+.24,1,F-B+.26);
   // ประตู
-  span(g, M.gap, -1.18,1.18, 1.47,3.06, F-.002,F+.005);
-  for(const s of [-1,1]) box(g, M.house, 1.165,1.565,.025, s*.59,2.265,F+.014);
-  box(g, M.black, .05,.24,.03, .12,2.2,F+.04); box(g, M.black, .035,.06,.07, .12,2.28,F+.06);
-  for(const s of [-1,1]) for(const y of [1.65,2.27,2.88]) cyl(g, M.galv, .016,.12, s*1.175,y,F+.028);
-  decal(g, plate(TR[i].name, i===4?'#e9e9e2':'#e5a03a', i===4?null:'#9c6a1c'), .46,.302, -.56,2.45,F+.03);
-  decal(g, cBlue, .4,.25, .64,2.62,F+.03); box(g, M.black, .3,.06,.006, .64,2.84,F+.029);
+  for(const s of [-1,1]) q.door('house', s<0?-1.175:.002, s<0?-.002:1.175, 1.475,3.055, F+.002, s, .026, [.1,.5,.9]);
+  q.handle(.1,2.2,F+.028,.26); q.rbox('zinc', -.045,.045, 1.93,1.955, F+.028,F+.036,.003); q.put('zinc', new THREE.TorusGeometry(.017,.0035,6,12,Math.PI), V(0,1.93,F+.046)); q.rbox('brass', -.021,.021, 1.893,1.932, F+.036,F+.057,.005);
+  for(const x of [-.95,.95]) for(const z of [B+.25,F-.25]) q.eye(x,T+.2,z); q.end(g);
+  decal(g, plate(TR[i].name, i===4?'#e9e9e2':'#e5a03a', i===4?null:'#9c6a1c'), .46,.302, -.56,2.45,F+.032);
+  decal(g, cBlue, .4,.25, .64,2.62,F+.032); box(g, M.black, .3,.06,.006, .64,2.84,F+.031);
 }
 
 // ตู้มิเตอร์ขาตั้งหน้าหม้อแปลง
 function meter(root, x){
   const g = new THREE.Group(); g.position.set(x, PLINTH, 1.72); root.add(g);
-  for(const s of [-.17,.17]) box(g, M.white, .05,.75,.05, s,.375,0);
-  box(g, M.white, .5,.6,.24, 0,1.0,0); box(g, M.white, .54,.03,.3, 0,1.315,.01);
-  box(g, M.galv, .28,.4,.015, 0,1.0,.124); box(g, M.glass, .22,.33,.015, 0,1.0,.13);
+  const q = TF.begin(); for(const s of [-.17,.17]){ q.rbox('white', s-.025,s+.025, .008,.72, -.025,.025, .006); q.rbox('zinc', s-.07,s+.07, 0,.01, -.06,.06, .003); for(const x of [-.05,.05]) q.nut(V(s+x,.01,.042), V(0,1,0), .009); }   // ขา แผ่นฐาน น็อตยึดพื้น
+  q.rbox('white', -.25,.25, .7,1.3, -.12,.108, .014); q.door('white', -.238,.238, .715,1.285, .108, 1, .013, [.15,.85]); q.roof('white', -.28,.28, 1.3, -.15,.165, .02);
+  q.rod('zinc', V(-.2,.86,.12),V(-.2,.86,.134),.014,14); q.rbox('dark', -.206,-.194, .815,.875, .132,.142,.004);
+  const f=(a,b,c,d)=>q.rbox('zinc', a,b,c,d, .118,.1385,.004); f(-.14,.14,1.165,1.2); f(-.14,.14,.8,.835); f(-.14,-.112,.8,1.2); f(.112,.14,.8,1.2); q.span('glass', -.114,.114, .83,1.17, .12,.137); for(const x of [-.126,.126]) for(const y of [.817,1.183]) q.nut(V(x,y,.1385), V(0,0,1), .0045);
+  q.rod('dark', V(.05,.66,0),V(.05,.702,0),.026,12); q.rod('zinc', V(.05,.685,0),V(.05,.702,0),.034,6); q.end(g);
   tube(g, M.black, [V(.05,.7,0),V(.07,.35,.05),V(.15,.06,.18),V(.5,.03,0),V(1.0,.05,-.75)], .018, 20);
 }
 
@@ -1103,20 +1113,16 @@ function trRack(root, i){
 
   // ตัวหม้อแปลง
   const t = new THREE.Group(); t.position.set(-.3,D,0); g.add(t);
-  for(const x of [-.5,.5]) box(t, M.qtc, .16,.16,2.1, x,.08,0);
-  span(t, M.qtc, -.78,.78, .16,1.5, -.82,.82);
-  span(t, M.qtc, -.9,.9, 1.48,1.54, -1.0,1.0);
-  for(const z of [.98,-.98]) frontFins(t, 1.5,1.15,.34, .86,z, M.qtc);
-  for(const s of [-1,1]) radiator(t, s, .86,8,1.2,1.6, .86,0, M.qtc);
-  span(t, M.cab, -.55,.55, 1.54,2.2, -.95,.75);
-  span(t, M.cab, -.75,.75, 1.5,2.5, .75,1.5);
-  span(t, M.cab, -.78,.78, 2.5,2.53, .72,1.54);
-  span(t, M.gap, -.73,.73, 1.52,2.48, 1.49,1.504);
-  for(const s of [-1,1]) box(t, M.cab, .715,.94,.02, s*.364,2.0,1.51);
-  handle(t, .08,1.95,1.525);
-  decal(t, cDanger, .19,.19, -.02,2.3,1.524);
-  decal(t, plate(TR[i].name,'#b9b7ad','#55534d'), .32,.21, .5,2.32,1.524);
-  decal(t, cQtc, .34,.26, 1.335,1.0,.2, Math.PI/2);
+  const q = TF.begin(), X_=V(1,0,0), Z_=V(0,0,1); for(const x of [-.5,.5]) q.skid('qtc', x, 0,.16, -1.05,1.05, .16);
+  q.rbox('qtc', -.78,.78, .16,1.48, -.82,.82, .02); q.lid('qtc', .9, 1.48,1.54, -1.0,1.0);
+  for(const s of [-1,1]){ q.fins('qtc', 1.44,1.13,.33, .87,s*.82,s); q.radiator('qtc', s, .78,.9, 8, 1.2,1.5, .86,0); for(const z of [-.93,.93]) q.lug('qtc', s*.66,1.54,z*.98,.03); }
+  q.valve(V(.62,.225,.82), Z_); q.ground(V(-.62,.23,.82), Z_, .002);
+  q.rbox('cab', -.55,.55, 1.54,2.2, -.95,.75, .014); q.roof('cab', -.575,.575, 2.2, -.98,.74, .02); q.rbox('cab', -.75,.75, 1.54,2.5, .75,1.488, .014); q.roof('cab', -.785,.785, 2.5, .72,1.55, .03);
+  for(const s of [-1,1]){ q.door('cab', s<0?-.725:.002, s<0?-.002:.725, 1.565,2.475, 1.49, s, .022); q.louver('cab', s, s*.751, 1.74,1.12, .42,.2); q.louver('cab', s, s*.551, 1.85,-.45, .5,.24); q.rivets('cab', [0,1,2,3,4].map(k=>V(s*.75,1.62+k*.2,.78)), s>0?X_:V(-1,0,0)); q.eye(s*.45,2.53,1.12); }
+  q.handle(.08,1.95,1.512); q.dial(V(-.72,1.62,.4), V(-1,0,0), .05); q.rod('zinc', V(-.55,1.62,.4),V(-.72,1.62,.4),.012,8);
+  decal(t, cDanger, .19,.19, -.16,2.3,1.5155);
+  decal(t, plate(TR[i].name,'#b9b7ad','#55534d'), .32,.21, .5,2.32,1.516);
+  q.rbox('zinc', 1.349,1.357, .86,1.14, .02,.38, .003); q.end(t); decal(t, cQtc, .34,.26, 1.359,1.0,.2, Math.PI/2);
   INS.post(t, .8,1.69,.35, AXV.y, .32,.04,.075,7); cyl(t, M.galv, .06,.06, .8,1.87,.35);
 
   // ท่อร้อยสายจากตู้โค้งไปที่เสาสูง
@@ -5919,17 +5925,20 @@ function canal(p){
               const x=s<0?x0:x1; span(p, bk, x+s*.01-.01,x+s*.01+.01, 0,fh-.01, tz-fw,tz+fw); } }
           // หม้อแปลง 1250 kVA (QTC): ถังสีเทาครีม ครีบระบายความร้อนเต็มหน้า ป้าย 1250 + QTC กลางหน้า ขั้วแรงสูง 3 ขั้วบนฝา
           const t0=yb+.1, t1=t0+1.2;
-          span(p, gv, tx-.8,tx+.8, yb,t0, tz-.55,tz+.55);                                                            // แท่นเหล็กรอง
-          span(p, tk, tx-.68,tx+.68, t0,t1, tz-.36,tz+.36); span(p, tk, tx-.74,tx+.74, t1,t1+.07, tz-.44,tz+.44);     // ถัง + ฝา
-          span(p, tk, tx-.7,tx+.7, t0,t0+.12, tz-.5,tz+.5);                                                          // ขอบล่าง
-          for(let x=tx-.64;x<=tx+.65;x+=.06) for(const s of [-1,1]) span(p, tk, x-.01,x+.01, t0+.14,t1-.06, tz+s*.36,tz+s*.56);   // ครีบหน้า/หลัง
-          for(let z=tz-.3;z<=tz+.3;z+=.07) for(const s of [-1,1]) span(p, tk, tx+s*.68,tx+s*.82, t0+.14,t1-.06, z-.01,z+.01);    // ครีบข้าง
+          const K=TF.begin(), Zp=V(0,0,1);
+          for(const x of [-.5,.5]) K.skid('zinc', x, yb,t0, -.55,.55, .12); for(const z of [-.48,.48]) K.rbox('zinc', -.8,.8, yb+.02,yb+.08, z-.025,z+.025, .006);                  // คานเหล็กรอง
+          K.rbox('qtc', -.68,.68, t0,t1, -.36,.36, .025); K.rbox('qtc', -.7,.7, t0,t0+.05, -.4,.4, .01); K.lid('qtc', .74, t1,t1+.06, -.44,.44, .1);                             // ถัง + ฝาน็อตรอบ
+          K.fins('qtc', 1.28,1.0,.2, t0+.61,.36,1); K.fins('qtc', 1.28,1.0,.2, t0+.61,-.36,-1); for(const s of [-1,1]) K.fins('qtc', .56,1.0,.14, t0+.61,.68,1, 0,s*Math.PI/2);        // ครีบพับรอบถัง
+          for(const s of [-1,1]) for(const z of [-.22,.22]) K.lug('qtc', s*.62,t1+.06,z,.04);
+          K.valve(V(.66,t0+.055,.3), Zp); K.ground(V(-.66,t0+.07,.36), Zp, yb+.003); K.rod('zinc', V(.5,t1+.06,.28),V(.5,t1+.13,.28),.02,12); K.dial(V(.5,t1+.15,.26), Zp, .045);
+          K.rod('zinc', V(-.5,t1+.06,.25),V(-.5,t1+.16,.25),.03,14); K.rod('glass', V(-.5,t1+.16,.25),V(-.5,t1+.25,.25),.026,14); K.rod('red', V(-.5,t1+.18,.25),V(-.5,t1+.2,.25),.0268,14); K.rod('zinc', V(-.5,t1+.25,.25),V(-.5,t1+.275,.25),.034,14,.026);   // หลอดดูระดับน้ำมัน
+          for(let i=0;i<4;i++){ const x=-.3+i*.2, y=t1+.06, z=-.3; K.rod('zinc', V(x,y,z),V(x,y+.018,z),.05,16); for(const [a,r,r2] of [[.018,.042,.036],[.06,.045,.034],[.1,.041,.03]]) K.rod('white', V(x,y+a,z),V(x,y+a+.042,z),r,16,r2); K.rod('brass', V(x,y+.142,z),V(x,y+.225,z),.013,10); for(const a of [.15,.19]) K.nut(V(x,y+a,z), V(0,1,0), .017,'brass'); K.box('copper', .04,.05,.007, x,y+.24,z); }   // ขั้วแรงต่ำ
+          K.end(p);
           decal(p, cv(96,96,(g,w,h)=>{ g.fillStyle='#f4f4f0'; g.fillRect(0,0,w,h); g.strokeStyle='#333'; g.lineWidth=3; g.strokeRect(2,2,w-4,h-4); g.fillStyle='#222'; g.font='bold 30px Arial'; g.textAlign='center'; g.fillText('1250',w/2,32);
             g.fillStyle='#fff'; g.fillRect(6,40,w-12,50); g.fillStyle='#c0262c'; g.font='bold 34px Arial'; g.fillText('Q',w/2-18,78); g.fillStyle='#1d4f9a'; g.fillText('TC',w/2+14,78); }), .3,.3, tx,t1-.32,tz+.57, 0);
           decal(p, cv(64,32,(g,w,h)=>{ g.fillStyle='#ddd'; g.fillRect(0,0,w,h); g.fillStyle='#c0262c'; g.font='9px Arial'; g.fillText('CAPACITY',4,12); g.fillText('1 4 4 0 1',6,26); }), .16,.08, tx-.5,t1-.3,tz+.57, 0);
           const hv=[-.28,0,.28].map(dx=>V(tx+dx,t1+.55,tz-.05));
           for(const q of hv){ INS.post(p, q.x,t1+.3,q.z, AXV.y, .46,.038,.072,8, por); cyl(p, gv, .015,.08, q.x,q.y,q.z); }   // ขั้วแรงสูง (กระเบื้องสีดำ)
-          for(let i=0;i<4;i++) cyl(p, wh, .035,.2, tx-.3+i*.2,t1+.16,tz-.3);                                         // ขั้วแรงต่ำด้านหลัง
           // คอนเหล็กชุบกัลวาไนซ์ยึดหน้าเสา
           span(p, gv, X[0]-.35,X[1]+.1, yC-.07,yC+.07, tz+.13,tz+.19); span(p, gv, X[0]-.1,X[1]+.1, yC-.3,yC-.18, tz+.13,tz+.19);   // คอนคู่บนหัวเสา
           span(p, gv, X[0]-.35,X[1]+.1, yB-.07,yB+.07, tz+.13,tz+.19);                                                 // คอนดรอปเอาต์
