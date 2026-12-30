@@ -14,6 +14,7 @@ export const AVATARS: AvatarInfo[] = [
   { id: 'team-09', sex: 'm', th: 'Phaisan', en: 'Phaisan' },
   { id: 'team-10', sex: 'm', th: 'Doonyakit', en: 'Doonyakit' },
   { id: 'team-11', sex: 'm', th: 'Krishnapon', en: 'Krishnapon' },
+  { id: 'fireman-01', sex: 'm', th: 'นักดับเพลิง', en: 'Fireman' },
   { id: 'male-adult-12', sex: 'm', th: 'แจ็กเก็ตยีนส์', en: 'Denim jacket' },
   { id: 'female-adult-09', sex: 'f', th: 'เสื้อคลุมสีน้ำตาล', en: 'Brown cardigan' },
   { id: 'male-adult-11', sex: 'm', th: 'เสื้อเชิ้ตสีเข้ม', en: 'Dark shirt' },
