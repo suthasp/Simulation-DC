@@ -3507,19 +3507,19 @@ const TEAM = [];
 function controlTeam(p, y){
   const R=Math.PI/2, paper=std(0xf4f5f2,.8,0), hold=[[-.15,1.1,.3],[.16,1.06,.27]];
   for(const [no,x,z,ry,clip,act] of [
-    [5,-16.45,63.6,R-.2,'talk'], [7,-15.45,63.75,-R-.2,'listen'],                    // คุยงานหน้าจอผนัง
-    [9,-17.75,63.75,.15,'idle','point'], [4,-18.75,63.55,.7,'idle','board'], [10,-14.35,63.55,-.15,'idle'],   // ดูจอผนัง: ชี้จอ จดบันทึก
-    [6,-16.85,60.95,-R,'talk'], [8,-17.8,60.95,R,'listen','board'], [1,-19.05,61.15,.45,'idle','board'],         // หลังโต๊ะควบคุม
-    [2,-15.75,60.8,R+.1,'talk'], [3,-14.85,60.8,-R+.1,'listen'] ]){                       // เพิ่งกลับจากหน้างาน
+    [5,-16.45,61.33,R+.2,'talk'], [7,-15.45,61.18,-R+.2,'listen'],                   // คุยงานหน้าจอผนัง
+    [9,-17.75,61.18,2*R-.15,'idle','point'], [4,-18.75,61.38,2*R-.7,'idle','board'], [10,-14.55,61,2*R+.1,'idle'],   // ดูจอผนัง: ชี้จอ จดบันทึก (เว้นทางหน้าประตู x -13)
+    [6,-16.85,63.98,-R,'talk'], [8,-17.8,63.98,R,'listen','board'], [1,-19.05,63.78,2*R-.45,'idle','board'],         // หลังโต๊ะควบคุม
+    [2,-15.75,64.13,R-.1,'talk'], [3,-14.85,64.13,-R-.1,'listen'] ]){                       // เพิ่งกลับจากหน้างาน
     const n=folk(spotAt(p, x,y,z, ry), {id:'team-'+String(no).padStart(2,'0'), clip, hands:act==='board'?hold:act==='point'?[[-.24,1.5,.5]]:undefined}); TEAM.push(n);
     if(act==='board'){ const b=spotAt(n, 0,1.13,.36); b.userData.keep=true; b.rotation.x=.6; span(b, M.black, -.12,.12, -.012,0, -.16,.16); span(b, paper, -.105,.105, 0,.004, -.145,.125); span(b, M.steel, -.04,.04, 0,.014, .125,.155); }
   }
 }
-// จอผนังรวมห้อง Control (กว้างจอละ 1.25 ม. n คอลัมน์ 2 แถว) บนผนังที่ z=zv0 หันไปทางทิศใต้
-function ctrlScreens(G, xs, y, zv0, n){
+// จอผนังรวมห้อง Control (กว้างจอละ 1.25 ม. n คอลัมน์ 2 แถว) บนผนังที่ z=zv0 หันไปทาง f: -1 = ทิศใต้, 1 = ทิศเหนือ
+function ctrlScreens(G, xs, y, zv0, n, f=-1){
   const sc=[0,1].map(k=>cv(256,140,(g,w,h)=>{ g.fillStyle=k?'#0d2230':'#0a1a2c'; g.fillRect(0,0,w,h); g.strokeStyle='#23506e'; for(let x=16;x<w;x+=24){ g.beginPath(); g.moveTo(x,24); g.lineTo(x,h-10); g.stroke(); } g.fillStyle='#46d9d0'; g.fillRect(10,9,90,7);
       if(k){ for(let i=0;i<10;i++){ g.fillStyle=i===6?'#ff5470':i%4===3?'#f7cf46':'#4fd08a'; const v=22+((i*37)%60); g.fillRect(18+i*23,h-14-v,14,v); } } else for(const [c,o] of [['#7cc4f5',0],['#f7cf46',26]]){ g.strokeStyle=c; g.lineWidth=3; g.beginPath(); for(let x=12;x<w-8;x+=8) g.lineTo(x,62+o+Math.sin(x*.06+o)*12+Math.sin(x*.21)*5); g.stroke(); } }));
-    for(let i=0;i<n;i++) for(let j=0;j<2;j++){ const a=xs+i*1.25; span(G, M.black, a,a+1.22, y+1.0+j*.72,y+1.7+j*.72, zv0-.07,zv0); const o=decal(G, sc[(i+j)%2], 1.16,.64, a+.61,y+1.35+j*.72,zv0-.074, Math.PI); o.material.emissive.set(0xffffff); o.material.emissiveMap=o.material.map; o.material.emissiveIntensity=.45; }
+    for(let i=0;i<n;i++) for(let j=0;j<2;j++){ const a=xs+i*1.25; span(G, M.black, a,a+1.22, y+1.0+j*.72,y+1.7+j*.72, Math.min(zv0,zv0+f*.07),Math.max(zv0,zv0+f*.07)); const o=decal(G, sc[(i+j)%2], 1.16,.64, a+.61,y+1.35+j*.72,zv0+f*.074, f<0?Math.PI:0); o.material.emissive.set(0xffffff); o.material.emissiveMap=o.material.map; o.material.emissiveIntensity=.45; }
 }
 function f2Hall(p){
   const G=new THREE.Group(); p.add(G); F2.G=G;
@@ -3563,8 +3563,8 @@ function f2Hall(p){
   span(G, M.steel, 3.86,5.06, fl,fl+2.15, zc-.03,zc+.01); span(G, M.gap, 4.45,4.47, fl,fl+2.15, zc+.01,zc+.014);
   for(const x of [-7.6,-5.2,-2.8,-.4]){ span(G, M.cdu, x-.8,x+.8, fl+.12,fl+1.3, 24.85,25.75); for(const u of [-.4,.4]){ cyl(G, M.black, .3,.03, x+u,fl+1.31,25.3); cyl(G, M.cduD, .06,.05, x+u,fl+1.33,25.3); } }
   // Control Room: จอผนังรวม โต๊ะควบคุม / ห้องทำงาน / เก็บของ / พักผ่อน / ห้องนอน / เตรียมอาหาร / ห้องน้ำ
-  { ctrlScreens(G, -18.6,top,zr-.06, 4);
-    [-18.2,-16.4,-14.6].forEach((x,i)=>deskWorker(p, x,top,61.9, 0, i+1, i===1)); controlTeam(p, top);
+  { ctrlScreens(G, -18.6,top,zs+.06, 4, 1);                                                // จออยู่ผนังฝั่งห้องเครื่อง โต๊ะและคนหันไปทางนั้น
+    [-18.2,-16.4,-14.6].forEach((x,i)=>deskWorker(p, x,top,63.03, Math.PI, i+1, i===1)); controlTeam(p, top);
     [[-16.05,66.1],[-14.45,66.1],[-12.2,66.1],[-9.7,66.1],[-7.4,66.1],[-11.6,63.6],[-9.4,63.6],[-7.2,63.6]].forEach(([x,z],i)=>deskWorker(p, x,top,z, 0, i, i%3===2)); }
   span(G, M.white, xs+.1,STW.x0-.2, top+2.55,hy-.03, zt+.06,zt+.07); decal(G, wwLogo(), 1.25,.5, -3.9,top+1.5,zt+.075);                         // โลโก้ W&W (เดิมอยู่บนผนังกั้นหลังพนักงาน)
   for(const z of [zv+.35,zt-.4]) for(let j=0;j<4;j++){ span(G, GV, xs+(z>zv+1?1.2:.2),STW.x0-.3, top+.1+j*.55,top+.13+j*.55, z-.22,z+.22); if(j<3) for(let x=xs+1.4;x<STW.x0-.7;x+=.62) span(G, WD, x,x+.45, top+.13+j*.55,top+.4+j*.55, z-.18,z+.18); }   // ชั้นเก็บของ
