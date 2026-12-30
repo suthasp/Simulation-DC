@@ -2,7 +2,7 @@ export type AvatarInfo = { id: string; sex: 'm' | 'f'; th: string; en: string };
 
 /** ตัวละครในหน้าเลือก เรียงตามลำดับที่แสดง (id = ชื่อไฟล์ใน public/avatars/) */
 export const AVATARS: AvatarInfo[] = [
-  // ทีมงาน 10 คน เรียงซ้ายไปขวาตามรูปถ่ายทีม (หัวและชุดประกอบจาก Rocketbox แล้วทาสีใหม่)
+  // ทีมงาน: 10 คนแรกเรียงซ้ายไปขวาตามรูปถ่ายทีม (หัวและชุดประกอบจาก Rocketbox แล้วทาสีใหม่)
   { id: 'team-01', sex: 'm', th: 'Theerawat', en: 'Theerawat' },
   { id: 'team-02', sex: 'm', th: 'Vorapong', en: 'Vorapong' },
   { id: 'team-03', sex: 'm', th: 'Phoochit', en: 'Phoochit' },
@@ -13,6 +13,7 @@ export const AVATARS: AvatarInfo[] = [
   { id: 'team-08', sex: 'm', th: 'Winai', en: 'Winai' },
   { id: 'team-09', sex: 'm', th: 'Phaisan', en: 'Phaisan' },
   { id: 'team-10', sex: 'm', th: 'Doonyakit', en: 'Doonyakit' },
+  { id: 'team-11', sex: 'm', th: 'Krishnapon', en: 'Krishnapon' },
   { id: 'male-adult-12', sex: 'm', th: 'แจ็กเก็ตยีนส์', en: 'Denim jacket' },
   { id: 'female-adult-09', sex: 'f', th: 'เสื้อคลุมสีน้ำตาล', en: 'Brown cardigan' },
   { id: 'male-adult-11', sex: 'm', th: 'เสื้อเชิ้ตสีเข้ม', en: 'Dark shirt' },
