@@ -3294,7 +3294,7 @@ function f4North(p, G, {lab,big}, hy){
   { const at=x=>top-rf*(x-xe)/(xd-xe); prism(G, M.conc, [[xe,fl],[xd,fl],[xe,top]], zs+.06,zv-.06);                       // ทางลาด 1
     for(let x=xe+.2;x<xd-.1;x+=.2) prism(G, M.joint, [[x,at(x)],[x+.02,at(x+.02)],[x+.02,at(x+.02)+.004],[x,at(x)+.004]], zs+.16,zv-.16); }
   const wall=wallKit(G, {...F4, top:hy}, {GL,WD});
-  wall(x0,zs,xj,zs,[[f2x(672),1.6,'d'],[f2x(639),2.4,'w'],[f2x(602),1.7,'d',-1]]); wall(xj,zj,xj,zw,[],fl); wall(xj,zj,14.6,zj,[],fl);                 // ผนังระหว่างห้อง Server กับฝั่งเหนือ
+  wall(x0,zs,xj,zs,[[f2x(672),1.6,'d'],[f2x(602),1.7,'d',-1]]); wall(xj,zj,xj,zw,[],fl); wall(xj,zj,14.6,zj,[],fl);                 // ผนังระหว่างห้อง Server กับฝั่งเหนือ
   wall(xk,zs,xk,zc); wall(xk,zc,xc,zc,[[-13.35,.8,'d']]); wall(xc,zs,xc,zc);                                                                     // Control Room
   wall(x0,zi,xq,zi); wall(xq,zc,xq,zn,[[(zc+zi)/2,1.24,'d',-1],[65.2,.85,'d',-1]]); wall(xk,zc,xq,zc);                                              // Installation Room / Store 1
   wall(xc,zv,STW.x0-.08,zv,[[f2x(602),1.7,'d']]); wall(f2x(493.6),zs,f2x(493.6),zv,[[(zs+zv)/2,1.8,'d',-1]],fl);                                    // โถงประตู ทางลาด 1 ประตูโถงบันได
@@ -3309,7 +3309,7 @@ function f4North(p, G, {lab,big}, hy){
   for(const Y of [583,384]) for(const [a,b] of [[fl,cut-.012],[cut-.012,hy]]) span(G, M.conc, f2x(Y)-.22,f2x(Y)+.22, a,b, zj+.08,zj+.5);
   // Installation Room: PAC 428 สองเครื่อง โต๊ะประกอบ / Control Room / ห้องทำงาน / Store
   for(const z of [61.35,63.1]){ span(G, PK, x0+.05,x0+.95, top,top+1.95, z-.8,z+.8); for(let y=top+.25;y<top+1.65;y+=.12) span(G, PG, x0+.945,x0+.955, y,y+.05, z-.68,z+.68); lab('PAC 428', x0+.05,x0+.95, z-.8,z+.8, top+1.955); }
-  ctrlScreens(G, f2x(639)-1.235,top,zs+.075, 2, 1); [-15.72,-14.3].forEach((x,i)=>deskWorker(p, x,top,62.36, Math.PI, i+1, i===1));   // จออยู่ผนังฝั่งห้อง Server ตรงหน้าต่างพอดี
+  ctrlScreens(G, f2x(639)-1.235,top,zs+.06, 2, 1); [-15.72,-14.3].forEach((x,i)=>deskWorker(p, x,top,62.36, Math.PI, i+1, i===1));   // จออยู่ผนังฝั่งห้อง Server (แบบเดิมมีหน้าต่างตรงนี้ ปิดเป็นผนังทึบแล้ว)
   [[-14.3,66.2],[-12.2,66.2],[-9.7,66.2],[-7.6,66.2],[-10.2,64.55],[-8.1,64.55]].forEach(([x,z],i)=>deskWorker(p, x,top,z, 0, i, true));
   const rack=(a,b,z)=>{ for(let j=0;j<4;j++){ span(G, GV, a,b, top+.1+j*.55,top+.13+j*.55, z-.2,z+.2); if(j<3) for(let x=a+.08;x<b-.42;x+=.56) span(G, (x*7+j|0)%3?WD:PP, x,x+.42, top+.13+j*.55,top+.4+j*.55, z-.16,z+.16); } for(const x of [a,b-.04]) for(const u of [-.2,.16]) span(G, GV, x,x+.04, top,top+1.9, z+u,z+u+.04); };
   rack(x0+.2,-17.1,zk-.27); rack(xs+1.2,STW.x0-.3,zv+.35); rack(xs+1.2,STW.x0-.3,zt-.35); rack(xs+1.2,STW.x0-.3,zn-.25);
