@@ -2797,8 +2797,8 @@ function buildingBack(p){
     const x0=CCP.x0-3.5, zE=CCP.ze;
     flat(poly(u=>.05,u=>oi+ccW(u)+.6+2.6*Math.sqrt(1-u),.3), M.grass, .05);                       // สนามหญ้า
     const wPts=poly(u=>oi,u=>oi+ccW(u),-.2);
-    solid(poly(u=>oi-.35,u=>oi+ccW(u)+.35,.15), std(0xc9c3b6,.6,0,gSoft,2,{side:THREE.DoubleSide}), 0,.42, wPts);                                      // ขอบบ่อหินขัด
-    flat(wPts, std(0x1f3a3c,.9,0), .06);                                                                                       // ก้นบ่อ
+    solid(poly(u=>oi-.35,u=>oi+ccW(u)+.35,.15), ponds.soak(std(0xc9c3b6,.6,0,gSoft,2,{side:THREE.DoubleSide}),'body',.7), 0,.42, wPts);                                      // ขอบบ่อหินขัด
+    flat(wPts, ponds.soak(std(0x1f3a3c,.9,0),'body',2.2), .06);                                                                                       // ก้นบ่อ
     const JU=[.12,.26,.4,.54,.68,.82], jetTo=u=>ccPt(u,oi+.3+Math.min(2.2,ccW(u)*.65)), W3=([x,z])=>[x+DX,z+DZ];
     flat(wPts, ponds.water(0x2c7f88, JU.map(u=>W3(jetTo(u)))), .33);
     // บัวสายและปลาคาร์ป (pond.js) พิกัดโลก
@@ -7839,7 +7839,7 @@ const lampGlow = (() => {
       }`); };
   shared.lampPatch=patch;
   const seen=new Set(); scene.traverse(o => { if(o.material) for(const m of [].concat(o.material)) if(m.isMeshStandardMaterial && !seen.has(m)){ seen.add(m); envMats.add(m); m.forceSinglePass=true; const old=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile') && m.onBeforeCompile;
-    if(old){ m.onBeforeCompile=sh=>{ old(sh); patch(sh); }; m.customProgramCacheKey=()=>old.toString()+'lm'; } else m.onBeforeCompile=patch; } });
+    if(old){ m.onBeforeCompile=sh=>{ old(sh); patch(sh); }; m.customProgramCacheKey=()=>(old.key||old.toString())+'lm'; } else m.onBeforeCompile=patch; } });
   // แสงเรืองที่ตัวโคม
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('sz',new THREE.Float32BufferAttribute(Z,2));   // sz = ขนาดแสงเรือง, ระยะดันเข้าหากล้อง
   const o=new THREE.Points(g, new THREE.ShaderMaterial({uniforms:{a:lampU.lmA, h:{value:720}, n:{value:300}, f:{value:1250}}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
@@ -8021,7 +8021,7 @@ function frame(now){
   if(golf.off && !golf.off.done){ golfPaxStep(now); dirty=true; }   // ผู้โดยสารรถกอล์ฟเดินเข้าตึก Call Center
   if(!still){ roadDrive.step(now/1000); ccStep(now/1000); sevenCust.step(now/1000); hwyDrive.step(now/1000); heli.step(now/1000); dirty=true; } else if(sv.on){ ccDoors(); sevenCust.doors(clamp((now-crowdT)/1000,0,.1)); }   // พนักงานหญิงเดินเข้าตึก Call Center + ประตูอัตโนมัติ
   if(!still && shared.exc){ shared.exc.step(now/1000); dirty=true; }   // รถแมคโคขุดดิน (เป้ากล้องถูกจำกัด z≤84 จึงไม่ใช้เงื่อนไขระยะ)
-  ponds.tick(still?0:now/1000); if(ccPond.visible!==bldG.visible){ ccPond.visible=bldG.visible; dirty=true; }
+  ponds.tick(still?0:now/1000, Math.min(1,lampU.lmA.value/1.5)); if(ccPond.visible!==bldG.visible){ ccPond.visible=bldG.visible; dirty=true; }
   if(Math.hypot(cam.x-POND.x, cam.z-POND.z) < 90){                    // ขยับปลาเฉพาะเมื่ออยู่ในระยะมองเห็น
     const t=now/1000;
     if(!still) yardKoi.step(t);

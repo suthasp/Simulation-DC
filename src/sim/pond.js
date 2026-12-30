@@ -1,5 +1,5 @@
 // บ่อปลา: ปลาคาร์ป 8 ลาย ว่ายส่ายตัวตามแนวโค้ง บัวสาย (ใบมีรอยเว้า ดอกกลีบซ้อน ดอกตูม) และผิวน้ำใสมีระลอก
-//   ปลาทั้งบ่อวาดด้วย InstancedMesh (ตัว ครีบ เงาก้นบ่อ) บัวทั้งบ่อรวมเป็นชิ้นเดียว  น้ำพุเคลื่อนไหวใน GPU ทั้งหมด
+//   ปลาทั้งบ่อวาดด้วย InstancedMesh (ตัว ครีบ เงาก้นบ่อ) บัวทั้งบ่อรวมเป็นชิ้นเดียว  น้ำพุเคลื่อนไหวใน GPU ทั้งหมด  กลางคืนมีไฟใต้น้ำส่องน้ำพุ
 import * as THREE from 'three';
 
 const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -111,6 +111,24 @@ function flower(m, r, x, y, z, R, open, tint){   // open: 0 = ตูม .. 1 = �
 
 export function createPonds(std){
   const T = { value: 0 }, swim = { value: 1 }, kits = []; let skin, fins, blob, lilyMat, bodyG, finG;
+  // ไฟใต้น้ำ: pN = ความสว่าง (0 กลางวัน .. 1 กลางคืน), pL = ตำแหน่งโคม 12 ดวง (w = 1 เมื่อใช้)
+  const N = { value: 0 }, L = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) };
+  /** ให้วัสดุรับแสงไฟใต้น้ำ: kind = 'body' ของในน้ำ, 'water' ผิวน้ำ, 'jet' สายน้ำและหยดน้ำ, 'lens' หน้าโคม */
+  function soak(m, kind, k = 1){
+    const old = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, glow = `float g=0.; for(int i=0;i<12;i++) if(pL[i].w>0.){ vec3 d=pL[i].xyz-vPw; float q=dot(d,d);`;
+    const add = { body: `${glow} g+=(.45+.55*max(0.,dot(wn,normalize(d))))*exp(-q*.75)/(1.+q*5.); } e=diffuseColor.rgb*g*3.2;`, jet: `e=vec3(.2+.95*exp(-max(0.,vPw.y-.33)*1.3));`, lens: `e=vec3(3.);`,
+      water: `float ca=pow(.5+.5*sin(vPw.x*13.+sin(vPw.z*9.+pT*1.7)*1.6+pT)*sin(vPw.z*12.-pT*1.3+sin(vPw.x*8.-pT)*1.5),2.), g=0.; vec3 vd=normalize(vPw-cameraPosition); vec2 sl=vd.xz/min(vd.y,-.06);
+        for(int i=0;i<12;i++) if(pL[i].w>0.){ vec2 d=vPw.xz+sl*(pL[i].y-vPw.y)-pL[i].xz; float q=dot(d,d); if(q<4.) g+=exp(-q*1.5)*(.17+.3*ca)+.75*exp(-q*42.); } e=vec3(g); pA=clamp(g*.7,0.,.7)*pN;` }[kind];
+    const f = (s) => { old?.(s); s.uniforms.pN = N; s.uniforms.pL = L; s.uniforms.pT = T; s.vertexShader = s.vertexShader.replace('#include <common>', 'varying vec3 vPw;\n#include <common>').replace('#include <project_vertex>', `#include <project_vertex>
+        { vec4 w=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          w=instanceMatrix*w;
+        #endif
+          vPw=(modelMatrix*w).xyz; }`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', 'varying vec3 vPw; uniform float pN, pT; uniform vec4 pL[12];\n#include <common>').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float pA=0.; if(pN>0.){ vec3 e=vec3(0.), wn=(vec4(normal,0.)*viewMatrix).xyz; ${add} totalEmissiveRadiance+=e*vec3(.5,.88,1.)*pN*${k.toFixed(2)}; }`).replace('#include <opaque_fragment>', 'diffuseColor.a=min(1.,diffuseColor.a+pA);\n#include <opaque_fragment>'); };
+    f.key = kind + k + (old || ''); m.onBeforeCompile = f; return m;
+  }
   /** ผิวน้ำ: ใสเมื่อมองตรงลง สะท้อนฟ้าเมื่อมองเฉียง มีระลอกลม และวงน้ำรอบจุดที่น้ำพุตก (jets = [x, z] พิกัดโลก) */
   function water(color, jets = []){
     const m = std(color, .07, .12); m.transparent = true; m.opacity = 1; m.depthWrite = false; m.userData.noCast = true; const J = { value: Array.from({ length: 6 }, (_, i) => new THREE.Vector3(...(jets[i] || [0, 0]), jets[i] ? 1 : 0)) };
@@ -121,11 +139,11 @@ export function createPonds(std){
           for(int i=0;i<6;i++){ vec2 d=p-wJ[i].xy; float r=length(d)+.001; g+=wJ[i].z*d/r*cos(r*21.-t*9.)*.2*exp(-r*1.9)*smoothstep(.02,.2,r); }
           g*=1./(1.+max(0.,distance(cameraPosition,vWt)-8.)*.06); normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz); }`)
         .replace('#include <opaque_fragment>', `{ float f=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); diffuseColor.a=mix(.2,.9,f*f*f); }\n#include <opaque_fragment>`); };
-    return m;
+    return soak(m, 'water');
   }
   /** กอบัว: spots = [x, z, จำนวนใบ, ดอก, โทน], clear(x, z) = ระยะจากจุดนั้นถึงขอบบ่อหรือสิ่งกีดขวาง */
   function lilies(spots, y, floor, clear, sd){
-    lilyMat ||= (() => { const m = std(0xffffff, .62, 0, lilySkin(), 0, { vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { s.uniforms.lT = T; s.vertexShader = s.vertexShader.replace('#include <common>', 'attribute float flap; uniform float lT;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=flap*vec3(.006*sin(lT*.9+position.x*1.3),.004*sin(lT*1.5+position.x*2.1+position.z*1.7),.006*cos(lT*.8+position.z*1.3));'); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.45; material.specularF90*=.35;'); }; return m; })();
+    lilyMat ||= (() => { const m = std(0xffffff, .62, 0, lilySkin(), 0, { vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { s.uniforms.lT = T; s.vertexShader = s.vertexShader.replace('#include <common>', 'attribute float flap; uniform float lT;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=flap*vec3(.006*sin(lT*.9+position.x*1.3),.004*sin(lT*1.5+position.x*2.1+position.z*1.7),.006*cos(lT*.8+position.z*1.3));'); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.45; material.specularF90*=.35;'); }; return soak(m, 'body'); })();
     const m = new Mesh(), r = random(sd), P = []; for(const [x, z, n, fl, tone] of spots){ const F = [];
       const fit = (R, far) => { for(let k = 0; k < 60; k++){ const a = r(0, TAU), q = far * Math.sqrt(r()), px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q; if(clear(px, pz) > R + .06 && P.every((o) => Math.hypot(o[0] - px, o[1] - pz) > (o[2] + R) * .97)) return [px, pz, R]; } };
       for(let i = 0; i < fl; i++){ const o = fit(.1, .4); if(o){ P.push(o); F.push(o); } }
@@ -139,6 +157,7 @@ export function createPonds(std){
     blob ||= canvas(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 2, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(.5, 'rgba(0,0,0,.4)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); });
     const n = list.length, at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), G = new THREE.Group(), bm = std(0xffffff, .4, 0, skin, 0, { vertexColors: true }), fm = std(0xffffff, .45, 0, fins, 0, { vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false }); at.setUsage(THREE.DynamicDrawUsage);
     bm.onBeforeCompile = (s) => { swimGL(s, swim); s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv+=kFish.xy;'); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.4; material.specularF90*=.3;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=pow(diffuseColor.rgb,vec3(1.18));'); }; fm.onBeforeCompile = (s) => { swimGL(s, swim); };
+    soak(bm, 'body'); soak(fm, 'body');
     const mk = (g, m, ord) => { g = g.clone(); g.setAttribute('kFish', at); const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.userData.noHit = true; o.renderOrder = ord; G.add(o); return o; };
     const body = mk(bodyG, bm, 0), fin = mk(finG, fm, -1), shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.05, .3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: .7, depthWrite: false }), n); shade.renderOrder = -2; shade.frustumCulled = false; shade.userData.noHit = true; G.add(shade);
     const F = list.map(([f, k, L, v, y], i) => { at.setXYZW(i, k % 2 / 2, (3 - (k >> 1)) / 4, 0, 0); fin.setColorAt(i, new THREE.Color(...lin(KOI[k].fin))); return { p: route(f), L, v, y, d: i * 3.71, ph: i * 1.9 }; });
@@ -167,7 +186,7 @@ export function createPonds(std){
             r*=mix(1.,smoothstep(-.75,-.1,sin(e*61.+k*1.9)+.6*sin(e*29.+k)+.5*(1.-far)),max(far,thin*.6));
             transformed+=normal*max(r,0.)+jit; vSj=vec3(e,a,k); }`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', 'varying vec3 vSj;\n#include <common>').replace('#include <opaque_fragment>', `{ float f=1.-abs(dot(normal,normalize(vViewPosition))), st=.5+.5*sin(vSj.x*210.+vSj.z+f*5.); diffuseColor.a=clamp(mix(.3,.78,f*f)+st*.2*smoothstep(.1,.7,vSj.y),0.,.95); }\n#include <opaque_fragment>`); };
-      add(geo, m, 3); }
+      add(geo, soak(m, 'jet'), 3); }
     // หยดน้ำ: กระเด็นออกข้างสายน้ำ และกระเซ็นขึ้นจากจุดตก (p0 จุดเริ่ม, v0 ความเร็ว, pk = อายุ เฟส ขนาด)
     { const P0 = [], V0 = [], K = []; for(const j of J){ for(let i = 0; i < 95; i++){ const s = r(.004, .0105) * (r() < .12 ? 1.4 : 1), w = .055 + .1 * r() * r(); P0.push(j.a[0], y0, j.a[1]); V0.push(j.v[0] * r(.94, 1.06) + r(-w, w), vy * r(.955, 1.012), j.v[2] * r(.94, 1.06) + r(-w, w)); K.push(dur * .985, r(), s); }
           for(let i = 0; i < 60; i++){ const a = r(0, TAU), o = r(.12, .75), u = r(.7, 2.1) * (r() < .15 ? 1.25 : 1), q = r(0, .07); P0.push(j.b[0] + Math.cos(a) * q, y1, j.b[1] + Math.sin(a) * q); V0.push(Math.cos(a) * o + j.v[0] * .12, u, Math.sin(a) * o + j.v[2] * .12); K.push(2 * u / g, r(), r(.003, .0085)); } }
@@ -175,7 +194,7 @@ export function createPonds(std){
       const m = wet(.72); m.onBeforeCompile = (s) => { s.uniforms.dT = T; s.vertexShader = s.vertexShader.replace('#include <common>', 'attribute vec3 p0, v0, pk; uniform float dT;\n#include <common>').replace('#include <begin_vertex>', `vec3 transformed;
           { float c=dT/pk.x+pk.y, a=fract(c)*pk.x, h=fract(sin(floor(c)*12.9898+pk.y*78.233)*43758.5453)-.5; vec3 v=v0*vec3(1.+h*.05,1.+h*.02,1.-h*.05), w=v-vec3(0.,9.8*a,0.); float sp=length(w); vec3 d=w/sp;
             float s=pk.z*(1.+.35*h)*smoothstep(0.,.12,a/pk.x+.02); transformed=p0+v*a-vec3(0.,4.9*a*a,0.)+position*s+d*dot(position,d)*s*min(1.6,sp*.32); }`); };
-      add(geo, m, 4); }
+      add(geo, soak(m, 'jet', 1.25), 4); }
     // ฟองและผิวน้ำปั่นป่วนตรงจุดตก
     { const P = [], N = [], U = [], I = []; J.forEach((j, i) => { for(const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]){ P.push(j.b[0] + a * .62, y1 + .004, j.b[1] + b * .62); N.push(0, 1, 0); U.push(a, b); } const q = i * 4; I.push(q, q + 2, q + 1, q, q + 3, q + 2); });
       const geo = buf(new THREE.BufferGeometry(), { position: [P, 3], normal: [N, 3], fuv: [U, 2] }); geo.setIndex(I); const m = wet(1, { roughness: .8 });
@@ -185,14 +204,18 @@ export function createPonds(std){
           float bub(vec2 p){ vec2 i=floor(p), f=fract(p); float o=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 c=vec2(float(x),float(y)), h=fh(i+c); float l=fract(oT*(.5+h.x*.6)+h.y), R=(.16+.3*h.x)*sin(l*3.1416), d=length(c+.2+.6*h-f); o=max(o,(smoothstep(R,R-.08,d)*.35+smoothstep(.07,0.,abs(d-R+.05))*.8)*step(.04,R)); } return o; }\n#include <common>`)
           .replace('#include <opaque_fragment>', `{ float r=length(vF), a=atan(vF.y,vF.x), n=.5+.25*sin(a*3.+oT*2.1+vO.x*5.)+.25*sin(a*5.-oT*2.7+vO.y*7.); vec2 q=vF/max(r,.001)*(r-oT*.09);
             float b=max(bub(vF*9.+vO),bub(vF*17.+vO*3.)*.8), core=smoothstep(.2+.07*n,.02,r)*(.5+.35*n), ring=smoothstep(.62+.2*n,.12,r)*b*.75; diffuseColor.a=clamp(core+ring,0.,.88); }\n#include <opaque_fragment>`); };
-      add(geo, m, 2); }
+      add(geo, soak(m, 'jet', .8), 2); }
     // หัวพ่นทองเหลือง: ท่อตั้งจากก้นบ่อ ข้อต่อ และหัวเรียวเอียงตามทิศน้ำ
     { const m = new Mesh(), lathe = (o, d, prof) => { const D = new THREE.Vector3(...d).normalize(), A = new THREE.Vector3(1, 0, 0).cross(D).normalize(), B = D.clone().cross(A); m.grid(prof.length - 1, 14, (u, v) => { const [h, R] = prof[Math.round(u * (prof.length - 1))], a = v * TAU, c = Math.cos(a) * R, s = Math.sin(a) * R; return [o[0] + D.x * h + A.x * c + B.x * s, o[1] + D.y * h + A.y * c + B.y * s, o[2] + D.z * h + A.z * c + B.z * s]; }, () => [0, 0], [1, 1, 1]); };
       for(const j of J){ const l = Math.hypot(...j.v), d = j.v.map((q) => q / l), k = .15, o = [j.a[0] - d[0] * k, y0 - d[1] * k, j.a[1] - d[2] * k]; lathe([o[0], floor, o[2]], [0, 1, 1e-4], [[0, .022], [o[1] - floor, .022]]); lathe(o, d, [[-.03, .001], [-.028, .02], [-.012, .033], [.01, .036], [.022, .033], [.024, .04], [.05, .04], [.052, .03], [.075, .029], [.14, .0165], [.15, .0165], [.15, .011], [.12, .009]]); }
-      const o = new THREE.Mesh(m.geometry(), std(0xb08d4c, .32, .8, null, 0, { side: THREE.DoubleSide })); o.castShadow = true; o.userData.noHit = true; G.add(o); }
+      const o = new THREE.Mesh(m.geometry(), soak(std(0xb08d4c, .32, .8, null, 0, { side: THREE.DoubleSide }), 'body')); o.castShadow = true; o.userData.noHit = true; G.add(o); }
+    // โคมไฟใต้น้ำ: ข้างหัวพ่นและใต้จุดน้ำตก หัวละ 2 ดวง ตัวโคมสเตนเลส หน้าโคมกระจก
+    { const ring = new Mesh(), lens = new Mesh(); J.forEach((j, i) => { const l = Math.hypot(j.v[0], j.v[2]) || 1, dx = j.v[0] / l, dz = j.v[2] / l; [[j.a, .24, 0], [j.b, .1, .24]].forEach(([p, f, w], q) => { const x = p[0] + dx * f - dz * w, z = p[1] + dz * f + dx * w; L.value[i * 2 + q]?.set(x, floor + .07, z, 1);
+        const prof = [[0, .1], [.012, .1], [.014, .078], [.06, .078], [.064, .074], [.064, .056], [.056, .054]]; ring.grid(6, 18, (u, v) => { const [h, R] = prof[Math.round(u * 6)]; return [x + Math.cos(v * TAU) * R, floor + h, z + Math.sin(v * TAU) * R]; }, () => [0, 0], [1, 1, 1]); lens.grid(1, 18, (u, v) => [x + Math.sin(v * TAU) * u * .055, floor + .058, z + Math.cos(v * TAU) * u * .055], () => [0, 0], [1, 1, 1]); }); });
+      for(const [q, m] of [[ring, std(0xb9c0c4, .3, .85, null, 0, { side: THREE.DoubleSide })], [lens, soak(std(0xcfe0e4, .1, .1, null, 0, { side: THREE.DoubleSide }), 'lens')]]){ const o = new THREE.Mesh(q.geometry(), m); o.userData.noHit = true; G.add(o); } }
     return G;
   }
-  return { water, lilies, koi, fountain, tick(t){ T.value = t % 1000; } };
+  return { water, lilies, koi, fountain, soak, tick(t, night = 0){ T.value = t % 1000; N.value = night; } };
 }
 /** ระยะจากจุดถึงขอบรูปหลายเหลี่ยม (ลบ = อยู่นอก) */
 export function insideBy(pts, x, z){ let d = 1e9, odd = false; for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const [ax, az] = pts[j], [bx, bz] = pts[i], ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)); d = Math.min(d, Math.hypot(x - ax - ex * t, z - az - ez * t)); if((az > z) !== (bz > z) && x < ax + ex * (z - az) / (ez || 1e-9)) odd = !odd; } return odd ? d : -d; }
