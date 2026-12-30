@@ -7083,7 +7083,8 @@ $('bGen').onclick = () => { if(genCut.on && genCut.R===GENRM && !GC){ select(-1)
 const genGo = no => { if(no===8){ const g=GENRM.g8, c=g.p.localToWorld(V(g.x,g.y,g.z));
     fitView(() => ({x:c.x, y:c.y+1, z:c.z, az:.35, el:.42, r:15*Math.max(1,1.2/camera.aspect)})); GC=8; gcText(); return; }
   const g=GENRM.gs[no], c=GENRM.p.localToWorld(V(g.x,GENRM.fl,g.z));
-  fitView(() => ({x:c.x, y:c.y+1.2, z:c.z, az:Math.PI/2+.55, el:.62, r:9.5*Math.max(1,1.2/camera.aspect)})); GC=no; genCut.set(true); };
+  const s5=no===5;   // GEN No.5 อยู่ชิดผนังทิศใต้: มองจากฝั่งเหนือ (หน้าบอร์ดควบคุม) ไม่ให้ผนังบังเครื่อง
+  fitView(() => ({x:c.x, y:c.y+(s5?.9:1.2), z:c.z, az:Math.PI/2+(s5?-.55:.55), el:.62, r:9.5*Math.max(1,1.2/camera.aspect)})); GC=no; genCut.set(true); };
 // MSC_VIEW: ปุ่มดูภายในอาคาร MSC ชั้น 1 และ GEN1–GEN4 (ตัดอาคารเหนือ MSC.cut ออก แบบเดียวกับปุ่มห้อง Generator)
 const mscFar = () => clamp(Math.max(Math.min(75/camera.aspect,95), 53/camera.aspect+8),50,150);   // ระยะกล้องชั้น 1 และ 2  จอแนวตั้ง: ถอยจนเห็นครบทั้งความยาวตึก
 const barLift = () => getComputedStyle($('bMenu')).display==='none' ? 24/canvas.clientHeight*2*mscFar()*Math.tan(camera.fov*Math.PI/360) : 0;   // จอที่มีแถบปุ่มด้านล่าง: เลื่อนตึกขึ้น 24 px ไม่ให้แถบบังขอบล่าง
