@@ -13,6 +13,7 @@ import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
 import { buildGen8, cladding } from './gen8';
+import { buildMobileGen, perfCanvas, filmCanvas } from './mobileGen';
 import { createGolfCart, golfLamps } from './golfcart';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
@@ -478,6 +479,9 @@ const TFM = {tank:std(0x403e3e,.48,.2,gRain,1.6), finD:std(0x484342,.46,.25,gRai
 // ตู้ GEN8 (gen8.js): สีขาวพ่น ก้านล็อก ตะแกรงหน้าฝาครอบ และแผ่นหุ้มท่ออะลูมิเนียม
 { const net=tex(cv(64,64,(g,w,h)=>{ g.fillStyle='#8d8f8c'; g.fillRect(0,0,w,h); g.fillStyle='#1d1f20'; for(let y=0;y<4;y++) for(let x=0;x<2;x++) g.fillRect(x*32+(y%2?16:0)-14,y*16+3,28,11), g.fillRect(x*32+(y%2?16:0)+18,y*16+3,28,11); }), true);
   Object.assign(TFM, {gw:std(0xf1f2ef,.4,.1,gRain,2.6), smoke:std(0x14191d,.14,.3), gwS:std(0xd9dcda,.5,.12), gwD:std(0xd6d9d8,.45,.1,gRain,2.6), gwR:std(0xd3d7d9,.36,.4), net:std(0x9a9c99,.6,.3,net), alu:std(0xdcdfe0,.3,.72)}); }
+// Mobile Generator (mobileGen.js): แผ่นเจาะรู ฐานเหล็กดำ ไม้หมอน พลาสติกใส เชือกแดง
+{ const fm=std(0xffffff,.16,0,tex(filmCanvas(cv),true)); Object.assign(fm,{transparent:true, depthWrite:false, side:THREE.DoubleSide}); fm.userData.noCast=true;
+  Object.assign(TFM, {perf:std(0xf1f2ef,.45,.1,tex(perfCanvas(cv),true)), base:std(0x2b2d2f,.5,.25,gSoft,1.5), wood:std(0x9a7246,.85,0,gHard,1.5), film:fm, rope:std(0xb0362b,.8,0)}); }
 const TF = createTransformerParts(TFM);
 // แผ่นป้ายพิกัดสเตนเลสข้างถัง
 const cRate = (kva, br) => cv(320,240,(g,w,h)=>{ const l=g.createLinearGradient(0,0,w,h); l.addColorStop(0,'#c9ccce'); l.addColorStop(.5,'#e4e6e7'); l.addColorStop(1,'#b9bdc0'); g.fillStyle=l; g.fillRect(0,0,w,h); g.strokeStyle='#33383c'; g.lineWidth=3; g.strokeRect(9,9,w-18,h-18); g.fillStyle='#22262a'; g.textAlign='center';
@@ -2371,12 +2375,7 @@ function buildingBack(p){
   // Mobile Generator 1000 kVA 2 เครื่อง (แบบรูปถ่าย) วางเรียงบนแผ่นไม้อัดดำขอบแดง ริมทางเดินข้างตึกใต้บันไดข้าง: ตู้เก็บเสียงขาว ตะแกรงระบายลมด้านปลาย
   // ประตูบริการด้านข้าง โลโก้ AP Alanta Power หนุนไม้หมอน คลุมพลาสติกใส มีรั้วแผ่นเหล็กลอนชั่วคราวกั้นฝั่งทางเดินปูหิน และเทปแดงขาวกั้นทางเข้า
   { const GL=5.8, GW=2.1, GH=2.55, gx0=x0-4.65, gx1=gx0+GW, gzN=Z-4.2-1.0, gap=1.6;       // GL ยาว GW กว้าง GH สูง / gzN ปลายด้านบันได
-    const gw=std(0xe9eae6,.45,.15), gwD=std(0xc9cbc8,.5,.2), gk=std(0x3a3d40,.6,.3), ply=std(0x1b1c1e,.35,.05), plyR=std(0xb0362b,.6,0), wd=std(0x9a7246,.85,0,gHard,1.5),
-          pl=std(0xeef3f5,.15,0); pl.transparent=true; pl.opacity=.28; pl.depthWrite=false; pl.userData.noCast=true;
-    const grille=(nx,ny)=>cv(64*nx,64*ny,(g,w,h)=>{ g.fillStyle='#e6e7e3'; g.fillRect(0,0,w,h); g.fillStyle='#55595c';
-      for(let i=0;i<nx*8;i++) for(let j=0;j<ny*8;j++) g.fillRect(i*8+2,j*8+2,5,5); });
-    const logo=cv(512,200,(g,w,h)=>{ g.fillStyle='#1f2f63'; g.font='italic bold 140px Arial'; g.fillText('AP',30,150);
-      g.font='42px Arial'; g.fillText('Alanta Power',235,170); });
+    const ply=std(0x1b1c1e,.35,.05), plyR=std(0xb0362b,.6,0);
     const zEnd=gzN-2*GL-gap-.4;
     // แผ่นไม้อัดดำปูพื้น ขอบแดง แบ่งเป็นแผ่น 1.2 ม.
     span(p, plyR, gx0-.22,gx1+.12, .08,.1, zEnd,gzN+.4); span(p, ply, gx0-.2,gx1+.1, .1,.115, zEnd+.02,gzN+.38);
@@ -2384,26 +2383,7 @@ function buildingBack(p){
     span(p, plyR, (gx0+gx1)/2-.4-.01,(gx0+gx1)/2-.4+.01, .115,.118, zEnd+.02,gzN+.38);
     for(let k=0;k<2;k++){
       const z1=gzN-k*(GL+gap), z0=z1-GL, y0=.26, yt=y0+GH;
-      for(const z of [z0+.5,(z0+z1)/2,z1-.5]) span(p, wd, gx0+.05,gx1-.05, .115,y0-.08, z-.1,z+.1);     // ไม้หมอน
-      span(p, gk, gx0+.04,gx1-.04, y0-.08,y0+.22, z0+.04,z1-.04);                                       // แชสซีฐาน
-      span(p, gw, gx0,gx1, y0+.22,yt, z0,z1);                                                           // ตู้เก็บเสียง
-      span(p, gwD, gx0-.03,gx1+.03, yt,yt+.05, z0-.03,z1+.03);                                          // ขอบหลังคา
-      // ปลายทั้งสองด้าน: ตะแกรงระบายลม 2 แถว × 3 ช่องด้านบน
-      for(const [zf,r] of [[z1+.006,0],[z0-.006,Math.PI]]) for(const yy of [yt-.32,yt-.66]) for(let i=0;i<3;i++){
-        const xx=gx0+.32+i*(GW-.64)/2; decal(p, grille(3,1), .58,.24, xx,yy,zf, r); }
-      // ด้านข้างสองฝั่ง: แถบเข้มแบ่งช่อง ประตูบริการมีช่องตะแกรง มือจับ
-      for(const [xf,s] of [[gx1+.006,1],[gx0-.006,-1]]){
-        const r=s>0?Math.PI/2:-Math.PI/2, zd0=z0+1.6, zd1=z0+3.9;
-        for(const z of [zd0-.15,zd1+.12]) span(p, gk, xf-.01,xf+.01, y0+.3,yt-.12, z-.04,z+.04);
-        span(p, gwD, xf-.006,xf+.006, y0+.3,yt-.12, (zd0+zd1)/2-.01,(zd0+zd1)/2+.01);
-        for(const zc of [zd0+.55,zd1-.55]) for(const yy of [y0+.6,y0+1.15,y0+1.7,y0+2.15]) decal(p, grille(1,1), .3,.22, xf+s*.002,yy,zc, r);
-        for(const zc of [(zd0+zd1)/2-.12,(zd0+zd1)/2+.12]) span(p, gk, xf-.02,xf+.02, y0+1.3,y0+1.42, zc-.02,zc+.02);
-        if(s>0) decal(p, logo, .9,.35, xf+.002,yt-.55,z1-.9, r);                                       // โลโก้ฝั่งทางเดินชิดตึก ใกล้ปลายด้านบันได
-      }
-      // พลาสติกใสคลุมทั้งตู้ ชายล่างยุบผูกเชือก
-      span(p, pl, gx0-.07,gx1+.07, y0+.35,yt+.1, z0-.07,z1+.07);
-      span(p, pl, gx0+.05,gx1-.05, .12,y0+.35, z0+.1,z1-.1);
-      for(const [x,z] of [[gx0-.05,z0+.3],[gx1+.05,z0+.3],[gx0-.05,z1-.3],[gx1+.05,z1-.3]]) span(p, plyR, x-.015,x+.015, .12,y0+.4, z-.015,z+.015);
+      buildMobileGen({TF,cv,decal,danger:cDanger}, p, {x0:gx0,x1:gx1,z0,z1,floor:.115,yb:y0-.08,ys:y0+.22,yt});
     }
     // รั้วแผ่นเหล็กลอนชั่วคราว (ฝั่งทางเดินปูหิน): แผงละ 2.4 ม. เสาเหล็ก ค้ำเฉียงด้านใน คานล่างยื่นไปถึงเสามุมบันได
     const fx=gx0-.35, fy=2.1, fz0=zEnd, fz1=gzN+.2;

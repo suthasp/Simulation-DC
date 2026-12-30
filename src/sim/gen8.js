@@ -15,13 +15,16 @@ function wave(a, b, f = .074, s = .066, d = DEEP){ const n = Math.max(1, Math.ro
 
 const folds = (q, P, b0, b1, vert, pos, rot) => { q.put('gw', fold(P, b0, b1, vert, 0), pos, rot); q.put('gwD', fold(P, b0, b1, vert, 1), pos, rot); };
 
+// โลโก้ AP Alanta Power (พื้นใส อัตราส่วน 768:400)
+export const alantaLogo = (cv) => cv(768, 400, (c, w, h) => { const G = c.createLinearGradient(0, 0, 0, 280); G.addColorStop(0, '#232a4e'); G.addColorStop(1, '#141b3c'); c.fillStyle = G; const P = (...a) => { c.beginPath(); a.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.fill(); };   // ตัว A ไม่มีคาน + ตัว P หัวมน
+    P([30, 270], [175, 30], [262, 30], [262, 60], [120, 270]); P([222, 118], [282, 30], [318, 30], [318, 270], [240, 270]); c.beginPath(); c.moveTo(372, 30); c.lineTo(590, 30); c.bezierCurveTo(700, 30, 690, 188, 560, 188); c.lineTo(470, 188); c.lineTo(440, 270); c.lineTo(360, 270); c.lineTo(408, 134); c.lineTo(556, 134); c.bezierCurveTo(600, 134, 606, 84, 566, 84); c.lineTo(354, 84); c.closePath(); c.fill();
+    c.fillStyle = '#2b3036'; c.font = '66px Arial, sans-serif'; c.textAlign = 'right'; c.fillText('Alanta Power', w - 12, 366); });
+
 export function buildGen8({ TF, cv, decal }, root, { x0, y0, z0, z1, L, H }){
   const W = z1 - z0, Y = V(0, 1, 0), Z = V(0, 0, 1);
   const frame = (x, y, z, ry) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; root.add(g); return g; };
   const web = cv(1024, 80, (c, w, h) => { c.fillStyle = '#23272c'; c.font = '900 62px "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('www.alantapower.com', w / 2, h / 2 + 3, w - 20); });
-  const logo = cv(768, 400, (c, w, h) => { const G = c.createLinearGradient(0, 0, 0, 280); G.addColorStop(0, '#232a4e'); G.addColorStop(1, '#141b3c'); c.fillStyle = G; const P = (...a) => { c.beginPath(); a.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.fill(); };   // ตัว A ไม่มีคาน + ตัว P หัวมน
-    P([30, 270], [175, 30], [262, 30], [262, 60], [120, 270]); P([222, 118], [282, 30], [318, 30], [318, 270], [240, 270]); c.beginPath(); c.moveTo(372, 30); c.lineTo(590, 30); c.bezierCurveTo(700, 30, 690, 188, 560, 188); c.lineTo(470, 188); c.lineTo(440, 270); c.lineTo(360, 270); c.lineTo(408, 134); c.lineTo(556, 134); c.bezierCurveTo(600, 134, 606, 84, 566, 84); c.lineTo(354, 84); c.closePath(); c.fill();
-    c.fillStyle = '#2b3036'; c.font = '66px Arial, sans-serif'; c.textAlign = 'right'; c.fillText('Alanta Power', w - 12, 366); });
+  const logo = alantaLogo(cv);
   const name = cv(1024, 160, (c, w, h) => { c.fillStyle = '#1d2b55'; c.font = '900 118px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Gen8 2000kVA', w / 2, h / 2 + 4, w - 20); });
   const tag = cv(512, 176, (c, w, h) => { c.fillStyle = '#1f4672'; c.font = '900 138px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GEN.8', w / 2, h / 2 + 6, w - 24); });
 
