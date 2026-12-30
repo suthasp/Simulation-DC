@@ -484,7 +484,7 @@ const TFM = {tank:std(0x403e3e,.48,.2,gRain,1.6), finD:std(0x484342,.46,.25,gRai
 { const fm=std(0xffffff,.16,0,tex(filmCanvas(cv),true)); Object.assign(fm,{transparent:true, depthWrite:false, side:THREE.DoubleSide}); fm.userData.noCast=true;
   Object.assign(TFM, {perf:std(0xf1f2ef,.45,.1,tex(perfCanvas(cv),true)), base:std(0x2b2d2f,.5,.25,gSoft,1.5), wood:std(0x9a7246,.85,0,gHard,1.5), film:fm, rope:std(0xb0362b,.8,0)}); }
 // เครื่อง Cummins GEN No.5–7 (cummins.js)
-Object.assign(TFM, {cu:std(0x149a86,.36,.18), cuD:std(0x107a6b,.42,.18), rad:std(0x191b1d,.46,.25), core:std(0x0d0e0f,.85,.2), wireB:std(0x232628,.45,.4), blade:std(0x2f3336,.45,.35), hoseR:std(0xb8322a,.55,0), gold:std(0xb9a57c,.34,.65), chrome:std(0xd3d6d6,.2,.85), alum:std(0xb9bdbd,.42,.6),
+Object.assign(TFM, {mt:std(0x2c67ab,.36,.18), mtD:std(0x23538c,.42,.18), cu:std(0x149a86,.36,.18), cuD:std(0x107a6b,.42,.18), rad:std(0x191b1d,.46,.25), core:std(0x0d0e0f,.85,.2), wireB:std(0x232628,.45,.4), blade:std(0x2f3336,.45,.35), hoseR:std(0xb8322a,.55,0), gold:std(0xb9a57c,.34,.65), chrome:std(0xd3d6d6,.2,.85), alum:std(0xb9bdbd,.42,.6),
   foil:std(0xc3c6c5,.44,.55,gHard,.35), rust:std(0x7d4f37,.7,.35), ivory:std(0xdcd8c6,.5,.05), filt:std(0x1d1f20,.5,.1), rubber:std(0x17181a,.75,0), bowl:std(0xc9b878,.12,.05,null,0,{transparent:true,opacity:.6})});
 const TF = createTransformerParts(TFM);
 // แผ่นป้ายพิกัดสเตนเลสข้างถัง
@@ -2028,6 +2028,7 @@ function buildingBack(p){
         warn:sheet(cv(96,128,(c,W,H)=>{ c.fillStyle='#f5f5f1'; c.fillRect(0,0,W,H); c.fillStyle='#e8791c'; c.fillRect(0,0,W,30); c.fillStyle='#111'; c.font='800 17px Arial'; c.textAlign='center'; c.fillText('WARNING',W/2,21); c.lineWidth=5; c.lineJoin='round'; c.beginPath(); c.moveTo(48,42); c.lineTo(78,92); c.lineTo(18,92); c.closePath(); c.fillStyle='#f4c81c'; c.fill(); c.stroke(); c.fillStyle='#111'; c.fillRect(45,58,6,18); c.fillRect(45,80,6,6); for(const y of [102,110,118]) c.fillRect(14,y,W-28,3); }),.6),
         spec:sheet(cv(128,106,(c,W,H)=>{ c.fillStyle='#d9dcdc'; c.fillRect(0,0,W,H); c.fillStyle='#333'; for(let y=14;y<100;y+=13) c.fillRect(10,y,y%2?70:104,4); }),.6) };
       const plane=(g,m,W,H,x,y,z,ry)=>{ const o=mesh(g,new THREE.PlaneGeometry(W,H),m,x,y,z); o.rotation.y=ry||0; };
+      GENRM.kit={TF,plane,art:cumArt};   // ใช้ร่วมกับ GEN No.1–4
       // บอร์ดควบคุม (แบบรูปถ่าย PowerCommand): วาดตามพิกัดในรูปต้นแบบ กรอบ 740x577 เริ่มที่ (110,31)  จอ LCD เป็นชิ้น scr แยกวางทับ
       const pccArt=full=>sheet(cv(1480,1154,(c)=>{ c.scale(2,2); c.translate(-110,-31); c.lineCap=c.lineJoin='round';
         const rr=(x0,y0,x1,y1,r,f,st,lw)=>{ c.beginPath(); c.roundRect(x0,y0,x1-x0,y1-y0,r); if(f){ c.fillStyle=f; c.fill(); } if(st){ c.strokeStyle=st; c.lineWidth=lw||2; c.stroke(); } };
@@ -3875,8 +3876,7 @@ function mscGround(p){
   const frust=(q,m,x0,a,x1,b)=>{ const g=new THREE.BoxGeometry(1,1,1), P=g.attributes.position;
     for(let i=0;i<P.count;i++){ const r=P.getX(i)<0?a:b, u=P.getY(i)+.5, v=P.getZ(i)+.5; P.setXYZ(i, P.getX(i)<0?x0:x1, r[0]+(r[1]-r[0])*u, r[2]+(r[3]-r[2])*v); }
     g.computeVertexNormals(); return mesh(q,g,m,0,0,0); };
-  const brand=(t,bg)=>cv(512,150,(c,W,H)=>{ c.fillStyle=bg; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 104px Arial,sans-serif'; c.fillText(t,W/2,H/2+4,W-30); });
-  const CU={h:0x27a99c, E:std(0x27a99c,.42,.25), A:std(0x27a99c,.42,.25), b:brand('CUMMINS','#27a99c')}, MT={h:0x3a74b8, E:std(0x3a74b8,.42,.25), A:std(0x3a74b8,.42,.25), b:brand('MTU','#1b3f8b')};   // MTU สีน้ำเงินแบบรูปถ่าย
+  const CU={E:TFM.cu, kit:GENRM.kit}, MT={E:TFM.mt, o:{eng:'mt',engD:'mtD',water:'mt',duct:'mt',round:true}, kit:{...GENRM.kit, art:{...GENRM.kit.art, url:0, brand:sheet(cv(512,150,(c,W,H)=>{ c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='italic 900 120px Arial,sans-serif'; c.fillText('MTU',W/2,H/2+4); }),.6)}}};   // MTU สีน้ำเงินแบบรูปถ่าย
   // ตู้ควบคุม PowerCommand ของ GEN No.1/No.2 (แบบรูปถ่าย): ตู้เขียวบนขาตั้งข้างไดชาร์จ หันหน้าไปทาง +z  วาดตามพิกัดในรูปต้นแบบ (ฝาตู้เริ่มที่ 201,133 กว้าง 790)
   const pcFont=(c,sz,t,x,y,al,w)=>{ c.font=(w||700)+' '+sz+'px Arial,sans-serif'; c.textAlign=al||'left'; c.textBaseline='middle'; c.fillText(t,x,y); };
   const bolt=(c,x,y,k)=>{ c.save(); c.translate(x,y); c.scale(k,k); c.lineWidth=7; c.lineJoin='round'; c.strokeStyle=c.fillStyle='#15171a'; c.beginPath(); c.moveTo(0,-44); c.lineTo(54,42); c.lineTo(-54,42); c.closePath(); c.stroke();   // สามเหลี่ยมสายฟ้า
@@ -4024,34 +4024,14 @@ function mscGround(p){
     const q=new THREE.Group(); q.position.y=fl; G.add(q); const v=new THREE.Group(); q.add(v);   // v = ส่วนที่สั่นตอนเดินเครื่อง (หม้อน้ำ เครื่องยนต์ ไดชาร์จ)
     const cz=mz(ic), x0=mx(i0)+.2, L=mx(i1)-mx(i0)-.4, x1=x0+L, w=W/2, H=2.6, E=B.E;
     span(q, M.conc, x0-.3,x1+.3, -.02,.15, cz-w-.35,cz+w+.35);                                              // แท่นปูน
-    span(q, sk, x0-.05,x1, .15,.42, cz-w,cz+w);                                                               // แชสซี/ถังน้ำมันในฐาน
-    span(v, sk, x0,x0+.5, .42,H, cz-w,cz+w); span(v, M.fin, x0-.02,x0, .55,H-.12, cz-w+.12,cz+w-.12);         // หม้อน้ำ
-    { const rf_=Math.min(w-.25,.8), fy=.42+(H-.42)/2+.05;                                                     // วงครอบ ใบพัด ตะแกรง
-      span(v, B===MT?sk:E, x0+.5,x0+.58, .5,H-.1, cz-w+.05,cz+w-.05);   // MTU: ฝั่งหม้อน้ำดำทั้งชุดแบบรูปถ่าย
-      mesh(v, new THREE.CylinderGeometry(rf_+.06,rf_+.06,.12,28,1,true), std(B===MT?0x1c1d1f:B.h,.45,.25,null,0,{side:THREE.DoubleSide}), x0+.64,fy,cz).rotation.z=Math.PI/2;
-      const f=new THREE.Group(); f.position.set(x0+.74,fy,cz); v.add(f); cyl(f, sk, .17,.2, 0,0,0,'x');                     // ใบพัด (หมุนตอนเดินเครื่อง)
-      for(let k=0;k<6;k++){ const b=new THREE.Group(); b.rotation.x=k*Math.PI/3; f.add(b); const L1=rf_-.22;
-        box(b, fan, .03,L1,.36, 0,.12+L1/2,0).rotation.y=.4; box(b, fanY, .035,.14,.37, 0,rf_-.17,0).rotation.y=.4; }
-      for(const k of [1,.55]) mesh(v, new THREE.TorusGeometry((rf_+.06)*k,.015,6,32), M.galv, x0+.9,fy,cz).rotation.y=Math.PI/2; GENS.push({q:v,f}); }   // สั่น/หมุนตอนกด เดินเครื่อง Generator (ดู genMov)
-    const e0=x0+1.25, e1=e0+L*.47, em=(e0+e1)/2, el=e1-e0;                                                   // เครื่องยนต์ V16
-    span(v, E, e0,e1, .42,1.3, cz-w*.42,cz+w*.42); span(v, sk, e0+.1,e1-.1, .42,.58, cz-w*.5,cz+w*.5);
-    for(const s of [-1,1]){ box(v, E, el,.62,.44, em,1.55,cz+s*w*.36).rotation.x=s*.42; box(v, E, el-.12,.14,.36, em,1.9,cz+s*w*.48).rotation.x=s*.42;
-      cyl(v, M.steel, .09,el, em,1.34,cz+s*(w*.62+.06),'x'); cyl(v, M.steel, .2,.3, e0+.25,2.08,cz+s*.36,'z');
-      tube(v, E, [V(e0+.3,2.25,cz+s*.3),V(e0+.7,2.6,cz+s*.22),V(e1-1.25,2.62,cz+s*.18)], .1, 14);
-      if(att) cyl(q, M.galv, .14,top-fl-2.2, e0+.25,(2.2+top-fl)/2,cz+s*.36); }                                 // ท่อไอเสียขึ้นเพดาน (GEN1/2 เครื่องละ 2 ท่อ)
-    if(n.startsWith('Gen4')){ const ym=3.05;                                                                  // GEN4: ท่อไอเสีย 2 ท่อขึ้นจากเทอร์โบ แล้วรวมเป็นท่อเดียวขึ้นเพดาน
-      for(const s of [-1,1]) cyl(q, M.galv, .14,ym-2.2, e0+.25,(2.2+ym)/2,cz+s*.36);
-      cyl(q, M.galv, .17,.9, e0+.25,ym,cz,'z'); cyl(q, M.galv, .2,top-fl-ym, e0+.25,(ym+top-fl)/2,cz); }
-    else if(!att){ cyl(q, M.galv, .14,.86, e0+.25,2.3,cz,'z'); cyl(q, M.galv, .18,top-fl-2.3, e0+.25,(2.3+top-fl)/2,cz); }   // GEN3: ท่อร่วมจากเทอร์โบ 2 ข้าง ขึ้นเพดานท่อเดียว
-    span(v, sk, e1-1.45,e1-.1, 2.22,2.3, cz-.3,cz+.3);
-    for(const x of [e1-1.1,e1-.45]){ cyl(v, B===MT?sk:M.galv, .32,.7, x,2.65,cz,'z'); for(const s of [-1,1]) cyl(v, sk, .33,.05, x,2.65,cz+s*.34,'z'); }   // หม้อกรองอากาศ
-    cyl(v, E, .1,el, em,1.98,cz,'x'); cyl(v, E, .64,.28, e1+.14,1.06,cz,'x');
-    const a0=e1+.28, a1=x1-.15, ar=Math.min(w-.12,.92), ay=.42+ar;                                            // ไดชาร์จ กล่องต่อสาย
-    cyl(v, B.A, ar,a1-a0, (a0+a1)/2,ay,cz,'x'); cyl(v, B.A, ar*.8,.12, a1+.06,ay,cz,'x');
-    for(let k=1;k<4;k++) cyl(v, sk, ar+.015,.04, a0+(a1-a0)*k/4,ay,cz,'x');
-    const g4=n[3]==='4', py=g4 ? pc4Box(v, B.E, a1+.02,cz,a0+.25, ay+ar*.8+.02) : 0;                            // GEN4: กล่องต่อสาย + บอร์ดควบคุมท้ายเครื่อง
-    if(!g4) span(v, B.A, a0+.25,a1-.4, ay+ar-.15,ay+ar+.38, cz-w*.5,cz+w*.5);
-    decal(v, B.b, .9,.26, a1+.125,ay,cz, Math.PI/2);                                                         // ยี่ห้อที่ฝาท้ายไดชาร์จ
+    const rf_=Math.min(w-.25,.8), fy=.42+(H-.42)/2+.05, fx=x0+.76, e0=x0+1.25, e1=e0+L*.47, a0=e1+.28, a1=x1-.15, g4=n[3]==='4', xt=e0+.25;   // e = เครื่องยนต์, a = ไดชาร์จ, xt = แนวท่อไอเสีย (ตัวเครื่องอยู่ใน cummins.js)
+    buildSkid(B.kit, q, {x0:x0-.05,x1,cz,w}, B===MT?'rad':'cu');
+    const f=new THREE.Group(); f.position.set(fx,fy,cz); v.add(f); buildFan(B.kit, f, rf_); GENS.push({q:v,f});   // สั่น/หมุนตอนกด เดินเครื่อง Generator (ดู genMov)
+    const py=g4 ? pc4Box(v, B.E, a1+.02,cz,a0+.25, 2.02) : 0;                                                  // GEN4: กล่องต่อสาย + บอร์ดควบคุมท้ายเครื่อง
+    buildCummins(B.kit, v, {x0,x1,cz,w,H,e0,e1,a0,a1,fx,fy,rf:rf_}, {...B.o, n:att?8:6, base:g4?2.03:0});     // 2000 kVA = V16, 1500 kVA = V12
+    // ท่อไอเสียต่อจากข้ออ่อนบนเทอร์โบ (2.49): GEN1/2 ขึ้นเพดานเครื่องละ 2 ท่อ / GEN3, GEN4 รวมเป็นท่อเดียว
+    { const ym=att?top-fl:g4?3.05:2.78; for(const s of [-1,1]) cyl(q, M.galv, .14,ym-2.49, xt,(2.49+ym)/2,cz+s*.36);
+      if(!att){ cyl(q, M.galv, .17,.98, xt,ym,cz,'z'); cyl(q, M.galv, .2,top-fl-ym, xt,(ym+top-fl)/2,cz); } }
     if(att) pcBox(v, B.E, a0-.12, cz+w+.05, n[3]);                                                             // GEN1/2: ตู้ PowerCommand
     else if(!g4) dgcBox(v, B.E, a0+.76, cz+w+.04,cz+w+.5);                                                     // GEN3: ตู้ Basler DGC-2020 (พ้นปลายถังน้ำมัน GEN No.4)
     // ท่อลมร้อนหน้าหม้อน้ำถึงผนัง (GEN1/2 มีกล่องลดเสียงตามแบบ)
