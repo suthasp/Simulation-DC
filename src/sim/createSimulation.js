@@ -10,6 +10,7 @@ import { createTrees, tileUV, TILES } from './trees';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { createCutouts } from './fuseCutout';
+import { createInsulators } from './insulators';
 import { createGolfCart, golfLamps } from './golfcart';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
@@ -591,30 +592,23 @@ function animalGuard(p, x, y, z, r){                                            
   sq(GUARD_M.dk, r+.08, r+.08, .1, y);                                               // แคลมป์รัดเสา
   sq(GUARD_M.sl, .63, .63, .025, y-.097);                                            // ขอบจาน
 }
-function pin(p, x, y, z){ cyl(p, M.insul, .085,.1, x,y+.06,z); cyl(p, M.insul, .1,.09, x,y+.16,z, '', .07); cyl(p, M.insul, .05,.06, x,y+.23,z); }
-function strain(p, x, y, z, dir){ for(let i=0;i<4;i++) cyl(p, M.insul, .075,.05, x+dir*(.16+i*.14),y,z,'x'); cyl(p, M.galv, .016,.72, x+dir*.36,y,z,'x'); }
+const pin = (p, x, y, z, dir) => INS.pin(p, x, y, z, dir), AXV = {x:V(1,0,0), nx:V(-1,0,0), y:V(0,1,0), z:V(0,0,1)};
+const strain = (p, x, y, z, dir, drop) => INS.strain(p, x, y, z, dir>0?AXV.x:AXV.nx, {drop});              // → จุดเริ่มสาย
 const armZ = (p, x, y, w) => box(p, M.beam, .11,.12,w||2.5, x,y,PZ);
 // ดรอปเอาต์ฟิวส์คัตเอาต์ (fuseCutout.js): (p, x,y,z ของคอน, หันหน้า ry, ครึ่งความหนาคอน, ครึ่งความสูงคอน) → {a,b} จุดต่อสายบน/ล่าง
-const cutout = createCutouts(std);
+const cutout = createCutouts(std), INS = createInsulators(cutout.mat);                 // INS: ลูกถ้วยก้านตรง ลูกถ้วยแขวน ล่อฟ้า ลูกถ้วยแท่ง (insulators.js)
 // ดิสคอนเนกติงสวิตช์ติดตั้งแนวตั้งระหว่างคอนคู่: ราง ลูกถ้วย 2 ลูก และใบมีดทองแดง
 function disconnect(p, x, y, z){
   box(p, M.galv, .07,.95,.14, x+.12,y,z);
   for(const dy of [.3,-.3]){
-    cyl(p, M.insul, .045,.4, x+.36,y+dy,z,'x');
-    for(let k=0;k<5;k++) cyl(p, M.insul, .085,.035, x+.2+k*.075,y+dy,z,'x');
+    INS.post(p, x+.36,y+dy,z, AXV.x, .42,.04,.082,9);
     box(p, M.galv, .06,.1,.12, x+.59,y+dy,z); box(p, M.galv, .14,.03,.08, x+.66,y+dy*1.27,z);
   }
   box(p, M.copper, .035,.7,.07, x+.63,y,z+.02);
   const eye=mesh(p, new THREE.TorusGeometry(.04,.01,6,12), M.galv, x+.68,y-.18,z+.02); eye.rotation.y=Math.PI/2;
 }
-function la22(p, x, y, z){
-  cyl(p, M.galv, .016,.1, x,y-.02,z); cyl(p, M.galv, .075,.06, x,y+.06,z,'',.085);
-  cyl(p, M.insul, .058,.46, x,y+.32,z);
-  for(let k=0;k<5;k++) cyl(p, M.insul, .1,.035, x,y+.15+k*.075,z,'',.07);
-  cyl(p, M.galv, .085,.06, x,y+.58,z,'',.072); cyl(p, M.galv, .014,.1, x,y+.66,z);
-  return y+.7;
-}
-function arrester(p, x, y, z){ cyl(p, M.insul, .045,.3, x,y+.2,z); cyl(p, M.galv, .02,.08, x,y+.38,z); }
+const la22 = (p, x, y, z) => INS.arrester(p, x, y, z, {H:.7, n:17, ry:Math.PI/2}).y;
+const arrester = (p, x, y, z, ry) => INS.arrester(p, x, y+.06, z, {ry});                              // y = กึ่งกลางคอน → จุดต่อสายบน
 
 function highVoltage(p){
   const x1=FX[0]-9.7, x2=FX[0]-6.6, x3=FX[0]-3.5, x9=trX(4)+1.3, x10=trX(5)+1.1;
@@ -622,25 +616,27 @@ function highVoltage(p){
   all.forEach(x => pole(p, x, 11.7, undefined, 3.6));   // ที่ป้องกันสัตว์ทุกต้นในแนวเสาหม้อแปลง TR1–TR6 (รวม 3 ต้นต้นสายฝั่งอาคาร)
 
   // วงจรบน: ตลอดแนว
-  all.forEach(x => { armZ(p,x,YA-.3); PH.forEach(z => pin(p,x,YA-.24,PZ+z)); });
-  for(let i=0;i<all.length-1;i++) PH.forEach(z => sagWire(p, V(all[i],YA,PZ+z), V(all[i+1],YA,PZ+z), .16));
+  const SE=.73, DE=[x1,x10];                                       // เสาต้นสาย/ปลายสาย: ใช้ลูกถ้วยแขวนแทนลูกถ้วยก้านตรง (SE = ความยาวพวง)
+  all.forEach(x => { armZ(p,x,YA-.3); if(!DE.includes(x)) PH.forEach(z => pin(p,x,YA-.24,PZ+z)); });
+  for(let i=0;i<all.length-1;i++) PH.forEach(z => sagWire(p, V(all[i]+(i?0:SE),YA-(i?0:.02),PZ+z), V(all[i+1]-(all[i+1]===x10?SE:0),YA-(all[i+1]===x10?.02:0),PZ+z), .16));
   const xr=-35.7;                                                  // เสาริมกำแพงหน้า: ดรอปเอาต์ + กับดักฟ้าผ่า + เคเบิลลงใต้ดิน (เสาต้นทางบนแนวสายเข้า)
-  PH.forEach(z => { sagWire(p, V(xr+.75,YA,PZ+z), V(x1,YA,PZ+z), .2); strain(p,xr,YA-.02,PZ+z,1); strain(p,x1,YA-.02,PZ+z,-1); strain(p,x10,YA-.02,PZ+z,-1); });   // สายสุดที่เสาริมกำแพง (ปลายสายยึดลูกถ้วยแขวน)
+  PH.forEach(z => { const y=YA-.02, w=PZ+z; sagWire(p, V(xr+SE,y,w), V(x1-SE,y,w), .2); strain(p,xr,y,w,1,.22); strain(p,x1,y,w,-1,.22); strain(p,x1,y,w,1); strain(p,x10,y,w,-1,.22);
+    tube(p, M.wire, [V(x1-SE+.03,y,w),V(x1-.5,y-.2,w+.05),V(x1,y-.33,w+.17),V(x1+.5,y-.2,w+.05),V(x1+SE-.03,y,w)], .018, 24); });   // สายสุดที่เสาริมกำแพง (ปลายสายยึดลูกถ้วยแขวน)
   pole(p, xr, 11.7); armZ(p,xr,YA-.3);
   for(const y of [9.3,7.5]) for(const dx of [-.07,.07]) box(p, M.beam, .06,.1,2.4, xr+dx,y,PZ);           // คอนคู่ชุดดรอปเอาต์ / ชุดกับดัก
   for(const y of [9.0,7.2]) for(const s of [-1,1]) bar(p, M.galv, V(xr,y-.7,PZ), V(xr,y,PZ+s*.9), .025);  // ขาค้ำคอน
   PH.forEach((z0,k) => { const z=PZ+z0*.95, f=xr+.12;
-    const co=cutout(p,xr,9.3,z,Math.PI/2,.1,.05); arrester(p,xr+.1,7.5,z);
-    tube(p, M.wire, [V(xr+.25,YA-.05,PZ+z0),V(xr+.55,YA-.5,PZ+z0*.98),V(co.a.x+.22,10.0,z),co.a], .018, 20);          // สายแยกจากสายเมนลงดรอปเอาต์
-    tube(p, M.black, [co.b,V(co.b.x+.06,8.75,z),V(f+.3,8.35,z),V(xr+.45,7.9,z),V(xr+.2,7.75,z),V(xr+.38,6.6,PZ+z0*.6),V(xr+.3,5.0,PZ+.3+k*.06),V(xr+.24,3.9,PZ+.22)], .03, 40);   // เคเบิลลงผ่านกับดัก
+    const co=cutout(p,xr,9.3,z,Math.PI/2,.1,.05), la=arrester(p,xr+.07,7.5,z,Math.PI/2);
+    tube(p, M.wire, [V(xr+SE,YA-.03,PZ+z0),V(xr+.74,YA-.5,PZ+z0*.98),V(co.a.x+.22,10.0,z),co.a], .018, 20);          // สายแยกจากสายเมนลงดรอปเอาต์
+    tube(p, M.black, [co.b,V(co.b.x+.06,8.75,z),V(f+.3,8.35,z),V(xr+.42,8.0,z),V(xr+.34,7.5,z),V(xr+.38,6.6,PZ+z0*.6),V(xr+.3,5.0,PZ+.3+k*.06),V(xr+.24,3.9,PZ+.22)], .03, 40); tube(p, M.wire, [la,V(xr+.12,8.04,z),V(xr+.28,8.1,z),V(xr+.42,8.0,z)], .012, 12);   // เคเบิลลงผ่านกับดัก
   });
   cyl(p, M.galv, .09,3.9, xr+.24,1.95,PZ+.22); cyl(p, M.galv, .11,.1, xr+.24,3.9,PZ+.22);           // ท่อร้อยเคเบิลลงดิน
   for(const y of [1.2,2.6]) span(p, M.galv, xr+.12,xr+.36, y,y+.05, PZ+.1,PZ+.34);
   // วงจรล่าง: P3 ถึงกลางโครง
   const low=[x2,x3,FX[0],FX[1],FX[2]];
-  low.forEach(x => { armZ(p,x,YB-.3); PH.forEach(z => pin(p,x,YB-.24,PZ+z)); });
-  for(let i=0;i<low.length-1;i++) PH.forEach(z => sagWire(p, V(low[i],YB,PZ+z), V(low[i+1],YB,PZ+z), .16));
-  PH.forEach(z => strain(p,FX[2],YB-.02,PZ+z,-1));
+  low.forEach(x => { armZ(p,x,YB-.3); if(x!==FX[2]) PH.forEach(z => pin(p,x,YB-.24,PZ+z)); });
+  for(let i=0;i<low.length-1;i++) PH.forEach(z => sagWire(p, V(low[i],YB,PZ+z), V(low[i+1]-(low[i+1]===FX[2]?SE:0),YB,PZ+z), .16));
+  PH.forEach(z => strain(p,FX[2],YB-.02,PZ+z,-1,.22));
 
   // โครงคานหน้าหม้อแปลง TR1–TR4 และสายลงแต่ละเครื่อง
   for(let b=0;b<4;b++){
@@ -648,10 +644,10 @@ function highVoltage(p){
     for(const y of [7.5,5.1]) box(p, M.beam, GAP+.3,.13,.13, c,y,PZ+.2);
     for(let k=0;k<3;k++){
       const x=c+(k-1)*1.12, z=PZ+.38, sx=x+.3;
-      const co=cutout(p,x,7.5,PZ+.2,0,.065,.065); arrester(p,x+.2,5.1,PZ+.2);
+      const co=cutout(p,x,7.5,PZ+.2,0,.065,.065), la=arrester(p,x+.2,5.1,PZ+.2,Math.PI/2);
       tube(p, M.wire, [V(sx,src-.12,PZ+PH[k]),V(sx-.05,src-.6,PZ+PH[k]*.9),V(x-.14,(src+7.7)/2,PZ+PH[k]*.5+.15),V(x-.03,8.1,co.a.z-.02),co.a], .017, 30);
       tube(p, M.wire, [co.b,V(x,6.98,co.b.z+.01),V(x-.02,6.7,z-.02),V(x+.13,6.1,z),V(x+.03,5.5,z),V(x,5.1,z),V(c+(k-1)*.75,4.4,PZ+.25),V(c+(k-1)*.06,3.45,PZ+.2)], .02, 36);
-      tube(p, M.wire, [V(x+.12,6.1,z),V(x+.21,5.8,z-.06),V(x+.2,5.5,PZ+.2)], .011, 10);
+      tube(p, M.wire, [V(x+.12,6.1,z),V(x+.21,5.8,z-.06),la], .011, 10);
     }
     // ท่อร้อยสายลงหลังหม้อแปลง
     tube(p, M.galv, [V(c,3.5,PZ+.2),V(c,2.8,PZ+.2),V(c,1.7,PZ+.2),V(c,1.15,PZ+.35),V(c,1.02,PZ+.9),V(c,1.0,-2.6),V(c,1.15,-1.6),V(c,1.9,-1.22),V(c,2.75,-1.15),V(c,2.9,-.95)], .07, 60);
@@ -660,9 +656,9 @@ function highVoltage(p){
   [x9,x10].forEach(x => {
     armZ(p,x,9.5,2.3); armZ(p,x,7.7,2.3); armZ(p,x,5.8,2.3);
     PH.forEach((z0,k) => {
-      const z=PZ+z0*.95, f=x-.2, co=cutout(p,x,9.5,z,-Math.PI/2,.055,.06); pin(p,x-.02,7.7,z); arrester(p,x,5.8,z);
-      tube(p, M.wire, [V(x-.5,YA-.05,PZ+z0),V(x-.62,YA-.7,z),V(co.a.x-.16,10.2,z),co.a], .018, 24);
-      tube(p, M.wire, [co.b,V(co.b.x-.03,8.95,z),V(f-.06,8.5,z),V(f-.02,7.75,z),V(f-.12,6.9,z),V(f,5.8,z),V(x-.2,4.6,PZ+z0*.5),V(x-.2,3.5,PZ+.05+k*.05)], .02, 40);
+      const z=PZ+z0*.95, f=x-.2, co=cutout(p,x,9.5,z,-Math.PI/2,.055,.06), la=arrester(p,x,5.8,z); pin(p,x-.055,7.7,z,AXV.nx);
+      tube(p, M.wire, [V(x-SE,YA-.03,PZ+z0),V(x-.72,YA-.7,z),V(co.a.x-.16,10.2,z),co.a], .018, 24);
+      tube(p, M.wire, [co.b,V(co.b.x-.03,8.95,z),V(f-.08,8.4,z),V(x-.302,7.7,z),V(f-.12,6.9,z),V(f,5.8,z),V(x-.2,4.6,PZ+z0*.5),V(x-.2,3.5,PZ+.05+k*.05)], .02, 40); tube(p, M.wire, [la,V(x-.05,6.4,z),V(x-.2,6.62,z),V(f-.12,6.75,z)], .011, 12);
     });
     tube(p, M.galv, [V(x-.2,3.55,PZ+.1),V(x-.2,2.4,PZ+.1),V(x-.2,0,PZ+.1)], .085, 10);
   });
@@ -670,9 +666,9 @@ function highVoltage(p){
   for(const y of [9.6,8.8]) armZ(p,x1,y,2.6);
   armZ(p,x1,7.0,2.9);
   PH.forEach((z0,k) => {
-    const z=PZ+z0; disconnect(p,x1,9.2,z); arrester(p,x1+.1,7.0,z);
-    tube(p, M.wire, [V(x1+.5,YA-.1,z),V(x1+.9,10.6,z),V(x1+.85,9.85,z),V(x1+.7,9.58,z)], .018, 20);
-    tube(p, M.wire, [V(x1+.7,8.82,z),V(x1+.7,8.3,z),V(x1+.45,7.4,z),V(x1+.32,6.4,PZ+z0*.85),V(x1+.3,6.1,PZ+z0*.75),V(x1+.28,5.0,PZ+.1+k*.04)], .032, 30);
+    const z=PZ+z0; disconnect(p,x1,9.2,z); const la=arrester(p,x1,7.0,z);
+    tube(p, M.wire, [V(x1+SE,YA-.03,z),V(x1+.92,10.6,z),V(x1+.85,9.85,z),V(x1+.7,9.58,z)], .018, 20);
+    tube(p, M.wire, [V(x1+.7,8.82,z),V(x1+.7,8.3,z),V(x1+.45,7.4,z),V(x1+.32,6.4,PZ+z0*.85),V(x1+.3,6.1,PZ+z0*.75),V(x1+.28,5.0,PZ+.1+k*.04)], .032, 30); tube(p, M.wire, [la,V(x1+.08,7.62,z),V(x1+.3,7.72,z),V(x1+.5,7.55,z)], .012, 12);
   });
   for(const d of [0,.24]) cyl(p, M.galv, .1,5, x1+.28+d*.2,2.5,PZ+.12+d);
   // เสาสวิตช์ตัดตอน
@@ -680,7 +676,7 @@ function highVoltage(p){
   PH.forEach(z0 => {
     const z=PZ+z0; box(p, M.galv, .5,.12,.22, x2+.15,8.33,z);
     const co=cutout(p,x2,9.35,z,-Math.PI/2,.055,.06);                                        // ดรอปเอาต์ฟิวส์ก่อนเข้าสวิตช์
-    for(const d of [-.14,.42]) { const o=cyl(p, M.insul, .07,.36, x2+d,8.56,z,'',.05); o.rotation.z=d>0?-.35:.35; }
+    for(const d of [-.14,.42]) INS.post(p, x2+d,8.56,z, V(d>0?.343:-.343,.939,0), .36,.036,.074,8);
     tube(p, M.wire, [V(x2-.7,YA-.06,z),V(x2-.78,YA-.6,z+.06),V(x2-.62,YB-.3,z+.18),V(co.a.x-.14,9.95,z+.04),co.a], .017, 26);   // ต่อจากสายวงจรบน
     tube(p, M.wire, [co.b,V(co.b.x-.08,8.92,z),V(x2-.19,8.7,z)], .017, 22);
     tube(p, M.wire, [V(x2+.5,8.74,z),V(x2+1.0,8.9,z),V(x2+1.1,9.8,z),V(x2+1.3,YB-.12,z)], .017, 22);
@@ -1121,7 +1117,7 @@ function trRack(root, i){
   decal(t, cDanger, .19,.19, -.02,2.3,1.524);
   decal(t, plate(TR[i].name,'#b9b7ad','#55534d'), .32,.21, .5,2.32,1.524);
   decal(t, cQtc, .34,.26, 1.335,1.0,.2, Math.PI/2);
-  cyl(t, M.insul, .05,.3, .8,1.69,.35); cyl(t, M.galv, .06,.06, .8,1.87,.35);
+  INS.post(t, .8,1.69,.35, AXV.y, .32,.04,.075,7); cyl(t, M.galv, .06,.06, .8,1.87,.35);
 
   // ท่อร้อยสายจากตู้โค้งไปที่เสาสูง
   tube(g, M.galv, [V(-.7,D+1.52,1.3),V(-.7,D+.8,1.32),V(-.62,D+.4,1.33),V(-.2,D+.26,1.33),V(1.0,D+.3,1.28),V(1.65,D+.5,1.0),V(1.95,D+.95,.65),V(2.0,D+1.5,.5)], .085, 60);
@@ -1131,11 +1127,11 @@ function trRack(root, i){
   for(const [y,w] of [[11.4,2.6],[10.2,2.5],[8.9,2.4]]) arm(y,w);
   box(g, M.beam, .12,.13,2.6, X-.16,11.4,0);
   PH.forEach((z,k) => {
-    pin(g,X+.16,11.46,z); strain(g,X-.2,11.4,z,-1); const co=cutout(g,X+.16,10.2,z,-Math.PI/2,.06,.065); arrester(g,X+.16,8.9,z);
+    pin(g,X+.16,11.46,z); strain(g,X-.2,11.4,z,-1); const co=cutout(g,X+.16,10.2,z,-Math.PI/2,.06,.065); const la=arrester(g,X+.16,8.9,z);
     if(i===7) tube(g, M.wire, [V(X-.9,11.4,z),V(X-.5,11.95,z),V(X+.16,11.75,z),V(X+.6,11.4,z)], .018, 18);
     tube(g, M.wire, [V(X+.16,11.7,z),V(X+.5,11.2,z),V(X+.12,10.78,z),co.a], .016, 18);
     tube(g, M.wire, [co.b,V(co.b.x-.05,9.62,z),V(X-.2,9.2,z),V(X-.25,8.4,z*.8+.05),V(X-.42,7.4,z*.35+.3),V(2.0+(k-1)*.04,D+1.45,.5)], .022, 30);
-    tube(g, M.wire, [V(X-.22,9.2,z),V(X+.0,9.5,z),V(X+.16,9.3,z)], .011, 10);
+    tube(g, M.wire, [V(X-.22,9.2,z),V(X+.02,9.5,z),la], .011, 10);
   });
 }
 const cQtc = cv(160,120,(g,w,h)=>{ g.fillStyle='#8e9091'; g.fillRect(0,0,w,h); g.fillStyle='#22262b'; g.font='900 62px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('QTC',w/2,h/2+3); });
@@ -1179,7 +1175,7 @@ function meterPole(p, x, top, z){
   // VT 2 ลูก ระหว่างเฟส: ตัวกล่องเทาเหลี่ยมมุมมน บุชชิ่งบน
   for(const d of [(PH[0]+PH[1])/2, (PH[1]+PH[2])/2]){
     const px=x+d; span(p, vtM, px-.16,px+.16, yc+.06,yc+.46, z-.15,z+.15); span(p, vtM, px-.13,px+.13, yc+.46,yc+.52, z-.12,z+.12);
-    cyl(p, M.insul, .05,.22, px,yc+.63,z); for(let i=0;i<3;i++) cyl(p, M.insul, .08,.025, px,yc+.56+i*.06,z);
+    INS.post(p, px,yc+.63,z, AXV.y, .24,.034,.074,5);
   }
   // สายลงกล่องมิเตอร์ และกล่องมิเตอร์บนเสา
   tube(p, M.black, [V(x,yc-.05,z+.12),V(x+.05,yc-1.5,z+.16),V(x+.02,3.4,z+.16)], .02, 6);
@@ -1224,11 +1220,11 @@ function rackSite(p){
   for(const s of [-1,1]) tube(p, M.galv, [V(sx+s*.9,top-.1,rz),V(sx,top-.9,rz)], .025, 2);   // ค้ำคอน
   PH.forEach((d,k) => {
     const x=sx+d;
-    for(let i=0;i<4;i++) cyl(p, M.insul, .075,.05, x,top+.05,rz+.16+i*.14,'z');               // ลูกถ้วยแขวนรับแรงดึง
+    INS.strain(p, x,top+.05,rz, AXV.z, {drop:.05});               // ลูกถ้วยแขวนรับแรงดึง
     sagWire(p, V(x,top+.05,zs[0]), V(x,top+.05,rz+.75), .45);
     // ล่อฟ้า 22kV ตั้งบนคอนล่าง: สายต่อตรงจากลูกถ้วยรับแรงดึงลงขั้วบน
     const ax=sx+d*.85, at=la22(p, ax,8.66,rz);
-    tube(p, M.wire, [V(x,top+.05,rz+.2),V(x-.15,top-.4,rz+.25),V(ax+(x-sx)*.12,9.9,rz+.2),V(ax,at+.12,rz+.05),V(ax,at,rz)], .017, 30);
+    tube(p, M.wire, [V(x,top+.05,rz+.74),V(x-.06,top-.35,rz+.66),V(ax+(x-sx)*.12,9.9,rz+.2),V(ax,at+.12,rz+.05),V(ax,at,rz)], .017, 30);
     // หัวเคเบิลต่อที่ขั้วบนล่อฟ้า สายเคเบิลโค้งข้ามคอนออกด้านข้าง แล้วลงรวมเข้าท่อใต้กรวยกันฝน
     const o=Math.sign(d)||1, ox=ax+o*.22;
     tube(p, M.black, [V(ax,at,rz+.04),V(ax+o*.06,at+.32,rz+.14),V(ox,at+.25,rz+.2),V(ox+o*.05,8.4,rz+.24),V(ox,7.4,rz+.26),
@@ -5932,7 +5928,7 @@ function canal(p){
             g.fillStyle='#fff'; g.fillRect(6,40,w-12,50); g.fillStyle='#c0262c'; g.font='bold 34px Arial'; g.fillText('Q',w/2-18,78); g.fillStyle='#1d4f9a'; g.fillText('TC',w/2+14,78); }), .3,.3, tx,t1-.32,tz+.57, 0);
           decal(p, cv(64,32,(g,w,h)=>{ g.fillStyle='#ddd'; g.fillRect(0,0,w,h); g.fillStyle='#c0262c'; g.font='9px Arial'; g.fillText('CAPACITY',4,12); g.fillText('1 4 4 0 1',6,26); }), .16,.08, tx-.5,t1-.3,tz+.57, 0);
           const hv=[-.28,0,.28].map(dx=>V(tx+dx,t1+.55,tz-.05));
-          for(const q of hv){ for(let k=0;k<4;k++) cyl(p, por, .065-.015*(k%2),.11, q.x,t1+.12+k*.11,q.z); cyl(p, gv, .015,.08, q.x,q.y,q.z); }   // ขั้วแรงสูง (กระเบื้องสีดำ)
+          for(const q of hv){ INS.post(p, q.x,t1+.3,q.z, AXV.y, .46,.038,.072,8, por); cyl(p, gv, .015,.08, q.x,q.y,q.z); }   // ขั้วแรงสูง (กระเบื้องสีดำ)
           for(let i=0;i<4;i++) cyl(p, wh, .035,.2, tx-.3+i*.2,t1+.16,tz-.3);                                         // ขั้วแรงต่ำด้านหลัง
           // คอนเหล็กชุบกัลวาไนซ์ยึดหน้าเสา
           span(p, gv, X[0]-.35,X[1]+.1, yC-.07,yC+.07, tz+.13,tz+.19); span(p, gv, X[0]-.1,X[1]+.1, yC-.3,yC-.18, tz+.13,tz+.19);   // คอนคู่บนหัวเสา
@@ -5941,15 +5937,15 @@ function canal(p){
           for(const x of X) for(const y of [yC,yC-.24,yB,yA]) span(p, gv, x-.16,x+.16, y-.1,y+.1, tz+.19,tz+.2);        // แผ่นยึด
           const px=[tx-.75,tx-.05,tx+.6];
           // ลูกถ้วยแขวน (ถ้วยดำ 4 ลูก) ห้อยเอียงจากคอนบน
-          const ins=px.map(x=>{ const g=new THREE.Group(); g.position.set(x,yC-.05,tz+.32); g.rotation.z=.45; p.add(g);
-            for(let k=0;k<4;k++) cyl(g, por, .075,.05, 0,-.08-k*.1,0); cyl(g, gv, .012,.42, 0,-.2,0);
-            return V(x+Math.sin(.45)*.42, yC-.05-Math.cos(.45)*.42, tz+.32); });
+          const ins=px.map(x=>{ const g=new THREE.Group(); g.position.set(x,yC-.05,tz+.32); g.rotation.z=.45; p.add(g); span(p, gv, x-.012,x+.012, yC-.065,yC-.035, tz+.19,tz+.34);
+            INS.strain(g, 0,0,0, V(0,-1,0), {pitch:.085,R:.068,first:.11,mat:por});
+            return V(x+Math.sin(.45)*.47, yC-.05-Math.cos(.45)*.47, tz+.32); });
           // ดรอปเอาต์ฟิวส์เอียง + จานกันนก
           const fz=tz+.32, co=px.map(x=>cutout(p,x,yB,tz+.16,0,.03,.07)), fb=co.map(c=>c.b), gd=new THREE.MeshStandardMaterial({color:0xdfe8ee,transparent:true,opacity:.35,side:THREE.DoubleSide});
           for(const c of co) mesh(p, new THREE.CircleGeometry(.11,20).rotateX(-Math.PI/2), gd, c.a.x,c.a.y+.075,c.a.z);
           ins.forEach((q,i)=>{ tube(p, blk, [q, V(q.x-.06,yB+.42,co[i].a.z), co[i].a], .012, 10); });
           // ล่อฟ้า (arrester ดำ ครีบ) บนคอนล่าง
-          const ar=[tx-.85,tx-.1,tx+.45].map(x=>{ for(let k=0;k<3;k++) cyl(p, por, .055-.012*(k%2),.07, x,yA+.1+k*.07,tz+.3); cyl(p, gv, .015,.06, x,yA+.33,tz+.3); return V(x,yA+.36,tz+.3); });
+          const ar=[tx-.85,tx-.1,tx+.45].map(x=>INS.arrester(p, x,yA+.06,tz+.16, {mat:por}));
           // สายดำ: ฟิวส์ → ล่อฟ้า → ขั้วแรงสูง (ห้อยโค้ง), สายจากฟิวส์ขวาลงตามเสาขวา
           fb.forEach((q,i)=>{ tube(p, blk, [q, V(q.x-.1,yA+.9,q.z+.05), V(ar[i].x+.05,yA+.55,ar[i].z), ar[i]], .014, 14);
             const h=hv[i]; tube(p, blk, [q, V(q.x-.25+i*.15,yA-.2,q.z+.1), V(h.x+(i-1)*.25,t1+1.0,h.z+.2), h], .016, 24); });
