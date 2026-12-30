@@ -1,3 +1,15 @@
+import type { ReactNode } from 'react';
+
+/** กลุ่มปุ่มในแถบเมนู พร้อมชื่อกลุ่ม (data-en: ข้อความที่สลับเมื่อเปลี่ยนภาษา) */
+function Group({ id, th, en, children }: { id: string; th: string; en: string; children: ReactNode }) {
+  return (
+    <div className="grp" id={id} role="group" aria-labelledby={`${id}L`}>
+      <div className="lbl"><span id={`${id}L`} data-en={en}>{th}</span></div>
+      <div className="btns">{children}</div>
+    </div>
+  );
+}
+
 /** เมนูมุมมอง */
 export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
   return (
@@ -7,25 +19,35 @@ export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
       </button>
       <nav className="bar" id="menu" aria-label="มุมมอง">
         <div className="row">
-          <button id="bHome" type="button" data-en="TR View">มุมมอง TR</button>
-          <div className="trs" id="trs"></div>
-          <button id="bFront" type="button" data-en="TOC-RST front view">มุมมองหน้า TOC-RST</button>
-          <button id="bOffice" type="button" data-en="Office window">มองจากห้องทำงาน</button>
-          <button id="bCC" type="button" data-en="Call Center window">มองจากตึก Call Center</button>
-          <button id="bGen" type="button" aria-pressed="false" data-en="Generator room">ภายในห้อง Generator</button>
-          <button id="bMsc" type="button" aria-pressed="false" data-en="MSC 1F">MSC ชั้น 1</button>
-          <button id="bF2" type="button" aria-pressed="false" data-en="MSC 2F">MSC ชั้น 2</button>
-          <button id="bF3" type="button" aria-pressed="false" data-en="MSC 3F">MSC ชั้น 3</button>
-          <button id="bF4" type="button" aria-pressed="false" data-en="MSC 4F">MSC ชั้น 4</button>
+          <Group id="gView" th="มุมมอง" en="Views">
+            <button id="bFront" type="button" data-en="TOC-RST front">หน้า TOC-RST</button>
+            <button id="bOffice" type="button" data-en="Office window">ห้องทำงาน</button>
+            <button id="bCC" type="button" data-en="Call Center">ตึก Call Center</button>
+            <button id="bSky" type="button" data-en="Sun / Moon">ดวงอาทิตย์/จันทร์</button>
+          </Group>
+          <Group id="gMsc" th="อาคาร MSC" en="MSC Building">
+            <button id="bMsc" type="button" aria-pressed="false" data-en="Floor 1">ชั้น 1</button>
+            <button id="bF2" type="button" aria-pressed="false" data-en="Floor 2">ชั้น 2</button>
+            <button id="bF3" type="button" aria-pressed="false" data-en="Floor 3">ชั้น 3</button>
+            <button id="bF4" type="button" aria-pressed="false" data-en="Floor 4">ชั้น 4</button>
+          </Group>
+          <Group id="gTool" th="เครื่องมือ" en="Tools">
+            <button id="bFence" type="button" aria-pressed="true" data-en="Show fence">แสดงรั้ว</button>
+            <button id="bGate" type="button">เปิดประตู</button>
+            <button id="bChar" type="button" aria-haspopup="dialog" data-en="Character" onClick={onCharacters}>เลือกตัวละคร</button>
+            <button id="bLang" type="button"></button>
+          </Group>
         </div>
         <div className="row">
-          <div className="trs" id="gns"></div>
-          <button id="bRun" type="button" aria-pressed="false">เดินเครื่อง Generator</button>
-          <button id="bSky" type="button" data-en="Sun / Moon">ดวงอาทิตย์/ดวงจันทร์</button>
-          <button id="bFence" type="button" aria-pressed="true" data-en="Show fence">แสดงรั้ว</button>
-          <button id="bGate" type="button">เปิดประตู</button>
-          <button id="bChar" type="button" aria-haspopup="dialog" data-en="Choose character" onClick={onCharacters}>เลือกตัวละคร</button>
-          <button id="bLang" type="button"></button>
+          <Group id="gTr" th="หม้อแปลง" en="Transformers">
+            <button id="bHome" type="button" data-en="Overview">ภาพรวม</button>
+            <div className="trs" id="trs"></div>
+          </Group>
+          <Group id="gGen" th="เครื่องกำเนิดไฟฟ้า" en="Generators">
+            <div className="trs" id="gns"></div>
+            <button id="bGen" type="button" aria-pressed="false" data-en="Room view">ภายในห้อง</button>
+            <button id="bRun" type="button" aria-pressed="false">เดินเครื่อง</button>
+          </Group>
         </div>
       </nav>
     </>

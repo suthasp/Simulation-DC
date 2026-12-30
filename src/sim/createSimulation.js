@@ -7412,10 +7412,11 @@ const genGo = no => { if(no===8){ const g=GENRM.g8, c=g.p.localToWorld(V(g.x,g.y
   fitView(() => ({x:c.x, y:c.y+1.2, z:c.z, az:Math.PI/2+.55, el:.62, r:9.5*Math.max(1,1.2/camera.aspect)})); GC=no; genCut.set(true); };
 // MSC_VIEW: ปุ่มดูภายในอาคาร MSC ชั้น 1 และ GEN1–GEN4 (ตัดอาคารเหนือ MSC.cut ออก แบบเดียวกับปุ่มห้อง Generator)
 const mscFar = () => clamp(Math.max(Math.min(75/camera.aspect,95), 53/camera.aspect+8),50,150);   // ระยะกล้องชั้น 1 และ 2  จอแนวตั้ง: ถอยจนเห็นครบทั้งความยาวตึก
+const barLift = () => getComputedStyle($('bMenu')).display==='none' ? 24/canvas.clientHeight*2*mscFar()*Math.tan(camera.fov*Math.PI/360) : 0;   // จอที่มีแถบปุ่มด้านล่าง: เลื่อนตึกขึ้น 24 px ไม่ให้แถบบังขอบล่าง
 const mscGo = k => { const R=MSC.R, g=MSC.gens[k], c=R.p.localToWorld(g ? V(g.px??g.x,0,g.pz??g.z) : V((BLD.x0+BLD.x1)/2,0,(BLD.z0+ZN)/2));
   // GEN1/2 เล็งที่ตู้ควบคุม (px,pz) จากฝั่งหน้าตู้ ซูมเข้าแล้วเห็นหน้าปัด
   const v = () => g ? {x:c.x, y:MSC.fl+(g.py||(g.px?1.5:1.2)), z:c.z, az:Math.PI/2+(g.da||(g.px?-.75:.55)), el:.62, r:9.5*Math.max(1,1.2/camera.aspect)}
-              : {x:c.x+2.5, y:1, z:c.z, az:Math.PI/2, el:1.25, r:mscFar()};
+              : {x:c.x+2.5+barLift(), y:1, z:c.z, az:Math.PI/2, el:1.25, r:mscFar()};
   fitView(v); MSC.k=k; GC=g?g.no:0; genCut.set(true, R); };
 // การ์ดข้อมูล GEN แบบเดียวกับการ์ด TR (ข้อมูลจาก GEN): GC = เลขเครื่องที่เลือก 1–8, 0 = ไม่แสดง
 function gcText(){ const g=GEN[GC], on=!!g && (GC===8 || genCut.on && genCut.R===(GC<5 ? MSC.R : GENRM)); $('gcard').hidden=!on;
@@ -7426,14 +7427,14 @@ function gcText(){ const g=GEN[GC], on=!!g && (GC===8 || genCut.on && genCut.R==
   $('gStat').textContent = genRun && genRun.on ? L('เดินเครื่อง','Running') : L('พร้อมใช้งาน (Standby)','Standby'); }
 // ดูชั้น 2 (ห้องเครื่อง SW & OMC ห้องทำงาน บันได) / ชั้น 3 (ห้องเครื่อง) / ชั้น 4 (ห้อง Server ห้องทำงาน)
 const f2Go = (F=F2) => { const c=F.R.p.localToWorld(V((BLD.x0+BLD.x1)/2,0,(BLD.z0+ZN)/2));
-  fitView(() => ({x:c.x+2.5, y:F.fl, z:c.z, az:Math.PI/2, el:1.25, r:mscFar()})); genCut.set(true, F.R); };
+  fitView(() => ({x:c.x+2.5+barLift(), y:F.fl, z:c.z, az:Math.PI/2, el:1.25, r:mscFar()})); genCut.set(true, F.R); };
 $('bF2').onclick = () => { if(genCut.on && genCut.R===F2.R){ select(-1); return; } setMenu(false); f2Go(); };
 $('bF3').onclick = () => { if(genCut.on && genCut.R===F3.R){ select(-1); return; } setMenu(false); f2Go(F3); };
 $('bF4').onclick = () => { if(genCut.on && genCut.R===F4.R){ select(-1); return; } setMenu(false); f2Go(F4); };
 $('bMsc').onclick = () => { if(genCut.on && genCut.R===MSC.R && MSC.k<0){ select(-1); return; } setMenu(false); mscGo(-1); };
-MSC.gens.forEach((g,k) => { const b=document.createElement('button'); onDispose(()=>b.remove()); b.type='button'; b.className='gn'; b.textContent=GEN[g.no].n; b.dataset.no=g.no; b.setAttribute('aria-pressed','false');
+MSC.gens.forEach((g,k) => { const b=document.createElement('button'); onDispose(()=>b.remove()); b.type='button'; b.className='gn'; b.textContent='GEN '+g.no; b.dataset.no=g.no; b.setAttribute('aria-pressed','false');
   b.onclick=()=>{ if(genCut.on && genCut.R===MSC.R && MSC.k===k){ mscGo(-1); return; } setMenu(false); mscGo(k); }; $('gns').appendChild(b); });
-[5,6,7,8].forEach(no => { const b=document.createElement('button'); onDispose(()=>b.remove()); b.type='button'; b.className='gn'; b.textContent=GEN[no].n; b.dataset.no=no; b.setAttribute('aria-pressed','false');
+[5,6,7,8].forEach(no => { const b=document.createElement('button'); onDispose(()=>b.remove()); b.type='button'; b.className='gn'; b.textContent='GEN '+no; b.dataset.no=no; b.setAttribute('aria-pressed','false');
   b.onclick=()=>{ if(GC===no && !$('gcard').hidden){ if(no===8) select(-1); else genRoomGo(); return; } setMenu(false); genGo(no); }; $('gns').appendChild(b); });
 listen(window, 'keydown', e => {
   if(e.ctrlKey||e.metaKey||e.altKey) return;
@@ -8205,7 +8206,7 @@ const genRun = (() => { const N=56, P=[], D=[], S=[];
       if(!o.visible) return; r.k=clamp(r.k+(r.on?.02:-.012),0,1); if(!r.on&&r.k===0){ o.visible=false; return; }
       U.on.value=still?(r.on?1:0):r.k; U.dk.value=r.on?Math.exp(-(now-r.t0)/4000):0; U.t.value=still?2.6:now/1000%1000; U.h.value=renderer.domElement.height; U.lt.value=1-.55*Math.min(1,lampU.lmA.value); dirty=true; } };
   return r; })();
-function genText(){ $('bRun').textContent = genRun && genRun.on ? L('หยุดเครื่อง Generator','Stop generators') : L('เดินเครื่อง Generator','Start generators'); $('bRun').setAttribute('aria-pressed', !!(genRun&&genRun.on)); if(typeof gcText==='function') gcText(); }
+function genText(){ $('bRun').textContent = genRun && genRun.on ? L('หยุดเครื่อง','Stop all') : L('เดินเครื่อง','Start all'); $('bRun').setAttribute('aria-pressed', !!(genRun&&genRun.on)); if(typeof gcText==='function') gcText(); }
 $('bRun').onclick = () => {
   const v=!genRun.on; genRun.set(v);
   if(v && !genCut.on && GC!==8 && !(sv.on && genDoor.inside(goal.x,goal.z))){ select(-1, false, {x:3.5, y:11, z:65, az:.95, el:.3, r:clamp(34/Math.min(1,camera.aspect*1.2),34,70)}); touched = true; }   // มองเห็นห้อง Generator และปล่องไอเสียบนดาดฟ้าตึกใหญ่
