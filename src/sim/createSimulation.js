@@ -3271,6 +3271,17 @@ function f4Hall(p){
 }
 // ── ชั้น 4 ฝั่งเหนือ ตามแบบ Information System ROOM LAYOUT (Floor 4): ห้องทำงาน 2/3, Installation Room, Control Room, Store 1–3, ทางลาด 1, โถงบันได, ห้องน้ำ 4/5 และห้องย่อย
 //    ระยะตามแนวตะวันออก-ตะวันตกใช้ f2x เดียวกับชั้น 2 (ให้ตรงช่องบันได)  แนวเหนือ-ใต้ของห้องที่ลึกเกินผนังอาคารย่อให้พอดี
+// ป้ายรูปหญิง/ชายข้างประตูห้องน้ำ ฝั่งทางเดิน (ใช้ทุกชั้น): kw, km = กลางประตูห้องหญิง/ชาย, z = ผิวผนังด้านทางเดิน, y = ระดับพื้น
+function wcSigns(G, kw, km, z, y){
+  [[kw,1],[km,0]].forEach(([k,fem])=>{ const x=k+.45+.3;
+    span(G, M.white, x-.19,x+.19, y+1.48,y+1.96, z-.02,z);
+    decal(G, cv(272,352,(g,W,H)=>{ g.fillStyle=fem?'#c2185b':'#1557a8'; g.fillRect(0,0,W,H); g.strokeStyle=g.fillStyle='#fff'; g.lineCap=g.lineJoin='round';
+      const c=W/2; g.beginPath(); g.arc(c,48,25,0,7); g.fill(); g.lineWidth=20;
+      const L=(...q)=>{ g.beginPath(); g.moveTo(q[0],q[1]); for(let i=2;i<q.length;i+=2) g.lineTo(q[i],q[i+1]); g.stroke(); };
+      if(fem){ g.lineWidth=12; g.beginPath(); g.moveTo(c-18,92); g.lineTo(c+18,92); g.lineTo(c+52,198); g.lineTo(c-52,198); g.closePath(); g.fill(); g.stroke(); g.lineWidth=17; L(c-26,94,c-62,164); L(c+26,94,c+62,164); g.lineWidth=22; L(c-16,200,c-16,250); L(c+16,200,c+16,250); }
+      else { g.fillRect(c-32,86,64,96); g.lineWidth=18; L(c-32,94,c-52,100,c-52,168); L(c+32,94,c+52,100,c+52,168); g.lineWidth=27; L(c-18,176,c-18,246); L(c+18,176,c+18,246); }
+      g.textAlign='center'; g.textBaseline='middle'; g.font='800 56px "Noto Sans Thai",Arial,sans-serif'; g.fillText(fem?'หญิง':'ชาย',c,312); }), .34,.44, x,y+1.72,z-.024, Math.PI); });
+}
 function f4North(p, G, {lab,big}, hy){
   const {fl,rf,cut}=F4, top=fl+rf, {RF,WL,PK,PG,PP}=F4.M, GV=M.galv, PA=M.white;
   const WC=std(0xdfe4e6,.45,0), GL=M.glassB, WD=std(0xb08a5e,.65,0), CL=glow(std(0xf6f7f2,.4,0),1.0), SF=std(0x4a6076,.85,0), CY=std(0xb3202a,.45,.2);
@@ -3288,7 +3299,7 @@ function f4North(p, G, {lab,big}, hy){
   wall(x0,zi,xq,zi); wall(xq,zc,xq,zn,[[(zc+zi)/2,1.24,'d',-1],[65.2,.85,'d',-1]]); wall(xk,zc,xq,zc);                                              // Installation Room / Store 1
   wall(xc,zv,STW.x0-.08,zv,[[f2x(602),1.7,'d']]); wall(f2x(493.6),zs,f2x(493.6),zv,[[(zs+zv)/2,1.8,'d',-1]],fl);                                    // โถงประตู ทางลาด 1 ประตูโถงบันได
   wall(xs,zv,xs,zn,[[65.1,.85,'d'],[66.95,.85,'d']]); wall(xs,zt,STW.x0-.08,zt);                                                                   // Store 2 / Store 3
-  wall(STW.x1+.13,z3,xp,z3,[[f2x(419),.85,'d'],[f2x(374),.85,'d'],[f2x(318),.8,'d']],fl); wall(xw,z3,xw,zn,[],fl); wall(xo,z3,xo,zn,[],fl);              // ห้องน้ำ 4 / 5 / พักผ่อน
+  wall(STW.x1+.13,z3,xp,z3,[[f2x(419),.85,'d'],[f2x(374),.85,'d'],[f2x(318),.8,'d']],fl); wall(xw,z3,xw,zn,[],fl); wall(xo,z3,xo,zn,[],fl);  wcSigns(G, f2x(419),f2x(374), z3-.06, fl);   // ห้องน้ำ 4 / 5 / พักผ่อน
   wall(xj,zw,xp,zw,[[f2x(388),.8,'d',-1],[f2x(374.4),.75,'d',-1],[f2x(342),.75,'d',-1],[f2x(318),.75,'d',-1]],fl); for(const x of [f2x(381.6),f2x(347.5),f2x(325.5)]) wall(x,zj,x,zw,[],fl);   // สุขาภิบาล ไฟฟ้า แม่บ้าน เตรียมอาหาร
   wall(xp,zw,xp,z3,[],fl); wall(xp,zp,xr,zp,[],fl); wall(xn,zk+.06,xr,zk+.06,[],fl); wall(xn,zk,xn,zn,[[66.75,.85,'d']],fl);                               // ปลายทางเดิน / ห้องนอนพนักงาน
   // ผิวผนังด้านใน ฝ้า โคมไฟ เสา
@@ -3514,7 +3525,7 @@ function f2Hall(p){
   wall(x0,zr,xc,zr); wall(xc,zs,xc,zr,[[f4z(337),1.5,'d']]);                                                               // Control Room
   wall(xc,zv,STW.x0-.08,zv,[[f2x(602),1.7,'g']]); wall(f2x(493.8),zs,f2x(493.8),zv,[[(zs+zv)/2,1.8,'g']],fl);             // โถงหน้าห้องเครื่อง ทางลาด 1 ประตูโถงบันได
   wall(xs,zt,STW.x0-.08,zt); wall(xs,zv,xs,zt,[[f4z(289),.8,'d']]); wall(STW.x0-.07,STW.z0,STW.x0-.07,zn,[],fl);           // เก็บของ / ผนังข้างบันได
-  wall(STW.x1+.06,z3-.06,STW.x1+.06,zn,[],fl); wall(STW.x1,z3,10.65,z3,[[4.15,.9,'d'],[6.95,.9,'d'],[10.12,.85,'d']],fl); wall(6.4,z3,6.4,zn,[],fl); wall(9.6,z3,9.6,zn,[],fl);   // ห้องน้ำ 4 / 5
+  wall(STW.x1+.06,z3-.06,STW.x1+.06,zn,[],fl); wall(STW.x1,z3,10.65,z3,[[4.15,.9,'d'],[6.95,.9,'d'],[10.12,.85,'d']],fl); wall(6.4,z3,6.4,zn,[],fl); wall(9.6,z3,9.6,zn,[],fl); wcSigns(G, 4.15,6.95, z3-.06, fl);   // ห้องน้ำ 4 / 5
   wall(xj,zw,10.65,zw,[[5.1,.85,'d',-1],[7.2,.85,'d',-1],[9.05,.75,'d',-1],[10.2,.75,'d',-1]],fl); for(const x of [f2x(381.6),8.45,f2x(325.5)]) wall(x,zj,x,zw,[],fl);   // สุขาภิบาล ไฟฟ้า ที่ล้าง เตรียมอาหาร
   const zp=f4z(313.75); wall(10.65,zw,10.65,z3,[],fl); wall(10.65,zp,x1,zp,[],fl); wall(12.5,zp,12.5,zn,[[f4z(294),.9,'d']],fl);                 // พักผ่อนพนักงาน / ห้องนอนพนักงาน
   wall(x0,zc,11.1,zc,[[-10.8,1.3,'o'],[-9.2,.85,'d'],[4.46,1.4,'o'],[6.95,1.2,'o']]); for(const x of [-18,-11.56,-10,2.6,6.2,7.68]) wall(x,BLD.z0+.3,x,zc,[],fl);   // แนวช่องท่อ ที่วาง C.D.U. ลิฟต์ ฝั่งใต้
@@ -3669,7 +3680,7 @@ function f3Hall(p){
   wall(xq,zd,xq,zl,[],fl); wall(xq,zy,x1,zy,[],fl);                          // ปลายทางเดิน / ผนังหลังอ่างล้าง
   // ห้องน้ำ 2 ห้อง ช่องท่อ ห้องฝั่งหน้าอาคาร
   const zt=n3z(157), xw=n3x(302), xo=n3x(240), xp=n3x(175);
-  wall(STW.x1+.13,zl,xq,zl,[[n3x(349),.85,'d'],[n3x(294),.85,'d'],[n3x(226),.9,'d']],fl); wall(xw,zl,xw,zn,[],fl); wall(xo,zl,xo,zn,[],fl); wall(xp,zy,xp,zn,[[n3z(222),.9,'d']],fl); wall(STW.x1+.19,zt,xo,zt,[],fl);
+  wall(STW.x1+.13,zl,xq,zl,[[n3x(349),.85,'d'],[n3x(294),.85,'d'],[n3x(226),.9,'d']],fl); wall(xw,zl,xw,zn,[],fl); wall(xo,zl,xo,zn,[],fl); wall(xp,zy,xp,zn,[[n3z(222),.9,'d']],fl); wall(STW.x1+.19,zt,xo,zt,[],fl); wcSigns(G, n3x(349),n3x(294), zl-.06, fl);
   // แนวช่องท่อ ที่วาง C.D.U. ลิฟต์ ฝั่งใต้
   wall(x0,zc,11.1,zc,[[-10.8,1.3,'o'],[4.46,1.4,'o'],[6.95,1.2,'o']]); for(const [x,o] of [[-11.56,1],[-10,1],[2.6,0],[6.2,0],[7.68,1]]) wall(x,BLD.z0+.3,x,zc,o?[[25.45,.8,'d']]:[],fl);
   wall(h0,hz,hx,hz); wall(hx,zc,hx,hz); wall(f3x(371),zc,f3x(371),hz,[[(zc+hz)/2,1.4,'g']],fl);
@@ -3828,6 +3839,7 @@ function mscGround(p){
     for(const iy of [[1844,2097,'Restroom หญิง\nLADIES'],[2097,2356,'Restroom ชาย\nMEN']]){ const [x0,x1,z0,z1]=R(1503,iy[0],1813,iy[1]);   // ห้องน้ำหญิง (ฝั่งตะวันออก) / ชาย (ฝั่งตะวันตก)
       for(let k=0;k<3;k++){ const z=z1-.7-k*1.0; loo(x0+.45,z); span(G, WM, x0,x0+1.2, fl,fl+2.1, z-.5,z-.47); }
       span(G, PA, x1-.55,x1-.05, fl+.8,fl+.9, z0+.3,z0+2.2); lab(iy[2], x0+1.4,x1,z0+.3,z1-.3, MSC.cut-.04, true); } }
+  wcSigns(G, mx(1981),mx(2231), mz(1813)-.075, fl);
   // ตู้อุปกรณ์ตามแบบ: [ix0,ix1,iy0,iy1, สูง, ชื่อ, ชนิด p=ตู้ไฟ s=STS/ตู้เทา u=UPS/แบตตู้ดำ a=PAC i=ตู้เล็ก b=ชั้นแบตเตอรี่, บนพื้นยก]
   const EQ=[
     [2054,2095,812,857,2.0,'MTS.EB23B','p',1,1],
