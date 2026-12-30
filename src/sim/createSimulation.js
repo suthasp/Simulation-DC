@@ -2797,7 +2797,7 @@ function buildingBack(p){
     const x0=CCP.x0-3.5, zE=CCP.ze;
     flat(poly(u=>.05,u=>oi+ccW(u)+.6+2.6*Math.sqrt(1-u),.3), M.grass, .05);                       // สนามหญ้า
     const wPts=poly(u=>oi,u=>oi+ccW(u),-.2);
-    solid(poly(u=>oi-.35,u=>oi+ccW(u)+.35,.15), std(0xc9c3b6,.6,0,gSoft,2), 0,.42, wPts);                                      // ขอบบ่อหินขัด
+    solid(poly(u=>oi-.35,u=>oi+ccW(u)+.35,.15), std(0xc9c3b6,.6,0,gSoft,2,{side:THREE.DoubleSide}), 0,.42, wPts);                                      // ขอบบ่อหินขัด
     flat(wPts, std(0x1f3a3c,.9,0), .06);                                                                                       // ก้นบ่อ
     const JU=[.12,.26,.4,.54,.68,.82], jetTo=u=>ccPt(u,oi+.3+Math.min(2.2,ccW(u)*.65)), W3=([x,z])=>[x+DX,z+DZ];
     flat(wPts, ponds.water(0x2c7f88, JU.map(u=>W3(jetTo(u)))), .33);
@@ -2809,12 +2809,8 @@ function buildingBack(p){
      
       ccKoi=ponds.koi([[lap(.49,.3,.52,.36,.05),0,.68,.3,.2],[lap(.5,.33,.48,.3,-.05),1,.62,-.26,.17],[lap(.36,.2,.55,.34,.04),2,.66,.24,.19],[lap(.64,.2,.5,.36,.03),3,.72,.28,.18],[lap(.3,.14,.5,.36,0),4,.52,-.3,.21],[lap(.5,.16,.6,.32,.05),5,.58,.22,.2],
         [lap(.7,.14,.52,.38,0),6,.6,-.25,.17],[lap(.52,.3,.62,.28,-.04),7,.64,.27,.21],[lap(.44,.24,.42,.3,.05),0,.5,.33,.18],[lap(.6,.25,.6,.32,-.04),4,.46,-.34,.2],[lap(.26,.1,.6,.3,0),1,.5,.28,.19],[lap(.76,.09,.5,.34,0),5,.48,.26,.2],[lap(.4,.13,.35,.24,0),3,.44,-.31,.21],[lap(.48,.27,.47,.33,.04),7,.56,.24,.17]], .06); ccPond.add(ccKoi.g); }
-    // น้ำพุ: หัวพ่นตามขอบด้านอาคาร พุ่งโค้งออกกลางบ่อ
-    const jet=std(0xeaf6fb,.1,0,null,0,{transparent:true,opacity:.55,depthWrite:false,emissive:0x8fb8c8,emissiveIntensity:.25}); jet.userData.noCast=true;
-    for(const u of JU){ const [ax,az]=ccPt(u,oi+.3), [bx,bz]=jetTo(u);
-      cyl(p, M.galv, .04,.12, ax,.36,az);
-      const pts=[]; for(let i=0;i<=12;i++){ const t=i/12; pts.push(V(ax+(bx-ax)*t, .4+1.25*4*t*(1-t), az+(bz-az)*t)); } tube(p, jet, pts, .03, 16);
-      cyl(p, jet, .16,.03, bx,.345,bz); }
+    // น้ำพุ: หัวพ่นตามขอบด้านอาคาร พุ่งโค้งออกกลางบ่อ (pond.js)
+    ccPond.add(ponds.fountain(JU.map(u=>[W3(ccPt(u,oi+.3)), W3(jetTo(u))]), .44,1.65,.33,.06));
   }
   // ด้านหลังอาคาร Call Center (ฝั่ง nb0): ผนังกระจกสีน้ำเงินโค้งนูน แผงกันแดดสีขาวทุกชั้น หลังคายื่นมีครีบ และครีบสีน้ำเงินสูงพ้นหลังคา
   {

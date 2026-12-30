@@ -1,5 +1,5 @@
 // บ่อปลา: ปลาคาร์ป 8 ลาย ว่ายส่ายตัวตามแนวโค้ง บัวสาย (ใบมีรอยเว้า ดอกกลีบซ้อน ดอกตูม) และผิวน้ำใสมีระลอก
-//   ปลาทั้งบ่อวาดด้วย InstancedMesh (ตัว ครีบ เงาก้นบ่อ) บัวทั้งบ่อรวมเป็นชิ้นเดียว
+//   ปลาทั้งบ่อวาดด้วย InstancedMesh (ตัว ครีบ เงาก้นบ่อ) บัวทั้งบ่อรวมเป็นชิ้นเดียว  น้ำพุเคลื่อนไหวใน GPU ทั้งหมด
 import * as THREE from 'three';
 
 const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -149,7 +149,50 @@ export function createPonds(std){
       at.needsUpdate = body.instanceMatrix.needsUpdate = fin.instanceMatrix.needsUpdate = shade.instanceMatrix.needsUpdate = true; }
     step(0); G.name = 'koi'; kits.push(step); return { g: G, step };
   }
-  return { water, lilies, koi, tick(t){ T.value = t % 1000; } };
+  /** น้ำพุ: list = [[x, z] หัวพ่น, [x, z] จุดตก] พิกัดโลก, y0 = ปากหัวพ่น, top = ยอดโค้ง, y1 = ผิวน้ำ
+   *  สายน้ำ = จุดน้ำที่ออกจากหัวพ่นคนละเวลาแล้วลอยตามแรงโน้มถ่วง จึงส่ายและขาดเป็นท่อนเองเมื่อไกลหัว, หยดน้ำและน้ำกระเซ็นคำนวณใน GPU */
+  function fountain(list, y0, top, y1, floor){
+    const G = new THREE.Group(), r = random(77), g = 9.8, vy = Math.sqrt(2 * g * (top - y0)), dur = vy / g + Math.sqrt(2 * (top - y1) / g); G.name = 'fountain';
+    const add = (geo, m, ord) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.userData.noHit = true; o.renderOrder = ord; G.add(o); return o; }, wet = (op, more) => { const m = std(0xe6f3f8, .12, 0, null, 0, { transparent: true, opacity: op, depthWrite: false, emissive: 0x9fc4d2, emissiveIntensity: .1, ...more }); m.userData.noCast = true; return m; };
+    const J = list.map(([a, b]) => ({ a, b, v: [(b[0] - a[0]) / dur, vy, (b[1] - a[1]) / dur] })), buf = (geo, o) => { for(const k in o) geo.setAttribute(k, new THREE.Float32BufferAttribute(o[k][0], o[k][1])); return geo; };
+    // สายน้ำ: แกนหลัก 1 เส้น + เส้นฝอย 3 เส้นต่อหัว (P = จุดบนแนวโค้ง, N = ทิศออกจากแกน, sj = เวลาที่ลอยมา รัศมี เลขสุ่ม)
+    { const P = [], N = [], S = [], I = [], V3 = THREE.Vector3; for(const j of J) for(const [R, n] of [[.0135, 7], [.0065, 4], [.0055, 4], [.005, 4]]){ const b = P.length / 3, seg = 110, sd = r(0, 50), side = new V3(-j.v[2], 0, j.v[0]).normalize();
+        for(let i = 0; i <= seg; i++){ const t = i / seg * dur, up = new V3().crossVectors(side, new V3(j.v[0], vy - g * t, j.v[2]).normalize()); for(let k = 0; k <= n; k++){ const q = k / n * TAU, c = Math.cos(q), s = Math.sin(q); P.push(j.a[0] + j.v[0] * t, y0 + vy * t - g * t * t / 2, j.a[1] + j.v[2] * t); N.push(side.x * c + up.x * s, up.y * s, side.z * c + up.z * s); S.push(t, R, sd); } }
+        for(let i = 0; i < seg; i++) for(let k = 0; k < n; k++){ const q = b + i * (n + 1) + k; I.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); } }
+      const geo = buf(new THREE.BufferGeometry(), { position: [P, 3], normal: [N, 3], sj: [S, 3] }); geo.setIndex(I); const m = wet(1);
+      m.onBeforeCompile = (s) => { s.uniforms.fT = T; s.vertexShader = s.vertexShader.replace('#include <common>', 'attribute vec3 sj; uniform float fT; varying vec3 vSj;\n#include <common>').replace('#include <begin_vertex>', `#include <begin_vertex>
+          { float e=sj.x-fT, k=sj.z, a=sj.x, far=smoothstep(.15,.95,a), thin=step(sj.y,.01);
+            vec3 jit=vec3(sin(e*17.+k)+.6*sin(e*41.+k*2.3),sin(e*23.+k*1.7)+.5*sin(e*53.+k),sin(e*19.+k*3.1)+.6*sin(e*37.+k*1.3))*(.011+.03*thin)*a;
+            float bead=sin(e*88.+k)*.55+sin(e*147.+k*2.1)*.45, r=sj.y*(1.+.5*far)*(1.+bead*mix(.12,.85,far));
+            r*=mix(1.,smoothstep(-.75,-.1,sin(e*61.+k*1.9)+.6*sin(e*29.+k)+.5*(1.-far)),max(far,thin*.6));
+            transformed+=normal*max(r,0.)+jit; vSj=vec3(e,a,k); }`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', 'varying vec3 vSj;\n#include <common>').replace('#include <opaque_fragment>', `{ float f=1.-abs(dot(normal,normalize(vViewPosition))), st=.5+.5*sin(vSj.x*210.+vSj.z+f*5.); diffuseColor.a=clamp(mix(.3,.78,f*f)+st*.2*smoothstep(.1,.7,vSj.y),0.,.95); }\n#include <opaque_fragment>`); };
+      add(geo, m, 3); }
+    // หยดน้ำ: กระเด็นออกข้างสายน้ำ และกระเซ็นขึ้นจากจุดตก (p0 จุดเริ่ม, v0 ความเร็ว, pk = อายุ เฟส ขนาด)
+    { const P0 = [], V0 = [], K = []; for(const j of J){ for(let i = 0; i < 95; i++){ const s = r(.004, .0105) * (r() < .12 ? 1.4 : 1), w = .055 + .1 * r() * r(); P0.push(j.a[0], y0, j.a[1]); V0.push(j.v[0] * r(.94, 1.06) + r(-w, w), vy * r(.955, 1.012), j.v[2] * r(.94, 1.06) + r(-w, w)); K.push(dur * .985, r(), s); }
+          for(let i = 0; i < 60; i++){ const a = r(0, TAU), o = r(.12, .75), u = r(.7, 2.1) * (r() < .15 ? 1.25 : 1), q = r(0, .07); P0.push(j.b[0] + Math.cos(a) * q, y1, j.b[1] + Math.sin(a) * q); V0.push(Math.cos(a) * o + j.v[0] * .12, u, Math.sin(a) * o + j.v[2] * .12); K.push(2 * u / g, r(), r(.003, .0085)); } }
+      const src = new THREE.IcosahedronGeometry(1, 1), geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', src.attributes.position); geo.setAttribute('normal', src.attributes.normal); for(const [k, a] of [['p0', P0], ['v0', V0], ['pk', K]]) geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a), 3)); geo.instanceCount = K.length / 3;
+      const m = wet(.72); m.onBeforeCompile = (s) => { s.uniforms.dT = T; s.vertexShader = s.vertexShader.replace('#include <common>', 'attribute vec3 p0, v0, pk; uniform float dT;\n#include <common>').replace('#include <begin_vertex>', `vec3 transformed;
+          { float c=dT/pk.x+pk.y, a=fract(c)*pk.x, h=fract(sin(floor(c)*12.9898+pk.y*78.233)*43758.5453)-.5; vec3 v=v0*vec3(1.+h*.05,1.+h*.02,1.-h*.05), w=v-vec3(0.,9.8*a,0.); float sp=length(w); vec3 d=w/sp;
+            float s=pk.z*(1.+.35*h)*smoothstep(0.,.12,a/pk.x+.02); transformed=p0+v*a-vec3(0.,4.9*a*a,0.)+position*s+d*dot(position,d)*s*min(1.6,sp*.32); }`); };
+      add(geo, m, 4); }
+    // ฟองและผิวน้ำปั่นป่วนตรงจุดตก
+    { const P = [], N = [], U = [], I = []; J.forEach((j, i) => { for(const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]){ P.push(j.b[0] + a * .62, y1 + .004, j.b[1] + b * .62); N.push(0, 1, 0); U.push(a, b); } const q = i * 4; I.push(q, q + 2, q + 1, q, q + 3, q + 2); });
+      const geo = buf(new THREE.BufferGeometry(), { position: [P, 3], normal: [N, 3], fuv: [U, 2] }); geo.setIndex(I); const m = wet(1, { roughness: .8 });
+      m.onBeforeCompile = (s) => { s.uniforms.oT = T; s.vertexShader = s.vertexShader.replace('#include <common>', 'attribute vec2 fuv; varying vec2 vF; varying vec2 vO;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=fuv; vO=position.xz;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `varying vec2 vF; varying vec2 vO; uniform float oT;
+          vec2 fh(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
+          float bub(vec2 p){ vec2 i=floor(p), f=fract(p); float o=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 c=vec2(float(x),float(y)), h=fh(i+c); float l=fract(oT*(.5+h.x*.6)+h.y), R=(.16+.3*h.x)*sin(l*3.1416), d=length(c+.2+.6*h-f); o=max(o,(smoothstep(R,R-.08,d)*.35+smoothstep(.07,0.,abs(d-R+.05))*.8)*step(.04,R)); } return o; }\n#include <common>`)
+          .replace('#include <opaque_fragment>', `{ float r=length(vF), a=atan(vF.y,vF.x), n=.5+.25*sin(a*3.+oT*2.1+vO.x*5.)+.25*sin(a*5.-oT*2.7+vO.y*7.); vec2 q=vF/max(r,.001)*(r-oT*.09);
+            float b=max(bub(vF*9.+vO),bub(vF*17.+vO*3.)*.8), core=smoothstep(.2+.07*n,.02,r)*(.5+.35*n), ring=smoothstep(.62+.2*n,.12,r)*b*.75; diffuseColor.a=clamp(core+ring,0.,.88); }\n#include <opaque_fragment>`); };
+      add(geo, m, 2); }
+    // หัวพ่นทองเหลือง: ท่อตั้งจากก้นบ่อ ข้อต่อ และหัวเรียวเอียงตามทิศน้ำ
+    { const m = new Mesh(), lathe = (o, d, prof) => { const D = new THREE.Vector3(...d).normalize(), A = new THREE.Vector3(1, 0, 0).cross(D).normalize(), B = D.clone().cross(A); m.grid(prof.length - 1, 14, (u, v) => { const [h, R] = prof[Math.round(u * (prof.length - 1))], a = v * TAU, c = Math.cos(a) * R, s = Math.sin(a) * R; return [o[0] + D.x * h + A.x * c + B.x * s, o[1] + D.y * h + A.y * c + B.y * s, o[2] + D.z * h + A.z * c + B.z * s]; }, () => [0, 0], [1, 1, 1]); };
+      for(const j of J){ const l = Math.hypot(...j.v), d = j.v.map((q) => q / l), k = .15, o = [j.a[0] - d[0] * k, y0 - d[1] * k, j.a[1] - d[2] * k]; lathe([o[0], floor, o[2]], [0, 1, 1e-4], [[0, .022], [o[1] - floor, .022]]); lathe(o, d, [[-.03, .001], [-.028, .02], [-.012, .033], [.01, .036], [.022, .033], [.024, .04], [.05, .04], [.052, .03], [.075, .029], [.14, .0165], [.15, .0165], [.15, .011], [.12, .009]]); }
+      const o = new THREE.Mesh(m.geometry(), std(0xb08d4c, .32, .8, null, 0, { side: THREE.DoubleSide })); o.castShadow = true; o.userData.noHit = true; G.add(o); }
+    return G;
+  }
+  return { water, lilies, koi, fountain, tick(t){ T.value = t % 1000; } };
 }
 /** ระยะจากจุดถึงขอบรูปหลายเหลี่ยม (ลบ = อยู่นอก) */
 export function insideBy(pts, x, z){ let d = 1e9, odd = false; for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const [ax, az] = pts[j], [bx, bz] = pts[i], ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)); d = Math.min(d, Math.hypot(x - ax - ex * t, z - az - ez * t)); if((az > z) !== (bz > z) && x < ax + ex * (z - az) / (ez || 1e-9)) odd = !odd; } return odd ? d : -d; }
