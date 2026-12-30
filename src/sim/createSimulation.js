@@ -6,6 +6,7 @@ import { createCrowd } from '../avatars/crowd';
 import { createGoods } from './sevenGoods';
 import { createMotorbikes } from './motorbikes';
 import { createCars, carInfo, carLamps } from './cars';
+import { createTrees, tileUV, TILES } from './trees';
 import { createGolfCart, golfLamps } from './golfcart';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
@@ -4306,15 +4307,14 @@ function village(p){
   for(const x of [EW+3,EW+17,EW+40]) for(const z of [0,30,60]) if(rnd()<.6){ cyl(p, M.white, .05,4.2, x,2.1,z); mesh(p, new THREE.SphereGeometry(.24,12,8), M.white, x,4.35,z); lampAt(p, x,4.35,z, 9); }
 }
 
-// ต้นไม้: แผ่นใบไม้กระจายบนพุ่ม
+// ต้นไม้: จดตำแหน่งให้ treeKit (trees.js) สร้าง ส่วนพุ่มไม้/แนวไม้เลื้อยเป็นแผ่นช่อใบกระจายบนพุ่ม
+//   ลำดับสุ่มของฉากต้องเดินเท่าเดิม: tree()/palm() จึงเรียก skip() แทนการสร้างใบแบบเก่า
 function trees(){
-  const leaf = tex(cv(256,256,(g)=>{ for(let i=0;i<150;i++){ const a=rnd(0,6.28), r=Math.sqrt(rnd())*100;
-    g.save(); g.translate(128+Math.cos(a)*r,128+Math.sin(a)*r); g.rotate(rnd(0,6.28));
-    const l=rnd(34,78); g.fillStyle=`hsl(${rnd(78,108)},${rnd(32,50)}%,${l*.55}%)`;
-    g.beginPath(); g.ellipse(0,0,rnd(12,21),rnd(5,9),0,0,6.3); g.fill(); g.restore(); } }));
-  const P=[],N=[],U=[],C=[], trunk=new THREE.Group();
+  const skip=n=>{ while(n--) rnd(); }; skip(1200);
+  const P=[],N=[],U=[],C=[],F=[], spot=[];
   const q=new THREE.Quaternion(), e=new THREE.Euler(), n=new THREE.Vector3(), v=new THREE.Vector3();
   function puff(cx,cy,cz,R,count,leafS,col){
+    const fl=col[0]>2, tl=fl?TILES.FLOWER:TILES.DENSE, cl=fl?col.map(c=>c*.1):col;                // สีเกิน 2 = ช่อดอก
     for(let i=0;i<count;i++){
       n.set(rnd(-1,1),rnd(-.8,1),rnd(-1,1)).normalize();
       const s=rnd(.5,.85)*leafS, px=cx+n.x*R, py=cy+n.y*R*.85, pz=cz+n.z*R;
@@ -4322,25 +4322,15 @@ function trees(){
       const sh=.55+.45*(n.y*.5+.5);
       for(const c of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
         v.set(c[0]*s,c[1]*s,0).applyQuaternion(q);
-        P.push(px+v.x,py+v.y,pz+v.z); N.push(n.x*.7,n.y*.7+.4,n.z*.7); U.push(c[0]*.5+.5,c[1]*.5+.5); C.push(sh*col[0],sh*col[1],sh*col[2]);
+        P.push(px+v.x,py+v.y,pz+v.z); N.push(n.x*.7,n.y*.7+.4,n.z*.7); U.push(...tileUV(tl,c[0]*.5+.5,c[1]*.5+.5)); C.push(sh*cl[0],sh*cl[1],sh*cl[2]); F.push(.35);
       }
     }
   }
-  const clip=(x,z,r,f)=>{ const n0=[P.length,N.length,U.length,C.length], k0=trunk.children.length; f(); if(inVRoad(x,z,r)){ P.length=n0[0]; N.length=n0[1]; U.length=n0[2]; C.length=n0[3]; trunk.children.length=k0; } };   // ต้นไม้ที่ขวางถนนใหม่: สุ่มค่าตามเดิมแล้วทิ้ง
-  function tree(x,z,h,w){
-    const t=rnd(.4,.72), warm=rnd(.85,1.15), lobes=8;
-    cyl(trunk, M.wood, .2,h*.6, x,h*.3,z);
-    for(let b=0;b<lobes;b++){
-      const a=b/lobes*6.28+rnd(0,.6), rr=b?w*rnd(.25,.55):0;
-      puff(x+Math.cos(a)*rr, h*(b?rnd(.42,.74):.76), z+Math.sin(a)*rr, w*rnd(.36,.5), 75, .6+w*.12, [t*warm,t,t*.8]);
-    }
-  }
+  const clip=(x,z,r,f)=>{ const k0=spot.length, n0=P.length/3; f(); if(inVRoad(x,z,r)){ spot.length=k0; P.length=N.length=C.length=n0*3; U.length=n0*2; F.length=n0; } };   // ต้นไม้ที่ขวางถนนใหม่: สุ่มค่าตามเดิมแล้วทิ้ง
+  const put=(k,x,z,h,w)=>spot.push([k,x,z,h,w]);
+  function tree(x,z,h,w){ skip(2); for(let b=0;b<8;b++) skip(b?4+75*7:2+75*7); put('broad',x,z,h,w*.92); }   // ไม้ใหญ่ทรงพุ่ม
   const green = () => { const t=rnd(.45,.75); return [t,t,t*.75]; };
-  function palm(x,z,h){                                         // ปาล์มลำต้นเรียว ใบแผ่เป็นพุ่มบนยอด
-    cyl(trunk, M.wood, .11,h, x,h/2,z, '', .07);
-    for(let k=0;k<9;k++){ const a=k/9*6.28+rnd(0,.4); puff(x+Math.cos(a)*1.2, h-.3-rnd(0,.6), z+Math.sin(a)*1.2, .6, 16, .75, [.36,.52,.3]); }
-    puff(x,h+.1,z,.55,14,.65,[.42,.56,.32]);
-  }
+  function palm(x,z,h){ skip(9*(2+16*7)+14*7); put('palm',x,z,h); }
   // วัชพืชขึ้นตามแนวหญ้าในรั้ว ระหว่างฐานหม้อแปลงกับรั้วหน้า
   for(let i=0;i<9;i++) puff(X0+1+rnd()*(X1-X0-3), .12, rnd(2.55,2.8), rnd(.2,.4), 24, .22, green());
   // แนวไม้พุ่มชิดกำแพงหมู่บ้าน บนแถบหญ้า ด้านลานซีเมนต์หลังอาคาร สูงประมาณกำแพง
@@ -4351,8 +4341,8 @@ function trees(){
   for(let a=.12;a<Math.PI/2;a+=7.5/(WR-2)) tree(WCX-(WR-2)*Math.sin(a)+rnd(-.3,.3), WCZ-(WR-2)*Math.cos(a), rnd(10,14), rnd(3.6,4.6));   // ตามแนวโค้ง
   for(let z=WCZ+4;z<124;z+=rnd(6.5,9)) tree(WX+1.8+rnd(-.3,.3), z, rnd(10,14), rnd(3.6,4.6));
   // ปาล์มริมทางเดินระหว่างอาคารกับตึกข้างเคียง
-  for(let z=29;z<64;z+=rnd(3.5,5.5)){ const x=BLD.x0+DX-8.6+rnd(-.4,.4), h=rnd(7,10); if(z>36 && z<40) continue; const n0=[P.length,N.length,U.length,C.length], k0=trunk.children.length; palm(x, z+DZ, h);   // เว้นต้นหน้าทางเข้าโรงอาหาร
-    if(z>40){ P.length=n0[0]; N.length=n0[1]; U.length=n0[2]; C.length=n0[3]; trunk.children.length=k0; } }   // ข้างตึก Call Center 4 ชั้นเป็นแถบหญ้าโล่ง (คงลำดับสุ่มเดิม)
+  for(let z=29;z<64;z+=rnd(3.5,5.5)){ const x=BLD.x0+DX-8.6+rnd(-.4,.4), h=rnd(7,10); if(z>36 && z<40) continue; const k0=spot.length; palm(x, z+DZ, h);   // เว้นต้นหน้าทางเข้าโรงอาหาร
+    if(z>40){ spot.length=k0; } }   // ข้างตึก Call Center 4 ชั้นเป็นแถบหญ้าโล่ง (คงลำดับสุ่มเดิม)
   // เฟื่องฟ้าหลังกำแพง และแนวพุ่มไม้ริมถนนหมู่บ้าน
   for(let x=-17;x<13;x+=.8){
     const z=rnd(-10.9,-9.6), h=rnd(1.2,1.9);
@@ -4368,67 +4358,35 @@ function trees(){
   for(const [x,z] of [[EW+12,68],[EW+21,64],[EW+3,76],[EW+12,102],[EW+21,82],[EW+4,106],[EW+21,124],[EW+13,124],[EW+3,49+60]]) tree(x,z,rnd(5,7.5),rnd(3,4.5));   // ไม้ผลในบ้านสวน
   for(let i=0;i<46;i++){ const a=i/46*6.283+rnd(-.05,.05), r=rnd(48,62), x=Math.cos(a)*r, z=Math.sin(a)*r;
     if(z<27+DZ || (x>BLD.x0+DX-28&&x<BLD.x1+DX+20)) continue;             // เว้นถนน อาคาร และหมู่บ้าน
-    const n0=[P.length,N.length,U.length,C.length], k0=trunk.children.length;
+    const k0=spot.length;
     tree(x, z, rnd(6,10), rnd(4.5,6.5));
     const rr=Math.hypot(x-WCX,z-WCZ), road = x<WCX && (z<WCZ ? rr>VR.r1-2 && rr<VR.r2+2 : x>WCX-VR.r2-2 && x<WCX-VR.r1+2);
-    if(x>EW || road){ P.length=n0[0]; N.length=n0[1]; U.length=n0[2]; C.length=n0[3]; trunk.children.length=k0; } }   // เอาต้นไม้ในหมู่บ้านออก (คงลำดับสุ่มเดิม)
+    if(x>EW || road){ spot.length=k0; } }   // เอาต้นไม้ในหมู่บ้านออก (คงลำดับสุ่มเดิม)
   { const sv=seed;                                                   // ปาล์มรอบบ่อน้ำหน้าตึก Call Center (คงลำดับสุ่มเดิมของฉาก)
     for(const [u,e,h] of [[.06,1.8,9.5],[.26,2.0,10.5],[.46,2.0,9],[.64,1.8,8.5]]){ const [x,z]=ccPt(u,CCP.oi+ccW(u)+e); palm(x+DX, z+DZ, h); }   // ปลูกนอกขอบบ่อ (ไม่บีบเข้าแนวทางรถ)
     seed=sv; }
-  { const n0=[P.length,N.length,U.length,C.length], k0=trunk.children.length;
+  { const k0=spot.length;
     for(const [x,z] of XTREE.slice(0,2)) tree(x, z, rnd(8,10), rnd(4,5));      // เดินลำดับสุ่มเดิมของฉากแล้วลบทิ้ง: ต้นจริงเป็นหูกระจงใหญ่ (ปลูกด้านล่าง)
-    P.length=n0[0]; N.length=n0[1]; U.length=n0[2]; C.length=n0[3]; trunk.children.length=k0; }
+    spot.length=k0; }
   // ต้นหูกระจงใหญ่ 5 ต้น บนแถบหญ้าระหว่างถนนหมู่บ้านกับรั้วฝั่งลานจอดมอเตอร์ไซค์: ลำต้นตรงสูง กิ่งแผ่ออกเป็นชั้นแนวนอน พุ่มแบนซ้อนเป็นชั้นๆ ใบเล็กละเอียด
-  { const hk=(x,z,h)=>{ cyl(trunk, M.wood, .24,h, x,h/2,z,'',.13);
-      const nt=5; for(let t=0;t<nt;t++){ const y=h*(.42+.135*t), R=4.6*(1-t*.17), nb=6, ph=rnd(0,1);
-        for(let k=0;k<nb;k++){ const a=(k+ph)/nb*6.283+rnd(-.2,.2), r=R*rnd(.75,.95), ex=x+Math.cos(a)*r, ez=z+Math.sin(a)*r;
-          bar(trunk, M.wood, V(x,y-.25,z), V(ex,y+.1,ez), .06*(1-t*.12));
-          for(let j=0;j<3;j++){ const u=.45+j*.25; puff(x+(ex-x)*u, y+.15, z+(ez-z)*u, R*.2, 16, .45, [.42*rnd(.9,1.1),.6,.32]); } }
-        puff(x, y+.2, z, R*.25, 14, .45, [.45,.62,.33]); } };
-    for(let k=0;k<5;k++) hk(WX-1.7+rnd(-.15,.15), 145+k*11.25, rnd(11,13));
-    { const sv=seed; seed=2468;                                        // ต้นหูกระจงใหญ่ 3 ต้น มุมรั้วริมถนนเลียบคลอง ข้างประตูหน้า (XTREE)
-      XTREE.forEach(([x,z],i)=>hk(x, z, [11.5,13.2,12.3][i%3]));
-      seed=sv; }
-    { const sv=seed; seed=919;                                         // ต้นหูกระจง 4 ต้น เรียงริมสนามหญ้าหน้าตึก Call Center ฝั่งทางเท้า (ไม่กระทบลำดับสุ่มส่วนอื่น)
-      for(const z of [104,110,116,121.6]) hk(-37.6+rnd(-.15,.15), z, rnd(10,11.5));
-      seed=sv; }
-    { const sv=seed; seed=1357;                                        // ต้นไม้หลายชนิดริมถนนเข้าหมู่บ้าน
-      const YEL=[10,4.2,.8], RED=[9,.45,.5], PNK=[8,1.2,9];
-      const bloom=(x,z,h,w,col,part)=>{                                // ไม้ดอก: ทรงพุ่มแผ่ ใบเขียวแซมช่อดอก (part = สัดส่วนดอก)
-        cyl(trunk, M.wood, .06+h*.013,h*.62, x,h*.31,z,'',.05+h*.007);
-        for(let b=0;b<8;b++){ const a=b/8*6.28+rnd(0,.5), rr=b?w*rnd(.4,.62):0, px=x+Math.cos(a)*rr, py=h*(b?rnd(.62,.8):.85), pz=z+Math.sin(a)*rr, R=w*rnd(.3,.4), t=rnd(.5,.7);
-          if(b) bar(trunk, M.wood, V(x,h*.45,z), V(px,py,pz), .035+h*.004);
-          puff(px,py,pz, R, 60*(1-part)|0, .35+w*.1, [t,t*1.05,t*.7]); puff(px,py+.08,pz, R*1.08, 75*part|0, .28+w*.07, col.map(c=>c*rnd(.85,1.1))); } };
-      for(const [x,z,k,h] of RTREE){
-        if(k==='slim'){ cyl(trunk, M.wood, .17,h*.8, x,h*.4,z,'',.09);      // ลำสูงเปลา พุ่มโปร่งอยู่ด้านบน
-          for(let b=0;b<9;b++){ const a=b*2.4, q=b?rnd(.6,1.25):0, py=h*(b?rnd(.68,.95):1), px=x+Math.cos(a)*q, pz=z+Math.sin(a)*q; if(b) bar(trunk, M.wood, V(x,h*.6,z), V(px,py,pz), .035); puff(px,py,pz,rnd(.5,.75),46,.42,green()); } }
-        else if(k==='broad') tree(x,z,h,rnd(3.6,4.8));
-        else if(k==='palm') palm(x,z,h);
-        else if(k==='hukwang') hk(x,z,h);
-        else if(k==='golden') bloom(x,z,h,h*.42,YEL,.6);               // ราชพฤกษ์
-        else if(k==='pink') bloom(x,z,h,h*.42,PNK,.65);                // ชมพูพันธุ์ทิพย์
-        else if(k==='flame') bloom(x,z,h*.8,h*.58,RED,.5);             // หางนกยูงฝรั่ง
-        else if(k==='plumeria') bloom(x,z,h*.85,h*.42,[9,8,10],.22);   // ลีลาวดี
-        else if(k==='asoke'){ cyl(trunk, M.wood, .13,h, x,h/2,z,'',.05);   // อโศกอินเดีย ทรงกรวยสูง
-          for(let y=1.1;y<h+.6;y+=.55){ const R=1.15*(1-y/(h+1.2))+.15; puff(x,y,z,R,34,.42,[.34,.5,.28]); } }
-        else { cyl(trunk, M.wood, .07,h*.5, x,h*.25,z); for(let b=0;b<5;b++) puff(x+rnd(-.6,.6),h*rnd(.35,.65),z+rnd(-.6,.6),rnd(.7,1),55,.4,green()); }   // ไม้พุ่มเตี้ย
-      }
-      seed=sv; } }
+  { const hk=(x,z,h)=>put('hukwang',x,z,h);
+    for(let k=0;k<5;k++){ const x=WX-1.7+rnd(-.15,.15), h=rnd(11,13); skip(5*(1+6*(2+3*(1+16*7))+14*7)); hk(x, 145+k*11.25, h); }
+    XTREE.forEach(([x,z],i)=>hk(x, z, [11.5,13.2,12.3][i%3]));          // ต้นหูกระจงใหญ่ 3 ต้น มุมรั้วริมถนนเลียบคลอง ข้างประตูหน้า (XTREE)
+    [104,110,116,121.6].forEach((z,i)=>hk(-37.6+[.05,-.1,.12,-.04][i], z, [10.3,11.2,10.6,11.4][i]));   // ต้นหูกระจง 4 ต้น เรียงริมสนามหญ้าหน้าตึก Call Center ฝั่งทางเท้า
+    for(const [x,z,k,h] of RTREE)                                      // ต้นไม้หลายชนิดริมถนนเข้าหมู่บ้าน
+      k==='broad' ? put(k,x,z,h,3.6+(Math.abs(x*7+z*3)%1)) : k==='flame' ? put(k,x,z,h*.95,h*.56) : k==='plumeria' ? put(k,x,z,h*.95,h*.44) : put(k,x,z,h,k==='golden'||k==='pink'?h*.44:k==='bush'?1.3:0); }
   { const sv=seed; seed=777;                                         // พุ่มไม้ตัดแต่งทรงโค้งคลุมด้วยใบไม้ (ไม่กระทบลำดับสุ่มส่วนอื่น)
     for(const [x,z,r,h] of SHRUB){ const cnt=Math.round(260*r*r);
       for(let i=0;i<cnt;i++){ n.set(rnd(-1,1),rnd(0,1),rnd(-1,1)).normalize(); const k=rnd(.9,1.02), s=rnd(.14,.24);
         const px=x+n.x*r*k, py=n.y*h*k+.05, pz=z+n.z*r*.85*k, sh=.6+.4*n.y, gv=rnd(.9,1.1);
         e.set(rnd(-.9,.9),rnd(0,6.28),rnd(0,6.28)); q.setFromEuler(e);
         for(const c of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){ v.set(c[0]*s,c[1]*s,0).applyQuaternion(q);
-          P.push(px+v.x,py+v.y,pz+v.z); N.push(n.x*.7,n.y*.7+.4,n.z*.7); U.push(c[0]*.5+.5,c[1]*.5+.5); C.push(sh*.4*gv,sh*.62*gv,sh*.3*gv); } } }
+          P.push(px+v.x,py+v.y,pz+v.z); N.push(n.x*.7,n.y*.7+.4,n.z*.7); U.push(...tileUV(TILES.DENSE,c[0]*.5+.5,c[1]*.5+.5)); C.push(sh*.62*gv,sh*.72*gv,sh*.55*gv); F.push(.25); } } }
     seed=sv; }
   const g=new THREE.BufferGeometry();
-  [['position',P,3],['normal',N,3],['uv',U,2],['color',C,3]].forEach(k=>g.setAttribute(k[0],new THREE.Float32BufferAttribute(k[1],k[2])));
-  const m=new THREE.MeshStandardMaterial({map:leaf, alphaTest:.45, side:THREE.DoubleSide, vertexColors:true, roughness:.9});
-  // ใช้ normal ของพุ่มทั้งสองด้านของใบ ให้แสงเงานุ่มเป็นทรงพุ่ม
-  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
-    'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
-  scene.add(new THREE.Mesh(g,m)); bake(trunk);
+  [['position',P,3],['normal',N,3],['uv',U,2],['color',C,3],['lf',F,1]].forEach(k=>g.setAttribute(k[0],new THREE.Float32BufferAttribute(k[1],k[2])));
+  scene.add(new THREE.Mesh(g,treeKit.material()));
+  for(const [k,x,z,h,w] of spot) treeKit.at(k,x,z,h,w);
 }
 
 // ── ประกอบฉาก ──
@@ -4444,6 +4402,7 @@ const booms = []; let boomOpen = false; const slideGates = []; let slideOpen = f
 const IR = {o:31.3, w:7};                                    // ถนนภายใน TOC-RST: ระยะเยื้องจากแนวกลางถนนหมู่บ้าน (ไปทาง +x) และความกว้าง 2 ช่องจราจร
 const CN = {z:295, a:Math.atan(.7), hw:13};                 // z: แนวกึ่งกลางคลองที่ x=0, a: มุมเฉียง (ฝั่งตะวันออกเลื่อนขึ้นเหนือ), hw: ครึ่งความกว้างคลอง
 const motos = createMotorbikes(std), bikeAt = (g,u,v,ry,y=0) => { const b=new THREE.Group(); b.position.set(u,y,v); b.rotation.y=ry; g.add(b); motos.at(b); };   // มอเตอร์ไซค์จอด: จดตำแหน่งไว้ สร้างจริงหลังจัดฉากครบ (motorbikes.js)
+const treeKit = createTrees();                                 // ต้นไม้: จดตำแหน่งไว้ สร้างจริงหลังจัดฉากครบ (trees.js)
 const carKit = createCars(std); let carAt = null; let plN=0; const PLB=new Set(), plGen=()=>{ const L='กขคงจฉชฌญฎฐฒณดตถทธนบผพภมยรลวศษสหฬอฮ', k=plN++, t=(1+k*7%9)+L[(k*11+5)%L.length]+L[(k*5+3)%L.length]+' '+(1000+(k*3517+2741)%9000); PLB.add(t); return t; };   // เลขทะเบียนสมมติรถนอกลานจอด (ไม่ใช้ rnd เพื่อไม่ให้ลำดับสุ่มอื่นเปลี่ยน) PLB = ป้ายตัวอักษรดำเสมอ                                              // ฟังก์ชันสร้างรถยนต์ (กำหนดใน building) ใช้ซ้ำนอกอาคาร
 // ── ร้านซักอบ 24 ชม. หัวมุมถนนเลียบคลองกับถนนเข้าหมู่บ้าน (แบบรูปถ่าย) ──
 // พิกัดตามแนวคลอง: +x = ไปทางถนนเข้าหมู่บ้าน, +z = ไปทางคลอง  ด้านยาวเปิดโล่งหาถนนเลียบคลอง ด้านที่จอดรถหันหาถนนเข้าหมู่บ้าน
@@ -5851,60 +5810,35 @@ function canal(p){
         const [enx,enz]=nrm[je], fe=hw2+2.35, E=[line[je][0]+fe*enx+.45*enz, line[je][1]+fe*enz-.45*enx];   // ปลายรั้วชนด้านหลังกำแพงป้าย (แนวตั้งฉากถนน)
         const side=line.filter(q=>q[1]>=zp-.3 && q[1]<E[1]-.3).map(q=>[q[0]+fe,q[1]]); side.push(E); run(side);   // แนวรั้วเลียบถนนภายใน ยาวถึงหลังกำแพงป้าย true ที่ประตูหน้า
         // แถวต้นไม้ตัดแต่งกิ่งริมถนนภายในฝั่งขอบขาวดำ (นอกรั้วเลียบถนน ฝั่งทุ่งหญ้า) จากมุมลานหินคลุกถึงประตูหน้า (ตามรูปถ่าย)
-        { const bark=std(0x7d7266,.95,0), bk2=std(0x6a6056,.95,0), lf=std(0x5f8a3a,.9,0), lf2=std(0x7aa046,.9,0), sv=seed;
+        {
           const cl=[0]; for(let i=1;i<line.length;i++) cl.push(cl[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));
           let i0=0; while(i0<je && line[i0][1]<zp+2) i0++;
           const s0=cl[i0], s1=cl[je]-5, NT=24;                                                            // 24 ต้น ระยะเท่ากัน (เว้นช่วงหลังป้าย true)
           for(let n=0;n<NT;n++){ const d=s0+(s1-s0)*n/(NT-1); let i=i0; while(i<je-1 && cl[i+1]<d) i++; const f=Math.min(1,Math.max(0,(d-cl[i])/(cl[i+1]-cl[i])));
             const tx=line[i][0]+(line[i+1][0]-line[i][0])*f+fe+1.1, tz=line[i][1]+(line[i+1][1]-line[i][1])*f;   // นอกรั้ว ฝั่งทุ่งหญ้า (รั้วเยื้องตามแกน x)
             span(p, M.soil, tx-.3,tx+.3, 0,.03, tz-.3,tz+.3);
-            const th=rnd(2.8,3.6); cyl(p, bark, .16,th, tx,th/2,tz,'',.22);
-            const nl=4+Math.floor(rnd()*2);
-            for(let k0=0;k0<nl;k0++){ const a=k0/nl*6.283+rnd(-.4,.4), lean=rnd(.2,.45), L=rnd(3,4.4);
-              let p0=V(tx,th-.2,tz), r=.12;
-              for(let k=0;k<3;k++){ const sg=L/3, p1=p0.clone().add(V(Math.cos(a)*lean*sg+rnd(-.2,.2), sg*rnd(.8,1), Math.sin(a)*lean*sg+rnd(-.2,.2)));
-                bar(p, k%2?bk2:bark, p0, p1, r); r*=.78;
-                if(k>0 && rnd()<.7){ const tw=p1.clone().add(V(rnd(-.7,.7),rnd(.4,.9),rnd(-.7,.7))); bar(p, bark, p0.clone().lerp(p1,.6), tw, .03);
-                  for(let j=0;j<3;j++){ const c=mesh(p, new THREE.IcosahedronGeometry(rnd(.14,.24),0), rnd()<.5?lf:lf2, tw.x+rnd(-.25,.25),tw.y+rnd(-.15,.2),tw.z+rnd(-.25,.25)); c.rotation.y=rnd(0,3); } }
-                p0=p1; }
-              cyl(p, bk2, r*1.05,.03, p0.x,p0.y+.01,p0.z);
-              for(let j=0;j<4;j++){ const c=mesh(p, new THREE.IcosahedronGeometry(rnd(.15,.28),0), rnd()<.5?lf:lf2, p0.x+rnd(-.4,.4),p0.y-rnd(.1,1.2),p0.z+rnd(-.4,.4)); c.scale.y=.7; } } }
-          seed=sv; }
+            treeKit.at('pruned', tx,tz, 6.2+(n*7%5)*.24, 1.9, {g:p}); }
+        }
         // แนวต้นโมก ปลูกชิดรั้วเลียบถนนภายในฝั่งถนน สูงเท่ารั้ว ตลอดแนวถึงประตูหน้า: กอบางโปร่ง ลำต้นเล็กหลายลำ พุ่มใบเล็กสีเขียวเข้มเป็นกระจุก ดอกขาวเล็กประปราย
-        { const sv=seed, lg=new THREE.IcosahedronGeometry(1,0), lc=[std(0x2f5a26,.8,0),std(0x3b6d2e,.8,0),std(0x274c20,.8,0)], fw=std(0xf6f4ea,.6,0), stm=std(0x6b5c4a,.9,0);
+        {
           let acc=0;
           for(let k=1;k<side.length;k++){ const [ax,az]=side[k-1], [bx,bz]=side[k], L=Math.hypot(bx-ax,bz-az); if(L<.05) continue;
             const ux=(bx-ax)/L, uz=(bz-az)/L, nx=-uz, nz=ux, sg=(nx<0)?1:-1;                       // ฝั่งถนน = -x
             for(let t=acc; t<L; t+=1.1){ const cx=ax+ux*t+sg*nx*.45, cz=az+uz*t+sg*nz*.45;
-              const ns=3+Math.floor(rnd()*2);
-              for(let i=0;i<ns;i++){ const a=rnd(0,6.283), top=V(cx+Math.cos(a)*rnd(.1,.3), rnd(1.4,1.85), cz+Math.sin(a)*rnd(.1,.3));
-                bar(p, stm, V(cx+rnd(-.04,.04),0,cz+rnd(-.04,.04)), top, .018);
-                for(let j=0;j<4;j++){ const y=top.y-j*rnd(.25,.4); if(y<.5) break;
-                  const c=mesh(p, lg, lc[(i+j)%3], top.x+rnd(-.14,.14), y, top.z+rnd(-.14,.14)); const r=rnd(.12,.2); c.scale.set(r,r*.8,r); c.rotation.y=rnd(0,3); }
-                if(rnd()<.5) for(let j=0;j<3;j++) mesh(p, lg, fw, top.x+rnd(-.15,.15), top.y+rnd(-.05,.12), top.z+rnd(-.15,.15)).scale.setScalar(.035); } }
+              treeKit.at('mok', cx,cz, 1.6+Math.abs(cz*5%1)*.3, .55, {g:p}); }
             acc=(acc-L)%1.1; if(acc<0) acc+=1.1; }
-          seed=sv; }
+        }
         lampPole(p, 18.9,z0-.95, Math.PI/2, false, 9.5); lampPole(p, .4,z0-.55, Math.PI/2, true, 9.5);        // เสาไฟริมรั้วลานหินคลุก รั้วใต้ 2 ต้น: ต้นหน้าหม้อแปลงกิ่งยื่นไปทางใต้ (ลานปูน), ต้นกลางกิ่งคู่เหนือ-ใต้
         lampPole(p, 7,z1-.6, Math.PI/2, false, 9.5); lampPole(p, -16,z1-.6, Math.PI/2, false, 9.5);             // รั้วเหนือ 2 ต้น
         const ws=std(0xb9b6ad,.9,0), hx1=oa-.6, hx0=hx1-6.2, hz0=z0+1.7, hz1=hz0+3.2;
         // ต้นไม้ตัดแต่งกิ่ง (ตัดยอดเหลือกิ่งใหญ่ มีใบแตกใหม่ประปราย) 5 ต้น ในกระบะปลูกริมขอบลานปูนแนวรั้ว
-        { const bark=std(0x7d7266,.95,0), bk2=std(0x6a6056,.95,0), lf=std(0x5f8a3a,.9,0), lf2=std(0x7aa046,.9,0), sv=seed;
+        {
           for(const tx of [-14.8,-9.3,-3.0,3.9,11.9]){ const tz=zb-.75;
             span(p, M.conc, tx-.65,tx+.65, 0,.22, tz-.55,tz+.55); span(p, M.soil, tx-.5,tx+.5, 0,.24, tz-.4,tz+.4);
-            const th=rnd(2.6,3.4); cyl(p, bark, .2,th, tx,th/2,tz,'',.26);
-            const nl=4+Math.floor(rnd()*2);
-            for(let i=0;i<nl;i++){ const a=i/nl*6.283+rnd(-.4,.4), lean=rnd(.25,.55), L=rnd(3,4.6);
-              let p0=V(tx,th-.2,tz), r=.14;
-              for(let k=0;k<3;k++){ const seg=L/3, p1=p0.clone().add(V(Math.cos(a)*lean*seg+rnd(-.2,.2), seg*rnd(.8,1), Math.sin(a)*lean*seg+rnd(-.2,.2)));
-                bar(p, k%2?bk2:bark, p0, p1, r); r*=.78;
-                if(k>0 && rnd()<.7){ const tw=p1.clone().add(V(rnd(-.7,.7),rnd(.4,.9),rnd(-.7,.7))); bar(p, bark, p0.clone().lerp(p1,.6), tw, .035);
-                  for(let j=0;j<3;j++){ const c=mesh(p, new THREE.IcosahedronGeometry(rnd(.14,.24),0), rnd()<.5?lf:lf2, tw.x+rnd(-.25,.25),tw.y+rnd(-.15,.2),tw.z+rnd(-.25,.25)); c.rotation.y=rnd(0,3); } }
-                p0=p1; }
-              cyl(p, bk2, r*1.05,.03, p0.x,p0.y+.01,p0.z);                                                  // รอยตัดปลายกิ่ง
-              for(let j=0;j<4;j++){ const c=mesh(p, new THREE.IcosahedronGeometry(rnd(.15,.28),0), rnd()<.5?lf:lf2, p0.x+rnd(-.4,.4),p0.y-rnd(.1,1.2),p0.z+rnd(-.4,.4)); c.scale.y=.7; } } }
-          seed=sv; }
+            treeKit.at('pruned', tx,tz, 6.6+Math.abs(tx*3%1), 2, {g:p, y:.2}); }
+        }
         // แถวต้นไม้ตัดแต่งกิ่ง เรียงตามแนวหลังคาทางเดินฝั่งรั้วหมู่บ้าน (ตั้งแต่ลานจอดมอเตอร์ไซค์ถึงถนนเลียบคลอง) แบบเดียวกับข้างบน
-        { const bark=std(0x7d7266,.95,0), bk2=std(0x6a6056,.95,0), lf=std(0x5f8a3a,.9,0), lf2=std(0x7aa046,.9,0), sv=seed;
+        {
           const tp=[]; let nb=0; for(let i=1, nx=0;i<line.length;i++){ if(line[i][1]<d1+3.5) continue; if(cum[i]>cEnd) break; if(cum[i]<nx) continue; nx=cum[i]+7.5;
             const o=cw+3.2+.7, tx=line[i][0]-o*nrm[i][0], tz=line[i][1]-o*nrm[i][1]; if(tz>canalEdgeZ(tx)-5) break;
             const w=line[i][0]-hw2-3.6-fen(line[i][1]); if(!(w>=4 && line[i][1]<d1+2.2+14*2.6)) tp.push([tx,tz]); else if(nb++<3) tp.push([line[i][0]-(cw+3.65)*nrm[i][0], line[i][1]-(cw+3.65)*nrm[i][1]]); }   // ตามแนวหลังคาทางเดิน (ช่วงลานจอดมอเตอร์ไซค์มีแค่ 3 ต้นแรก ชิดขอบทางเท้า)
@@ -5916,18 +5850,8 @@ function canal(p){
             for(let n=tp.length-1;n>=0;n--) if(Math.hypot(tp[n][0]-cx,tp[n][1]-cz)<1.8) tp.splice(n,1); }
           for(const [tx,tz] of tp){
             span(p, M.soil, tx-.35,tx+.35, 0,.1, tz-.35,tz+.35);
-            const th=rnd(2.8,3.6); cyl(p, bark, .17,th, tx,th/2,tz,'',.23);
-            const nl=4+Math.floor(rnd()*2);
-            for(let i=0;i<nl;i++){ const a=i/nl*6.283+rnd(-.4,.4), lean=rnd(.2,.45), L=rnd(3,4.4);
-              let p0=V(tx,th-.2,tz), r=.12;
-              for(let k=0;k<3;k++){ const sg=L/3, p1=p0.clone().add(V(Math.cos(a)*lean*sg+rnd(-.2,.2), sg*rnd(.8,1), Math.sin(a)*lean*sg+rnd(-.2,.2)));
-                bar(p, k%2?bk2:bark, p0, p1, r); r*=.78;
-                if(k>0 && rnd()<.7){ const tw=p1.clone().add(V(rnd(-.7,.7),rnd(.4,.9),rnd(-.7,.7))); bar(p, bark, p0.clone().lerp(p1,.6), tw, .03);
-                  for(let j=0;j<3;j++){ const c=mesh(p, new THREE.IcosahedronGeometry(rnd(.14,.24),0), rnd()<.5?lf:lf2, tw.x+rnd(-.25,.25),tw.y+rnd(-.15,.2),tw.z+rnd(-.25,.25)); c.rotation.y=rnd(0,3); } }
-                p0=p1; }
-              cyl(p, bk2, r*1.05,.03, p0.x,p0.y+.01,p0.z);
-              for(let j=0;j<4;j++){ const c=mesh(p, new THREE.IcosahedronGeometry(rnd(.15,.28),0), rnd()<.5?lf:lf2, p0.x+rnd(-.4,.4),p0.y-rnd(.1,1.2),p0.z+rnd(-.4,.4)); c.scale.y=.7; } } }
-          seed=sv; }
+            treeKit.at('pruned', tx,tz, 6.1+Math.abs(tz*3%1), 1.7, {g:p, y:.05}); }
+        }
         // Housing Inverter & ตู้ Solar DB: ยกพื้นบนโครงเสา-คานคอนกรีต โครงเหล็กชุบกัลวาไนซ์ผนังตาข่ายถัก หลังคาเมทัลชีททรงจั่ว
         { const gv=std(0xc9ccce,.35,.75), cn=std(0xb4b2ab,.95,0,gRain,4), yd=1.35, yt=yd+2.55, xs=[hx0,(hx0+hx1)/2-.9,(hx0+hx1)/2+.9,hx1];
           for(const x of [hx0+.2,(hx0+hx1)/2,hx1-.2]) for(const z of [hz0+.2,hz1-.2]) span(p, cn, x-.16,x+.16, 0,yd-.35, z-.16,z+.16);   // เสาตอม่อ
@@ -6101,16 +6025,7 @@ function canal(p){
         // แปลงหญ้าขอบคันหินชิดรั้วช่วงซ้าย (ฝั่งถนนภายใน) และต้นหูกระจง 2 ต้น กิ่งแผ่เป็นชั้น
         { const pz0=zb-1.75, pz1=zb+.25, px0=xg-.35, px1=ga-.15;   // แปลงอยู่นอกรั้ว บนขอบลานปูนแนวเดียวกับขอบลาน
           span(p, M.conc, px0,px1, -.1,.18, pz0,pz1); span(p, M.grass, px0+.15,px1-.15, -.1,.2, pz0+.15,pz1-.15);
-          const bark=std(0x6b5a48,.95,0), lf=std(0x3a6e2a,.95,0), lf2=std(0x4f8634,.95,0), sv=seed;
-          for(const tx of [px0+2.6,px0+7]){ const tz=(pz0+pz1)/2;
-            cyl(p, bark, .14,3.4, tx,1.85,tz,'',.2);
-            for(const [ty,R,nb] of [[3.0,2.7,5],[4.1,2.1,5],[5.1,1.4,4],[5.9,.8,3]]){                     // ชั้นกิ่งแผ่ราบ
-              cyl(p, bark, .1,ty-3, tx,ty/2+.75,tz);
-              for(let b=0;b<nb;b++){ const a=b/nb*6.283+ty, ex=tx+Math.cos(a)*R*.8, ez=tz+Math.sin(a)*R*.8;
-                bar(p, bark, V(tx,ty-.15,tz), V(ex,ty,ez), .045);
-                for(let k=0;k<3;k++){ const rr=R*rnd(.22,.32), c=mesh(p, new THREE.IcosahedronGeometry(rr,1), (b+k)%2?lf:lf2, ex+rnd(-.5,.5)*R*.35,ty+.1+rnd(-.08,.12),ez+rnd(-.5,.5)*R*.35); c.scale.set(1.3,.42,1.3); c.rotation.y=rnd(0,3); } }
-              const c=mesh(p, new THREE.IcosahedronGeometry(R*.55,1), lf, tx,ty+.15,tz); c.scale.set(1.2,.3,1.2); }
-          } seed=sv; }
+          for(const tx of [px0+2.6,px0+7]) treeKit.at('hukwang', tx,(pz0+pz1)/2, 6.6,2.7, {g:p, y:.2}); }
       }
       // รั้วตาข่ายเหล็กริมถนนเลียบคลอง: จากปลายกำแพงหมู่บ้านถึงถนนภายใน (เว้นช่องถนน) และจากถนนภายในถึงกำแพงด้านตะวันตก มีประตูเลื่อน 1 ช่อง
       { const ca=Math.cos(CN.a), sa=Math.sin(CN.a), fz=x=>canalEdgeZ(x)-.8;
@@ -6407,9 +6322,8 @@ function canal(p){
     } }
   // ต้นไม้ริมคลองและในทุ่ง (สุ่มตายตัวไม่กระทบค่าสุ่มส่วนอื่น)
   const sv=seed; seed=4242;
-  const top=std(0x4f7a32,1,0), trunk=std(0x6b5236,1,0);
   for(let x=-300;x<300;x+=14+rnd()*16){ if(Math.abs(x-lx)<12) continue;
-    const z=hw+1.6+rnd()*.8, h=3+rnd()*3, rr=1.4+rnd()*1.2; if(Math.abs(x-WB.u)<9) continue; cyl(g, trunk, .14,h, x,h/2,z); mesh(g, new THREE.SphereGeometry(rr,8,6), top, x,h+.6,z); }
+    const z=hw+1.6+rnd()*.8, h=3+rnd()*3, rr=1.4+rnd()*1.2; if(Math.abs(x-WB.u)<9) continue; treeKit.at('broad', x,z,h+1.6,rr*1.35,{g}); }
   seed=sv;
   return bx;
 }
@@ -7934,7 +7848,7 @@ const heli = (() => {
     const on=(t%1.2)<.12; B[0].visible=on; B[1].visible=((t+.6)%1.2)<.12; heliSnd.step(q,t,rs); };
   step(0); return {g,step};
 })();
-scene.add(motos.build()); const parked = carKit.build(); scene.add(...Object.values(parked));   // รถจอด: yard = ลานจอดในโครงการ (ซ่อนพร้อมอาคาร), road = ร้านค้า/บ้าน/ริมถนน
+scene.add(motos.build()); const parked = carKit.build(); scene.add(...Object.values(parked), treeKit.build());   // รถจอด: yard = ลานจอดในโครงการ (ซ่อนพร้อมอาคาร), road = ร้านค้า/บ้าน/ริมถนน
 const lampGlow = (() => {
   const P=[], Z=[]; for(const q of LAMPS){ q.p.updateWorldMatrix(true,false); q.w=q.v.clone().applyMatrix4(q.p.matrixWorld); if(q.low===2) continue; P.push(q.w.x,q.w.y,q.w.z); Z.push(q.low?1.1:3.4, q.low?.05:.5); }   // low = 2: แสงจากป้าย ไม่มีดวงไฟ
   lampU.lmT.value = new THREE.CanvasTexture(cv(2048,2048,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h); g.globalCompositeOperation='lighter'; const k=w/LMAP.s;
@@ -8201,6 +8115,7 @@ function frame(now){
   if(show !== bldG.visible){ bldG.visible = parked.yard.visible = show; genMov.forEach(m => m.o.visible = show); entDoors.forEach(d => d.g.visible = show); genDoor.g.visible = show; mdbDoors.forEach(d => d.g.visible = show); fdDoors.forEach(d => d.g.visible = show); liftDoors.forEach(d => { if(d.g) d.g.visible = show; }); renderer.shadowMap.needsUpdate = true; }
   rain.visible = wxNow.rain>0 && !inOff && !camIn;                                       // ฝนไม่ตกในอาคาร
   if(lampGlow.visible){ lampGlow.material.uniforms.h.value=candleU.h.value=headU.h.value=renderer.domElement.height; candleU.t.value=still?0:now/1000%1000; }
+  treeKit.update(camera.position, still?0:now/1000%1000);                                 // ใบไม้ไหวลม (ไม่ต้องคำนวณเงาใหม่: ทรงพุ่มแบบละเอียด/เบาใกล้เคียงกัน)
   if(rain.visible){ rainU.t.value=still?0:now/1000%1000; rainU.c.value.copy(camera.position); }
   golfHead();
   renderer.render(scene,camera);
