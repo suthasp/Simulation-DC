@@ -3501,6 +3501,20 @@ function placeSigns(sign, ROWS, fx, fz){
     for(let k=0;k<30;k++) for(let i=1;i<zs.length;i++){ const e=W+.04-(zs[i-1]-zs[i]); if(e>0){ zs[i-1]+=e/2; zs[i]-=e/2; } }   // แถวที่ชิดกันเกินไป: เลื่อนป้ายออกจากกัน
     zs.forEach((z,i)=>sign(L[i*2], fx(Y)-.05, z, W)); }
 }
+// ทีมงาน 10 คน (team-01..10 ลำดับเดียวกับหน้าเลือกตัวละคร) ยืนทำงานในห้อง Control ชั้น 2: [คนที่, x, z, ทิศหน้า, ท่า, ของในมือ/มือ]
+//   แสดง (และโหลดโมเดล) เฉพาะตอนดูชั้น 2 หรือเดินมาใกล้ห้อง ดู TEAM ใน frame()
+const TEAM = [];
+function controlTeam(p, y){
+  const R=Math.PI/2, paper=std(0xf4f5f2,.8,0), hold=[[-.15,1.1,.3],[.16,1.06,.27]];
+  for(const [no,x,z,ry,clip,act] of [
+    [5,-16.45,63.6,R-.2,'talk'], [7,-15.45,63.75,-R-.2,'listen'],                    // คุยงานหน้าจอผนัง
+    [9,-17.75,63.75,.15,'idle','point'], [4,-18.75,63.55,.7,'idle','board'], [10,-14.35,63.55,-.15,'idle'],   // ดูจอผนัง: ชี้จอ จดบันทึก
+    [6,-16.85,60.95,-R,'talk'], [8,-17.8,60.95,R,'listen','board'], [1,-19.05,61.15,.45,'idle','board'],         // หลังโต๊ะควบคุม
+    [2,-15.75,60.8,R+.1,'talk'], [3,-14.85,60.8,-R+.1,'listen'] ]){                       // เพิ่งกลับจากหน้างาน
+    const n=folk(spotAt(p, x,y,z, ry), {id:'team-'+String(no).padStart(2,'0'), clip, hands:act==='board'?hold:act==='point'?[[-.24,1.5,.5]]:undefined}); TEAM.push(n);
+    if(act==='board'){ const b=spotAt(n, 0,1.13,.36); b.userData.keep=true; b.rotation.x=.6; span(b, M.black, -.12,.12, -.012,0, -.16,.16); span(b, paper, -.105,.105, 0,.004, -.145,.125); span(b, M.steel, -.04,.04, 0,.014, .125,.155); }
+  }
+}
 // จอผนังรวมห้อง Control (กว้างจอละ 1.25 ม. n คอลัมน์ 2 แถว) บนผนังที่ z=zv0 หันไปทางทิศใต้
 function ctrlScreens(G, xs, y, zv0, n){
   const sc=[0,1].map(k=>cv(256,140,(g,w,h)=>{ g.fillStyle=k?'#0d2230':'#0a1a2c'; g.fillRect(0,0,w,h); g.strokeStyle='#23506e'; for(let x=16;x<w;x+=24){ g.beginPath(); g.moveTo(x,24); g.lineTo(x,h-10); g.stroke(); } g.fillStyle='#46d9d0'; g.fillRect(10,9,90,7);
@@ -3550,7 +3564,7 @@ function f2Hall(p){
   for(const x of [-7.6,-5.2,-2.8,-.4]){ span(G, M.cdu, x-.8,x+.8, fl+.12,fl+1.3, 24.85,25.75); for(const u of [-.4,.4]){ cyl(G, M.black, .3,.03, x+u,fl+1.31,25.3); cyl(G, M.cduD, .06,.05, x+u,fl+1.33,25.3); } }
   // Control Room: จอผนังรวม โต๊ะควบคุม / ห้องทำงาน / เก็บของ / พักผ่อน / ห้องนอน / เตรียมอาหาร / ห้องน้ำ
   { ctrlScreens(G, -18.6,top,zr-.06, 4);
-    [-18.2,-16.4,-14.6].forEach((x,i)=>deskWorker(p, x,top,61.9, 0, i+1, i===1));
+    [-18.2,-16.4,-14.6].forEach((x,i)=>deskWorker(p, x,top,61.9, 0, i+1, i===1)); controlTeam(p, top);
     [[-16.05,66.1],[-14.45,66.1],[-12.2,66.1],[-9.7,66.1],[-7.4,66.1],[-11.6,63.6],[-9.4,63.6],[-7.2,63.6]].forEach(([x,z],i)=>deskWorker(p, x,top,z, 0, i, i%3===2)); }
   span(G, M.white, xs+.1,STW.x0-.2, top+2.55,hy-.03, zt+.06,zt+.07); decal(G, wwLogo(), 1.25,.5, -3.9,top+1.5,zt+.075);                         // โลโก้ W&W (เดิมอยู่บนผนังกั้นหลังพนักงาน)
   for(const z of [zv+.35,zt-.4]) for(let j=0;j<4;j++){ span(G, GV, xs+(z>zv+1?1.2:.2),STW.x0-.3, top+.1+j*.55,top+.13+j*.55, z-.22,z+.22); if(j<3) for(let x=xs+1.4;x<STW.x0-.7;x+=.62) span(G, WD, x,x+.45, top+.13+j*.55,top+.4+j*.55, z-.18,z+.18); }   // ชั้นเก็บของ
@@ -8283,6 +8297,7 @@ function frame(now){
   genRun.step(now);
   f4Crew.show(!!(F4.caps && F4.caps.visible && bldG.visible)); if(f4Crew.on && !still){ f4Crew.step(now/1000); dirty=true; }   // ทีมงานห้อง Server ชั้น 4
   for(const {air} of [F2,F3,F4]) if(air && air.visible){ air.material.uniforms.t.value=still?.4:now/1000%1000; air.material.uniforms.h.value=renderer.domElement.height; if(!still) dirty=true; }   // ลมเย็นลอยขึ้นจากพื้นยกชั้น 2 / 4
+  { const c=camera.position, v=genCut.R===F2.R || Math.abs(c.y-F2.fl-1.5)<3 && Math.hypot(c.x-DX+16.4, c.z-DZ-62.4)<16; if(TEAM[0].visible!==v){ TEAM.forEach(n => n.visible=v); dirty=true; } }
   crowd.step(clamp(now-crowdT,0,100)/1000, camera, !still); crowdT=now;
   if(!dirty) return; dirty=false;
   aimCamera();
