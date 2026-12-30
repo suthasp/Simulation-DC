@@ -8,6 +8,7 @@ import { createMotorbikes } from './motorbikes';
 import { createCars, carInfo, carLamps } from './cars';
 import { createTrees, tileUV, TILES } from './trees';
 import { createExcavator } from './excavator';
+import { createPonds, insideBy } from './pond';
 import { createGolfCart, golfLamps } from './golfcart';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
@@ -1320,6 +1321,7 @@ const ccW = u => { const {x0,cx,R,a0,fm,oi,xm}=CCP, L1=cx-x0, u1=L1/(L1+R*fm), w
 function ccPt(u,o,clip){ const {x0,cx,cz,R,ze,a0,fm}=CCP, L1=cx-x0, u1=L1/(L1+R*fm); let x,z;
   if(u<u1){ x=x0+L1*u/u1; z=ze+o; } else { const f=a0+(fm-a0)*(u-u1)/(1-u1); x=cx+(R+o)*Math.sin(f); z=cz+(R+o)*Math.cos(f); }
   return [clip!==undefined?Math.min(x,CCP.xm+clip):x, z]; }
+const ponds=createPonds(std), ccPond=new THREE.Group(); scene.add(ccPond); let ccKoi, yardKoi;          // บัว ปลาคาร์ป และผิวน้ำของบ่อหน้าตึก Call Center กับบ่อในสวน (pond.js)
 const PIT={z:27.6, d:1.3}, RS={x0:13, x1:15.7, z0:60.4, z1:65.6};   // RS: ช่องบันไดลงจากดาดฟ้าไปชั้น 4
 function roofTop(p){
   const {x0,z0,z1,h} = BLD, y=h+.05, H=h+1.1;
@@ -2797,16 +2799,19 @@ function buildingBack(p){
     const wPts=poly(u=>oi,u=>oi+ccW(u),-.2);
     solid(poly(u=>oi-.35,u=>oi+ccW(u)+.35,.15), std(0xc9c3b6,.6,0,gSoft,2), 0,.42, wPts);                                      // ขอบบ่อหินขัด
     flat(wPts, std(0x1f3a3c,.9,0), .06);                                                                                       // ก้นบ่อ
-    const wt=std(0x4f9aa6,.04,.3); wt.transparent=true; wt.opacity=.6; wt.depthWrite=false; wt.userData.noCast=true; flat(wPts, wt, .33);
-    // ดอกบัวสีแดงและใบบัว
-    const pad=std(0x3f7a34,.7,0), red=std(0xc8203a,.55,0), yel=std(0xf2c544,.5,0);
-    for(const [u,k] of [[.2,.45],[.27,.7],[.36,.3],[.42,.62],[.5,.8],[.58,.4],[.66,.7],[.73,.35],[.8,.55],[.33,.85],[.55,.2]]){
-      const w=ccW(u); if(w<1.7) continue; const [x,z]=ccPt(u,oi+.45+(w-.9)*k); cyl(p, pad, .32+k*.12,.02, x,.34,z);
-      if((u*100|0)%2===0){ const fy=.42; for(let i=0;i<8;i++){ const a=i/8*6.283, q=mesh(p, new THREE.SphereGeometry(.06,8,6), red, x+Math.cos(a)*.08,fy+.04,z+Math.sin(a)*.08); q.scale.set(.6,1.8,.9); q.rotation.set(Math.sin(a)*.6,-a,Math.cos(a)*.6); }
-        mesh(p, new THREE.SphereGeometry(.04,8,6), yel, x,fy+.05,z); } }
+    const JU=[.12,.26,.4,.54,.68,.82], jetTo=u=>ccPt(u,oi+.3+Math.min(2.2,ccW(u)*.65)), W3=([x,z])=>[x+DX,z+DZ];
+    flat(wPts, ponds.water(0x2c7f88, JU.map(u=>W3(jetTo(u)))), .33);
+    // บัวสายและปลาคาร์ป (pond.js) พิกัดโลก
+    { const clr=(x,z)=>Math.min(insideBy(wPts,x-DX,z-DZ), ...JU.map(u=>{ const [a,b]=W3(jetTo(u)); return Math.hypot(x-a,z-b)-.22; })), red=[.66,.012,.075], pk=[.86,.27,.45];
+      const at=(u,k)=>W3(ccPt(u,oi+.45+(ccW(u)-.9)*k));
+      ccPond.add(ponds.lilies([[.17,.62,6,2,red],[.27,.8,8,3,red],[.35,.3,5,1,pk],[.45,.82,9,3,red],[.56,.42,6,2,red],[.63,.84,8,3,pk],[.75,.5,6,2,red],[.84,.7,5,1,red]].map(([u,k,...r])=>[...at(u,k),...r]), .33,.06,clr,3));
+      const lap=(uc,ua,kc,ka,w)=>q=>{ const a=q*6.2832, c=Math.cos(a); return at(uc+ua*c*(1.35-.35*c*c), kc+ka*Math.sin(a)+Math.abs(w)*Math.sin(a*3)); };   // ปลายวงมน ให้ปลาเลี้ยวไม่หักมุม
+     
+      ccKoi=ponds.koi([[lap(.49,.3,.52,.36,.05),0,.68,.3,.2],[lap(.5,.33,.48,.3,-.05),1,.62,-.26,.17],[lap(.36,.2,.55,.34,.04),2,.66,.24,.19],[lap(.64,.2,.5,.36,.03),3,.72,.28,.18],[lap(.3,.14,.5,.36,0),4,.52,-.3,.21],[lap(.5,.16,.6,.32,.05),5,.58,.22,.2],
+        [lap(.7,.14,.52,.38,0),6,.6,-.25,.17],[lap(.52,.3,.62,.28,-.04),7,.64,.27,.21],[lap(.44,.24,.42,.3,.05),0,.5,.33,.18],[lap(.6,.25,.6,.32,-.04),4,.46,-.34,.2],[lap(.26,.1,.6,.3,0),1,.5,.28,.19],[lap(.76,.09,.5,.34,0),5,.48,.26,.2],[lap(.4,.13,.35,.24,0),3,.44,-.31,.21],[lap(.48,.27,.47,.33,.04),7,.56,.24,.17]], .06); ccPond.add(ccKoi.g); }
     // น้ำพุ: หัวพ่นตามขอบด้านอาคาร พุ่งโค้งออกกลางบ่อ
     const jet=std(0xeaf6fb,.1,0,null,0,{transparent:true,opacity:.55,depthWrite:false,emissive:0x8fb8c8,emissiveIntensity:.25}); jet.userData.noCast=true;
-    for(const u of [.12,.26,.4,.54,.68,.82]){ const [ax,az]=ccPt(u,oi+.3), [bx,bz]=ccPt(u,oi+.3+Math.min(2.2,ccW(u)*.65));
+    for(const u of JU){ const [ax,az]=ccPt(u,oi+.3), [bx,bz]=jetTo(u);
       cyl(p, M.galv, .04,.12, ax,.36,az);
       const pts=[]; for(let i=0;i<=12;i++){ const t=i/12; pts.push(V(ax+(bx-ax)*t, .4+1.25*4*t*(1-t), az+(bz-az)*t)); } tube(p, jet, pts, .03, 16);
       cyl(p, jet, .16,.03, bx,.345,bz); }
@@ -4288,13 +4293,14 @@ function village(p){
     // บ่อน้ำในสวน: ขอบดิน ก้นบ่อ ผิวน้ำใส ใบบัว และก้อนหิน (ปลาว่ายน้ำแยกไว้ขยับในลูปภาพ)
     { const blob=(k)=>{ const sh=new THREE.Shape(); for(let i=0;i<=40;i++){ const a=i/40*6.283, rr=(3.4+.7*Math.sin(2*a+.6)+.4*Math.cos(3*a))*k;
           const x=Math.cos(a)*rr*1.15, y=Math.sin(a)*rr; i?sh.lineTo(x,y):sh.moveTo(x,y); } return new THREE.ShapeGeometry(sh,2).rotateX(-Math.PI/2); };
-      const water=std(0x3d7f8a,.05,.3); water.transparent=true; water.opacity=.62; water.depthWrite=false; water.userData.noCast=true;
+      const water=ponds.water(0x37757a);
       mesh(p, blob(1.18), std(0x7a6545,.95,0), POND.x,.045,POND.z);
       mesh(p, blob(1.0), std(0x2c3a2e,.9,0), POND.x,.05,POND.z);
       mesh(p, blob(.98), water, POND.x,.16,POND.z);
-      const pad=std(0x4f8a3a,.7,0);
-      for(const [dx,dz,rr] of [[2.6,-1.2,.35],[2.9,-.6,.28],[-2.4,1.8,.32],[-2.0,2.3,.25],[1.2,2.6,.3]]) cyl(p, pad, rr,.02, POND.x+dx,.17,POND.z+dz);
-      cyl(p, std(0xe9a3c0,.6,0), .1,.12, POND.x+2.7,.23,POND.z-1.0,'',.04);
+      const rim=(a,k)=>{ const rr=(3.4+.7*Math.sin(2*a+.6)+.4*Math.cos(3*a))*k; return [POND.x+Math.cos(a)*rr*1.15, POND.z-Math.sin(a)*rr]; }, edge=[...Array(60)].map((_,i)=>rim(i/60*6.283,.98)), pk=[.86,.3,.5];
+      scene.add(ponds.lilies([[POND.x+2.5,POND.z-1,7,3,pk],[POND.x-2.2,POND.z+1.9,7,2,pk],[POND.x+.7,POND.z+1.5,5,1,pk]], .16,.05,(x,z)=>insideBy(edge,x,z),9));
+      const lap=(k,w,s)=>q=>rim(q*6.2832,k+w*Math.sin(q*6.2832*s));
+      yardKoi=ponds.koi([[lap(.7,.08,2),0,.4,.24,.11],[lap(.55,.1,3),4,.34,-.26,.1],[lap(.42,.08,2),3,.42,.2,.115],[lap(.62,.12,2),1,.36,.28,.105],[lap(.34,.06,3),6,.36,-.2,.11],[lap(.74,.06,3),5,.32,-.25,.1],[lap(.5,.14,2),7,.38,.22,.11]], .05); scene.add(yardKoi.g);
       for(let i=0;i<14;i++){ const a=i/14*6.283+rnd(-.2,.2), rr=(3.4+.7*Math.sin(2*a+.6)+.4*Math.cos(3*a))*1.08;
         mesh(p, new THREE.SphereGeometry(rnd(.18,.35),8,6), std(0x8d8a82,.9,0), POND.x+Math.cos(a)*rr*1.15,.08,POND.z-Math.sin(a)*rr).scale.y=.55; } }
     bh(EW+5.5,62,0,zinc); bh(EW+17,76,Math.PI/2,rust); bh(EW+5.5,92,0,rust); bh(EW+17,106,0,zinc); bh(EW+5.5,119,Math.PI,zinc);
@@ -7065,25 +7071,6 @@ const liftDoors = [0,1,2].map(i => {
 });
 { const hit = new THREE.Mesh(new THREE.BoxGeometry(.4,.7,.2)); hit.position.set(6.31+DX,2.45,BLD.z0-.05+DZ); hit.visible = false; hit.userData.i = LIFT_HIT; scene.add(hit); hit.updateMatrixWorld(); liftDoors.push({btn:hit}); }   // จุดคลิกปุ่มกดเรียกลิฟต์
 let liftOpen = false;
-// ปลาในบ่อน้ำ: ปลาคาร์พสีส้มขาว ว่ายวนเป็นวงรีคนละรัศมีและความเร็ว
-const fishes = Array.from({length:7}, (_,i) => {
-  const g=new THREE.Group(), col=[0xff7a2a,0xf2f2ee,0xff9a3c,0xe8502a,0xffd27a,0xff7a2a,0xf2f2ee][i];
-  const body=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8), std(col,.5,.1)); body.scale.set(1,.45,.5); g.add(body);
-  const tail=new THREE.Mesh(new THREE.ConeGeometry(.08,.16,6), std(col,.5,.1)); tail.rotation.z=Math.PI/2; tail.position.x=-.2; tail.scale.z=.3; g.add(tail);
-  if(i%2){ const spot=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6), std(0xd23a1e,.5,.1)); spot.position.set(.04,.05,0); spot.scale.set(1,.4,.8); g.add(spot); }
-  scene.add(g); return {g, rx:.9+i*.22, rz:.7+i*.2, w:(.25+i*.05)*(i%3?1:-1), ph:i*.9};
-});
-
-// ปลาตัวใหญ่ในบ่อน้ำหน้าตึก Call Center: ว่ายไปมาตามแนวบ่อโค้ง
-const bigFish = [[0xf0f0ec,0xe0502a],[0xff8a2a,0xffffff],[0x2c2f33,0xd8a040],[0xf4f2ea,0x222222]].map(([c1,c2],i) => {
-  const g=new THREE.Group(), m=std(c1,.45,.15), m2=std(c2,.45,.15);
-  const body=new THREE.Mesh(new THREE.SphereGeometry(.3,14,10), m); body.scale.set(1,.38,.42); g.add(body);
-  const sp=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8), m2); sp.position.set(.06,.07,0); sp.scale.set(1.3,.35,.7); g.add(sp);
-  const tail=new THREE.Mesh(new THREE.ConeGeometry(.14,.28,8), m); tail.rotation.z=Math.PI/2; tail.position.x=-.38; tail.scale.z=.25; g.add(tail);
-  for(const s of [-1,1]){ const fin=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6), m); fin.position.set(.08,-.04,s*.12); fin.scale.set(.9,.15,.7); g.add(fin); }
-  g.position.set(0,-5,0); scene.add(g); return {g, w:.07+i*.018, ph:i*1.7, k:.3+(i%3)*.2};
-});
-
 // ══════════════════════════════════════════════════
 //  CAMERA (ลาก=หมุน, คลิกขวา/Shift/สองนิ้ว=เลื่อน, ล้อ/บีบนิ้ว=ซูม)
 // ══════════════════════════════════════════════════
@@ -8038,20 +8025,15 @@ function frame(now){
   if(golf.off && !golf.off.done){ golfPaxStep(now); dirty=true; }   // ผู้โดยสารรถกอล์ฟเดินเข้าตึก Call Center
   if(!still){ roadDrive.step(now/1000); ccStep(now/1000); sevenCust.step(now/1000); hwyDrive.step(now/1000); heli.step(now/1000); dirty=true; } else if(sv.on){ ccDoors(); sevenCust.doors(clamp((now-crowdT)/1000,0,.1)); }   // พนักงานหญิงเดินเข้าตึก Call Center + ประตูอัตโนมัติ
   if(!still && shared.exc){ shared.exc.step(now/1000); dirty=true; }   // รถแมคโคขุดดิน (เป้ากล้องถูกจำกัด z≤84 จึงไม่ใช้เงื่อนไขระยะ)
+  ponds.tick(still?0:now/1000); if(ccPond.visible!==bldG.visible){ ccPond.visible=bldG.visible; dirty=true; }
   if(Math.hypot(cam.x-POND.x, cam.z-POND.z) < 90){                    // ขยับปลาเฉพาะเมื่ออยู่ในระยะมองเห็น
     const t=now/1000;
-    for(const f of fishes){ const a=f.ph+t*f.w, x=POND.x+Math.cos(a)*f.rx*1.1, z=POND.z+Math.sin(a)*f.rz;
-      f.g.position.set(x,.11+.015*Math.sin(t*3+f.ph),z);
-      f.g.rotation.y=Math.atan2(-(Math.cos(a)*f.rz)*Math.sign(f.w), -(Math.sin(a)*f.rx*1.1)*Math.sign(f.w)) ;
-      f.g.children[1].rotation.y=Math.sin(t*9+f.ph)*.4; }
+    if(!still) yardKoi.step(t);
     dirty=true;
   }
   if(bldG.visible && Math.hypot(cam.x-(CCP.cx+DX), cam.z-(CCP.cz+DZ)) < 90){   // ปลาใหญ่ว่ายไปมาตามแนวบ่อ
     const t=now/1000;
-    for(const f of bigFish){ const ph=t*f.w+f.ph, u=.14+.72*(.5+.5*Math.sin(ph)), o=CCP.oi+ccW(u)*(f.k+.12*Math.sin(t*.7+f.ph));
-      const [x,z]=ccPt(u,o), [x2,z2]=ccPt(Math.min(1,u+.01*Math.sign(Math.cos(ph))||.01),o);
-      f.g.position.set(x+DX,.2+.02*Math.sin(t*2+f.ph),z+DZ); f.g.rotation.y=Math.atan2(-(z2-z),x2-x);
-      f.g.children[2].rotation.y=Math.sin(t*6+f.ph)*.35; }
+    if(!still) ccKoi.step(t);
     dirty=true;
   }
   genRun.step(now);
