@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { TR, GEN } from './data';
 import { createCrowd } from '../avatars/crowd';
 import { createGoods } from './sevenGoods';
+import { createMotorbikes } from './motorbikes';
 
 // หน่วยแสงของฉากปรับไว้กับ three r128 (legacy lights) three รุ่นปัจจุบันต้องคูณ π จึงสว่างเท่าเดิม
 const LU = Math.PI;
@@ -4512,7 +4513,8 @@ const booms = []; let boomOpen = false; const slideGates = []; let slideOpen = f
                         // ไม้กั้นรถทางเข้า: คลิกเพื่อยกขึ้น/ลง
 const IR = {o:31.3, w:7};                                    // ถนนภายใน TOC-RST: ระยะเยื้องจากแนวกลางถนนหมู่บ้าน (ไปทาง +x) และความกว้าง 2 ช่องจราจร
 const CN = {z:295, a:Math.atan(.7), hw:13};                 // z: แนวกึ่งกลางคลองที่ x=0, a: มุมเฉียง (ฝั่งตะวันออกเลื่อนขึ้นเหนือ), hw: ครึ่งความกว้างคลอง
-let bikeAt = null, carAt = null; let plN=0; const PLB=new Set(), plGen=()=>{ const L='กขคงจฉชฌญฎฐฒณดตถทธนบผพภมยรลวศษสหฬอฮ', k=plN++, t=(1+k*7%9)+L[(k*11+5)%L.length]+L[(k*5+3)%L.length]+' '+(1000+(k*3517+2741)%9000); PLB.add(t); return t; };   // เลขทะเบียนสมมติรถนอกลานจอด (ไม่ใช้ rnd เพื่อไม่ให้ลำดับสุ่มอื่นเปลี่ยน) PLB = ป้ายตัวอักษรดำเสมอ                                              // ฟังก์ชันสร้างรถยนต์ (กำหนดใน building) ใช้ซ้ำนอกอาคาร
+const motos = createMotorbikes(std), bikeAt = (g,u,v,ry,y=0) => { const b=new THREE.Group(); b.position.set(u,y,v); b.rotation.y=ry; g.add(b); motos.at(b); };   // มอเตอร์ไซค์จอด: จดตำแหน่งไว้ สร้างจริงหลังจัดฉากครบ (motorbikes.js)
+let carAt = null; let plN=0; const PLB=new Set(), plGen=()=>{ const L='กขคงจฉชฌญฎฐฒณดตถทธนบผพภมยรลวศษสหฬอฮ', k=plN++, t=(1+k*7%9)+L[(k*11+5)%L.length]+L[(k*5+3)%L.length]+' '+(1000+(k*3517+2741)%9000); PLB.add(t); return t; };   // เลขทะเบียนสมมติรถนอกลานจอด (ไม่ใช้ rnd เพื่อไม่ให้ลำดับสุ่มอื่นเปลี่ยน) PLB = ป้ายตัวอักษรดำเสมอ                                              // ฟังก์ชันสร้างรถยนต์ (กำหนดใน building) ใช้ซ้ำนอกอาคาร
 // ── ร้านซักอบ 24 ชม. หัวมุมถนนเลียบคลองกับถนนเข้าหมู่บ้าน (แบบรูปถ่าย) ──
 // พิกัดตามแนวคลอง: +x = ไปทางถนนเข้าหมู่บ้าน, +z = ไปทางคลอง  ด้านยาวเปิดโล่งหาถนนเลียบคลอง ด้านที่จอดรถหันหาถนนเข้าหมู่บ้าน
 function laundry(){
@@ -4975,7 +4977,7 @@ function sevenStore(){
   // รถลูกค้า และมอเตอร์ไซค์ข้างมุมร้าน
   const cg=new THREE.Group(); cg.position.y=.035; R.add(cg); const nz=Math.PI/2, zc=Z1+4.85;
   carAt(52.7,zc,nz,'sedan',0xf2f2ee,cg,plGen()); carAt(57.9,zc+.3,nz,'pickup',0xf2f2ee,cg,plGen()); carAt(66,219,CN.a,'suv',0xeeeeea,cg,plGen());
-  const bc=[std(0x1d1f22,.35,.3),std(0xa3262a,.35,.3),std(0x2f3d6b,.35,.3)]; // (ช่องระหว่าง 7-Eleven กับร้านข้าวมันไก่เป็นร้านบะหมี่เกี๊ยว ดู foodShops)
+  // (ช่องระหว่าง 7-Eleven กับร้านข้าวมันไก่เป็นร้านบะหมี่เกี๊ยว ดู foodShops)
   bake(R);
 }
 // ── ร้านข้าวมันไก่ และร้านเล้งแซ่บ ข้าง 7-Eleven ── พิกัดโลก: หน้าร้านหันไปทางคลอง (+z)
@@ -5099,7 +5101,7 @@ function newHomes(){
   // ทาวน์เฮาส์ฝั่งตะวันตก: ลานปูนหน้าบ้านถึงทางเท้า หน้าต่างและกันสาดหลังบ้าน รั้วหลัง มอเตอร์ไซค์
   for(const z of THZ){ span(R, conc, 98.2,THX, -.3,.07, z-10.3,z+10.3); span(R, conc, THX+9.4,THX+12, -.3,.06, z-10.3,z+10.3); span(R, walls[1], THX+12,THX+12.1, 0,1.8, z-10.3,z+10.3);
     for(let k=0;k<5;k++){ const c=z-8.2+k*4.1, x=THX+9.42; for(const y of [1.1,4]) winS(R,1,x,y,c+.7,1.3,1.1); span(R, door, x-.02,x+.03, .06,2.1, c-1.5,c-.7); const q=box(R, zinc, 1.6,.05,3.7, x+.75,2.65,c); q.rotation.z=-.12; span(R, wht, x,x+.35, 3.3,3.85, c-1.5,c-.75); span(R, walls[1], x,THX+12, 0,1.8, c+2.0,c+2.1); }
-    for(const k of [0,3]) bikeAt(R, 99.5,z-8.2+k*4.1+1, Math.PI/2+.2, k?M.red:M.blue); }
+    for(const k of [0,3]) bikeAt(R, 99.5,z-8.2+k*4.1+1, Math.PI/2+.2, .07); }
   seed=sv; return bake(R);
 }
 
@@ -5272,7 +5274,7 @@ function morehair(){
   cyl(R, M.pole, .15,8.5, 98.5,4.25,186.3,'',.1); for(const [y,m] of [[1.3,wht],[1.75,yel],[2.15,wht]]) span(R, m, 98.33,98.67, y,y+.36, 186.46,186.48); for(const y of [8.0]) span(R, M.pole, 97.6,99.4, y-.06,y+.06, 186.24,186.36);
   for(const [x,z] of [[97.6,185.9],[97.9,186.6],[105.9,195.4]]){ span(R, dark, x-.17,x+.17, 0,.04, z-.17,z+.17); cyl(R, org, .13,.62, x,x>100?.45:.34,z,'',.03); cyl(R, wht, .095,.1, x,x>100?.5:.39,z,'',.078); }
   { const x=5.1, z=7.9; span(g, grn, x-.2,x+.2, .5,.54, z-.2,z+.2); span(g, grn, x-.2,x+.2, .54,.95, z-.2,z-.16); for(const a of [-.17,.17]) for(const b of [-.17,.17]) span(g, grn, x+a-.02,x+a+.02, .12,.5, z+b-.02,z+b+.02); }
-  bikeAt(R, 101.2,196.6, .5, dark); bikeAt(R, 107.2,192.9, Math.PI/2+.3, org);
+  bikeAt(R, 101.2,196.6, .5); bikeAt(R, 107.2,192.9, Math.PI/2+.3);
   carAt(98.75,190.6,-Math.PI/2,'pickup',0x8f9498,R,plGen());
   // คน: ช่างทำผมกับลูกค้า
   const person=(x,y0,z,ry,c,sit)=>{ const y=sit?-.2:0, m=std(c,.8,0), q=folk(spotAt(g, x,y0,z, ry), sit?{id:'male-adult-10', clip:'chair', seat:.6, foot:.12}:y0>.1?{id:'female-adult-03', rest:'forward'}:{id:man()}); if(sit) for(const a of [-.1,.1]){ span(q, pants, a-.075,a+.075, .6,.75, -.08,.42); span(q, pants, a-.065,a+.065, .15,.62, .3,.43); } else for(const a of [-.1,.1]) span(q, pants, a-.08,a+.08, 0,.85, -.08,.09);
@@ -5371,7 +5373,7 @@ function apartment(){
   { const a=.2, b=16.4, z0=DP+.35, z1=DP+5.4; const rf=box(g, zinc, b-a,.06,z1-z0, (a+b)/2,2.6,(z0+z1)/2); rf.rotation.x=.04; span(g, blk, a,b, 2.36,2.5, z1-.08,z1);
     for(let u=a+.1;u<=b;u+=2.68){ for(const z of [z0+.1,z1-.1]) span(g, steel, u-.05,u+.05, 0,2.5, z-.05,z+.05); span(g, M.paint, u-.04,u+.04, .03,.037, z0,z1); }
     const C=[['pickup',0x24272a],['pickup',0x4a4f55],null,['sedan',0x9aa0a4],['suv',0xf2f2ee],['hatch',0x8f1d24]]; C.forEach((c,k)=>{ if(c) carAt(a+1.44+k*2.68,DP+2.95,-Math.PI/2,c[0],c[1],g,plGen()); });
-    for(let k=0;k<4;k++) bikeAt(g, a+6.1+k*.62,DP+2.4, Math.PI/2+.1, [M.red,M.blue,blk,wht][k]); }
+    for(let k=0;k<4;k++) bikeAt(g, a+6.1+k*.62,DP+2.4, Math.PI/2+.1); }
   carAt(121.6,181.2,Math.PI/2,'pickup',0xf2f2ee,R,plGen());
   for(const [x,z] of [[100,170.5],[100,172.2],[100,174]]) SHRUB.push([x,z,.6,1.0]);
   RTREE.push([115.6,187.4,'broad',8.5]);
@@ -5460,7 +5462,7 @@ function boonma(){
     for(const a of [-.3,.1,.4]) cyl(g, wht, .1,.03, x+a,F+.785,z+a*.3,'',.13); mesh(g, new THREE.SphereGeometry(.1,7,5), chick, x-.3,F+.81,z-.09).scale.y=.5; span(g, lamp, x-.5,x+.5, H-.17,H-.12, z-.06,z+.06); lampAt(g, x,Math.min(H-.2,2.9),z, 4, true); }
   for(const [x,z,s,c] of [[-6.22,-1.8,-1,0xd98f8f],[-5.58,-1.8,1,0x5b86b8],[-3.08,-1.8,-1,0xe8d27a],[-3.72,-4.6,-1,0x6a8f6a],[3.58,-1.8,-1,0x8a6ac4],[6.42,-4.6,1,0xd0d0cc]]) person(x,F,z+s*.72,s>0?Math.PI:0,c,true);
   // หน้าร้าน: มอเตอร์ไซค์ กรวยจราจร กระบะปูนและพุ่มไม้ฝั่งทิศใต้
-  bikeAt(g, 3.0,3.6, .5, std(0x1f4fa0,.35,.3));
+  bikeAt(g, 3.0,3.6, .5);
   for(const [x,z] of [[-HW,2.6],[-2.1,2.7],[2.3,4.4]]){ span(g, blk, x-.17,x+.17, 0,.04, z-.17,z+.17); cyl(g, org, .13,.6, x,.33,z,'',.03); cyl(g, wht, .095,.1, x,.38,z,'',.078); }
   span(g, conc, 8.5,9.1, 0,.45, -6,4.6); span(g, conc, 4.4,9.1, 0,.45, 4.1,4.6); for(let z=-5.6;z<4.4;z+=.85) bush(8.8,z,rnd(.9,1.3),.5); for(let x=4.8;x<8.6;x+=.8) bush(x,4.35,.85,.4);
   carAt(-6.3,5.1,-Math.PI/2-.3,'sedan',0x8f1d24,g,plGen());
@@ -5868,14 +5870,8 @@ function canal(p){
       }
       // ที่จอดรถมอเตอร์ไซค์ระหว่างทางเดินมีหลังคากับรั้วหมู่บ้าน (เหนือทางรถแยก): ลานปูน โรงจอดโครงเหล็กสีขาวหลังคาเพิงลาดเดียว ค้ำยันทแยง รถจอดเรียงใต้หลังคา คานกั้นเหลืองดำที่หัวแถว
       { const rX=z=>{ let b=line[0]; for(const q of line) if(Math.abs(q[1]-z)<Math.abs(b[1]-z)) b=q; return b[0]; };
-        const wf=std(0xf2f2ee,.45,.2), rfm=std(0xc9ccc9,.5,.35), yb=std(0xf0a020,.5,.1), tyre=std(0x1c1c1c,.9,0), sv=seed;
-        const bc=[std(0xa3262a,.35,.3),std(0x1d1f22,.35,.3),std(0xe8e8e4,.35,.3),std(0x2f3d6b,.35,.3),std(0x8b8f93,.35,.4)];
+        const wf=std(0xf2f2ee,.45,.2), rfm=std(0xc9ccc9,.5,.35), yb=std(0xf0a020,.5,.1), sv=seed;
         const L=2.6, z00=d1+2.2, yR0=2.45, yR1=2.8;
-        const bike=bikeAt=(g,u,v,ry,m)=>{ const b=new THREE.Group(); b.position.set(u,0,v); b.rotation.y=ry; g.add(b);
-          for(const x of [-.62,.62]){ cyl(b, tyre, .28,.09, x,.28,0,'z'); cyl(b, M.galv, .12,.1, x,.28,0,'z'); }
-          span(b, m, -.55,.35, .38,.72, -.15,.15); span(b, M.black, -.6,.05, .72,.82, -.14,.14);                       // ตัวถัง เบาะ
-          span(b, m, .25,.5, .45,.95, -.17,.17); bar(b, M.galv, V(.62,.28,0), V(.42,1.0,0), .025);                     // บังลมหน้า โช๊ค
-          span(b, M.black, .38,.46, .98,1.02, -.34,.34); span(b, m, -.75,-.55, .55,.62, -.12,.12); };              // แฮนด์ ท้าย
         const bays=[]; for(let z=z00, n=0; n<14; z+=L, n++){ const zc=z+L/2, f0=fen(zc), w=rX(zc)-hw2-3.6-f0; if(w<4) break; bays.push({zc,f0,w}); }
         const RW=6.6, uc=Math.max(RW/2+.6, (bays[2]||bays[0]).w/2), ra=uc-RW/2, rb=uc+RW/2, uP=[uc-.8,uc+.8];   // โรงจอดกลางลาน หลังคากว้าง
         bays.forEach(({zc,f0,w},n)=>{
@@ -5895,7 +5891,7 @@ function canal(p){
           for(const s2 of [0,1]) bar(g, wf, V(uP[s2],yb2(uP[s2])-.7,-L/2+.1), V(s2?rb-.3:ra+.3,yb2(s2?rb-.3:ra+.3)-.06,-L/2+.1), .03);   // ค้ำปลายคานยื่น
           if(!sh){ span(g, yb, uP[0]-1,uP[1]+1, .75,.85, -L/2-.25,-L/2-.17); for(const u of [uP[0]-.95,uP[1]+.95]) span(g, yb, u-.05,u+.05, 0,.85, -L/2-.26,-L/2-.16);   // คานกั้นเหลืองดำหัวแถว
             for(let u=uP[0]-.8;u<uP[1]+.9;u+=.4) span(g, M.black, u,u+.2, .74,.86, -L/2-.27,-L/2-.15); }
-          for(const sd of [-1,1]) for(let k=0;k<3;k++) if(rnd()<.7) bike(g, uc+sd*1.95+rnd(-.15,.15), -L/2+.45+k*.85, (sd<0?0:Math.PI)+rnd(-.15,.15)+(rnd()<.85?0:Math.PI), bc[Math.floor(rnd()*bc.length)]);   // หันหัวเข้าแนวเสา
+          for(const sd of [-1,1]) for(let k=0;k<3;k++) if(rnd()<.7){ bikeAt(g, uc+sd*1.95+rnd(-.15,.15), -L/2+.45+k*.85, (sd<0?0:Math.PI)+rnd(-.15,.15)+(rnd()<.85?0:Math.PI), .08); rnd(); }   // หันหัวเข้าแนวเสา
           }
           if(n===0){ // รั้วแผงตาข่ายเหล็กเชื่อมชุบกัลวาไนซ์ วางบนฐานคอนกรีตสี่เหลี่ยม มุมลานฝั่งทางรถแยก/ทางเดินมีหลังคา (คอกสี่เหลี่ยม มีช่องทางเข้าออก)
             const pm=tex(cv(128,128,(c,W2,H2)=>{ c.clearRect(0,0,W2,H2); c.strokeStyle='#c4c9cc'; c.lineWidth=4; for(let i=0;i<=W2;i+=16){ c.beginPath(); c.moveTo(i,0); c.lineTo(i,H2); c.stroke(); } for(let j=0;j<=H2;j+=42){ c.beginPath(); c.moveTo(0,j); c.lineTo(W2,j); c.stroke(); } }), true);
@@ -8048,6 +8044,7 @@ const heli = (() => {
     const on=(t%1.2)<.12; B[0].visible=on; B[1].visible=((t+.6)%1.2)<.12; heliSnd.step(q,t,rs); };
   step(0); return {g,step};
 })();
+scene.add(motos.build());
 const lampGlow = (() => {
   const P=[], Z=[]; for(const q of LAMPS){ q.p.updateWorldMatrix(true,false); q.w=q.v.clone().applyMatrix4(q.p.matrixWorld); if(q.low===2) continue; P.push(q.w.x,q.w.y,q.w.z); Z.push(q.low?1.1:3.4, q.low?.05:.5); }   // low = 2: แสงจากป้าย ไม่มีดวงไฟ
   lampU.lmT.value = new THREE.CanvasTexture(cv(2048,2048,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h); g.globalCompositeOperation='lighter'; const k=w/LMAP.s;
@@ -8301,7 +8298,7 @@ function frame(now){
   crowd.step(clamp(now-crowdT,0,100)/1000, camera, !still); crowdT=now;
   if(!dirty) return; dirty=false;
   aimCamera();
-  compass(cam.az);
+  compass(cam.az); if(motos.update(camera.position)) renderer.shadowMap.needsUpdate = true;
   SEVGOODS.g.visible = Math.hypot(camera.position.x-SEVGOODS.x, camera.position.y, camera.position.z-SEVGOODS.z) < SEVGOODS.near;
   // ถ้าอาคารบังจุดที่กำลังดู ให้ซ่อนอาคารชั่วคราว
   // แต่ถ้ากำลังดูตัวอาคารเอง (จุดมองอยู่ในอาคาร) หรือซูมออกไกล ให้แสดงอาคารเสมอ ยกเว้นกล้องเข้าไปอยู่ในอาคาร
