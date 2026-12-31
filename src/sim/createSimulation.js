@@ -12,6 +12,7 @@ import { buildCanteen, CAN, canTile, canTape, canRamp, canRust, canSign, canGrat
 import { CB, buildCanteenSouth, buildCanteenEast, buildCanteenYard, buildPadGate, crackCanvas, blockCanvas, ventCanvas, backSigns, brandCanvas, blueTarp, rustDrip } from './canteenBack';
 import { SHR, buildShrine, gableCanvas, petalCanvas, cellCanvas, scaleCanvas, terrazzoCanvas, pebbleCanvas, tileCanvas, ruffCanvas, mantraCanvas } from './shrine';
 import { createExcavator } from './excavator';
+import { PADS, buildHelipad, buildSock, edgeLights, padCanvas, padSignCanvas, haloCanvas as padHalo } from './helipad';
 import { HELI, buildHeli, buildRotor, buildTailRotor, bodyCanvas, cowlCanvas, boomCanvas, finCanvas } from './helicopter';
 import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
@@ -584,6 +585,8 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
   Object.assign(TFM, {asC:M.conc, asR:M.red, asH:M.white, soil:M.soil, blue:M.blue, bandO:M.bandO, asg:std(0xc4bba9,.92,0,TFM.ccG.map,1), asW:std(0xc3c6c8,.88,0,gSoft,5), asF:std(0xdcdad0,.9,0,gRain,2.6), asS:std(0xd9d9d5,.9,0,gSoft,5), asB:std(0x9a9c99,.95,0,gHard,9), asT:std(0xc2b6a6,.34,0,tex(floorCanvas(cv),true),1.2), asE:std(0xe0ddd2,.55,0), asA:std(0x8f9698,.4,.55),
     asG:std(0x8b9195,.5,.5,gSoft,1.2), asL:glow(std(0xf6f8ff,.4,0),1.5), asV:nc(std(0x1b262b,.06,.3,null,0,{transparent:true,opacity:.42,depthWrite:false})), asv:nc(std(0x24453c,.1,.1,null,0,{transparent:true,opacity:.7,depthWrite:false})), asP:std(0x1a1b1d,.32,.05), asY:std(0x2a7fae,.45,0), asO:std(0xc79a3e,.75,0,gSoft,.5), asM:std(0x6d4f33,.95,0), asU:std(0xd6d4cc,.5,0),
     asK:std(0xffffff,.42,0,tex(pailCanvas(cv))), asQ:std(0xffffff,.6,0,tex(slotCanvas(cv))), asX:std(0xad8558,.88,0,gSoft,.8), asx:std(0xffffff,.88,0,tex(parcelCanvas(cv))), asN:std(0xffffff,.5,0,tex(assemblyCanvas(cv))), asD:std(0xffffff,.92,0,tex(walkCanvas(cv),true)), asI:std(0xaeb1b0,.5,.35,tex(ribCanvas(cv),true),0,two), asJ:std(0xb9ab93,.6,.1)}); }
+// ลานจอดเฮลิคอปเตอร์ (helipad.js)
+Object.assign(TFM, {hpC:std(0x8d8a81,.95,0,gHard,4), hpG:std(0xa39b8c,1,0,gHard,3), hpY:std(0xd2a021,.5,.1), hpR:std(0xc0392b,.5,.05), hpr:glow(std(0xc8281f,.3,0),1.6), hpg:std(0x1c7a45,.12,.1), hpL:glow(std(0xe9eef0,.2,.1),1.8), hpS:std(0xffffff,.5,0,tex(padSignCanvas(cv)))});
 // เฮลิคอปเตอร์ (helicopter.js)
 { const hole=m=>{ m.alphaTest=.5; return m; }, bd=tex(bodyCanvas(cv));
   Object.assign(TFM, {hlB:hole(std(0xffffff,.26,.12,bd)), hlI:hole(std(0x34383c,.9,0,bd,0,{side:THREE.BackSide})), hlC:std(0xffffff,.28,.12,tex(cowlCanvas(cv,'TOC-RST'))), hlT:std(0xffffff,.26,.12,tex(boomCanvas(cv,'HS-TOC'))), hlF:std(0xffffff,.3,.12,tex(finCanvas(cv))), hlN:std(0x1f427f,.3,.2), hlW:std(0xe6e8e9,.32,.12), hlA:std(0xa9afb3,.35,.7), hlK:std(0x17191b,.5,.2),
@@ -6642,7 +6645,7 @@ trees();
   const strips=[[EW-1.5,EW,40,126,.03],[EW+1.6,EW+23.8,55.2,125.8,.035]], inR=(s,[a,b,c,d])=>s.x>a-.5 && s.x<b+.5 && s.z>c && s.z<d, T=all.filter(s=>s.h>3 && [...R,...strips].some(q=>inR(s,q))).map(s=>[s.x,s.z,s.b?.24:.2,s.b?1.25:.42]);
   lawn.build(ccPond, {rects:R, strips, bald:all.map(s=>[s.x,s.z,s.b?1.25:s.h>3?.45:.3]), apron:lawnRim.map(W3), pond:ccBasin.pts.map(W3), rim:.24, trees:T, round:[[POND.x,POND.z,5.2],[CCP.cx+DX,CCP.cz+DZ,CCP.R+.25]],
     solid:[[-49.1,-37,38,CCP.cz+DZ],[-53,-49,38,79],[sx-2.3,sx+2.3,sz-2.3,sz+2.4],...HEDGE.map(([a,b,c,d])=>[a+.12,b-.12,c+.12,d-.12])]}); }
-dressPaving(scene, ANISO, {yard:[-44+DX,66+DZ,96+DZ,4], front:[(4.4+22+DZ)/2,4.4,22+DZ], village:[WCX,WCZ,(VR.r1+VR.r2)/2], canal:[CN.z,CN.a,CN.hw]});   // ผิวถนน ลานปูน หินคลุก และเส้นจราจร (pave.js)
+const PAVE={yard:[-44+DX,66+DZ,96+DZ,4], front:[(4.4+22+DZ)/2,4.4,22+DZ], village:[WCX,WCZ,(VR.r1+VR.r2)/2], canal:[CN.z,CN.a,CN.hw]}; dressPaving(scene, ANISO, PAVE);   // ผิวถนน ลานปูน หินคลุก และเส้นจราจร (pave.js)
 yield .5;
 
 // จอ LED 7-segment แสดงอุณหภูมิที่ตู้ของหม้อแปลงทุกเครื่อง (ค่าจำลอง: temp ใน TR ±5 °C)
@@ -7477,19 +7480,20 @@ const heli = (() => { const PAD0=HELI_PAD.y;
   const AP=[A0,A1,A2,HOV], EP=[HOV,E1,E2,E3], TA=LA/14, TE=LE/14, TB=10, TC=HELI_WAIT, TD=10, hA=Math.atan2(DA.x,DA.z), hE=Math.atan2(DE.x,DE.z);   // ร่อนเข้า/ไต่ออก: เฉลี่ย 14 ม./วินาที
   const TO=(((thD-thR)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+2*Math.PI*(HELI_LAPS-1))/W, CYC=TO+TA+TB+TC+TD+TE, T0=Math.max(0,TO-30);   // เปิดหน้าเว็บแล้ว ~30 วินาทีเริ่มร่อนลง
   const ang=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
-  { const pg=new THREE.Group(); pg.position.set(PAD.x,0,PAD.z); pg.rotation.y=hA; scene.add(pg);   // ลานจอด: พื้นคอนกรีต 20×20 ม. วงกลมขาว ตัว H ตามแนวร่อนลง ขอบเหลือง ไฟขอบลาน ถุงลม
-    span(pg, std(0x9a9a94,.9,0), -10,10, -.06,PAD.y-.005, -10,10);
-    mesh(pg, new THREE.PlaneGeometry(20,20).rotateX(-Math.PI/2), std(0xffffff,.85,0,tex(cv(512,512,(c,w,h)=>{ c.fillStyle='#8f8f89'; c.fillRect(0,0,w,h);
-      for(let i=0;i<900;i++){ c.fillStyle=`rgba(${Math.random()<.5?40:230},${Math.random()<.5?40:230},40,.05)`; c.fillRect(Math.random()*w,Math.random()*h,3,3); }
-      c.strokeStyle='#e3b81f'; c.lineWidth=14; c.strokeRect(14,14,w-28,h-28); c.strokeStyle='#f4f4f0'; c.lineWidth=16; c.beginPath(); c.arc(w/2,h/2,190,0,2*Math.PI); c.stroke();
-      c.fillStyle='#f4f4f0'; c.fillRect(w/2-80,h/2-100,32,200); c.fillRect(w/2+48,h/2-100,32,200); c.fillRect(w/2-48,h/2-16,96,32); }))), 0,PAD.y+.002,0);
-    const lm=new THREE.MeshBasicMaterial({color:0xffc83a,toneMapped:false}), lb=std(0x4a4a46,.6,.3), PL=[];
-    for(let k=0;k<12;k++){ const a=k/12*2*Math.PI, x=9.6*Math.sign(Math.cos(a))*Math.min(1,Math.abs(Math.cos(a))*1.42), z=9.6*Math.sign(Math.sin(a))*Math.min(1,Math.abs(Math.sin(a))*1.42);
-      cyl(pg, lb, .13,.14, x,PAD.y+.07,z); PL.push(cyl(pg, lm, .12,.1, x,PAD.y+.19,z)); }
-    cyl(pg, std(0xd8d8d4,.5,.5), .05,5, 13,2.5,13); const ws=cyl(pg, std(0xff6a1a,.7,0), .25,1.6, 13.85,4.85,13,'x',.12); ws.rotation.y=.3;   // ถุงลมบอกทิศ
+  let sock;
+  { const pg=new THREE.Group(), ca=Math.cos(hA), sa=Math.sin(hA), wx=-Math.sin(CN.a), wz=-Math.cos(CN.a), vP=(PAD.x*-wx)+(PAD.z-CN.z)*-wz;   // ลานจอด (helipad.js): หันตามแนวร่อนลง  vP = ระยะจากกลางคลองถึงกลางลาน
+    pg.position.set(PAD.x,0,PAD.z); pg.rotation.y=hA;
+    buildHelipad({TF}, pg, {y:PAD.y-.004, road:[wx*ca-wz*sa, wx*sa+wz*ca, vP-(CN.hw+3+25)-.3], lamp:(x,y,z,R)=>lampAt(pg,x,y,z,R,true)});
+    dressPaving(bake(pg), ANISO, PAVE);
+    const top=new THREE.Group(); top.position.copy(pg.position); top.rotation.y=hA; scene.add(top);
+    const pm=std(0xffffff,.82,0,tex(padCanvas(cv))); Object.assign(pm,{transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2}); const o=mesh(top, new THREE.PlaneGeometry(19.96,19.96).rotateX(-Math.PI/2), pm, 0,PAD.y+.002,0); o.renderOrder=-1; o.receiveShadow=true;   // สี เส้น คราบ
+    const lm=new THREE.MeshBasicMaterial({color:0x7dffa0,toneMapped:false}), hm=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(padHalo(cv)), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false}), dome=new THREE.SphereGeometry(.06,14,7,0,2*Math.PI,0,Math.PI/2), PL=[];
+    hm.onBeforeCompile=s=>{ s.vertexShader=s.vertexShader.replace('#include <logdepthbuf_vertex>','{ vec4 q=projectionMatrix*(mvPosition+vec4(0.,0.,.9,0.)); if(q.w>.05) gl_Position.z=q.z/q.w*gl_Position.w; }\n#include <logdepthbuf_vertex>'); };   // ดันความลึกเข้าหากล้อง แสงฟุ้งไม่โดนพื้นตัด
+    for(const [x,z] of edgeLights()){ PL.push(mesh(top, dome, lm, x,PAD.y+.056,z)); const h=new THREE.Sprite(hm); h.scale.setScalar(1.1); h.position.set(x,PAD.y+.12,z); top.add(h); PL.push(h); }   // ไฟขอบลานตอนกลางคืน
+    const two={side:THREE.DoubleSide}; sock=buildSock({orange:std(0xf0661a,.75,0,null,0,two), white:std(0xeeeeea,.75,0,null,0,two), metal:std(0xa9afb3,.35,.7)}, spotAt(top, PADS.sock[0],PADS.pole+.08,PADS.sock[1]));
     shared.heliPadL=PL; }
   let rA=0, rB=0, lt=0;
-  const step=t=>{ const dt=Math.min(.1,Math.max(0,t-lt)); lt=t; let c=((t+T0)%CYC+CYC)%CYC, q, h, px=0, bk=0, rs=1, lk=1, aim=0;   // rs = รอบใบพัด 0..1, lk = เปิดไฟส่อง, aim = 0 ส่องข้างหน้า .. 1 ส่องลานจอด
+  const step=t=>{ const dt=Math.min(.1,Math.max(0,t-lt)); lt=t; sock(t); let c=((t+T0)%CYC+CYC)%CYC, q, h, px=0, bk=0, rs=1, lk=1, aim=0;   // rs = รอบใบพัด 0..1, lk = เปิดไฟส่อง, aim = 0 ส่องข้างหน้า .. 1 ส่องลานจอด
     if(c<TO){ const th=thR+c*W, T=tng(th); q=at(th); h=Math.atan2(T.x,T.z); px=.09; bk=1; }                                        // บินวน
     else if((c-=TO)<TA){ const s1=c/TA, u=1-(1-s1)*(1-s1), d=bd(AP,u); q=bz(AP,u); h=Math.atan2(d.x,d.z);                          // ร่อนเข้าหาลานจอด ชะลอ เชิดหัวก่อนหยุดลอยตัว
       px=.09*(1-u)-.15*Math.sin(Math.PI*c01((u-.55)/.45)); bk=(1-u)*(1-u); aim=sm(c01(u*1.6)); }
