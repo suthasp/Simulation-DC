@@ -4,7 +4,7 @@
 //   แกนของรถ: +x = หน้ารถ, +y = บน, +z = ขวาของรถ  จุดศูนย์กลางอยู่กลางคันที่พื้น
 import * as THREE from 'three';
 import { Bag, Skin, curve, geo, grid, mix, sat, uniq, PI } from './carShape';
-import { beetleMats } from './beetle';
+import { vwMats } from './vwTools';
 import { VW, vwKit } from './vw';   // รถโฟล์คคลาสสิก
 
 const BLK = 0x101113, DRK = 0x1d1f22, GRY = 0x55595d, ALU = 0xc3c8cc, CHR = 0xe6eaed, LENS = 0xf2f6fa, RED = 0xa80d14, ORG = 0xe07a14, C = new THREE.Color();
@@ -150,7 +150,7 @@ function doorOf(type, x0, x1){
 /** at() จดรถจอด, build() สร้างหลังจัดฉากครบ (คืน {กลุ่ม: Group}), body() ตัวรถเดี่ยวสำหรับรถวิ่ง, update() สลับละเอียด/เบาตามระยะกล้อง */
 export function createCars(std){
   const vc = (m, e) => { m.vertexColors = true; m.envMapIntensity = e; return m; }, white = vc(std(0xffffff, .28, .3), .75), glass = vc(std(0x0c1013, .05, .55), 1), trim = vc(std(0xffffff, .62, .05), .5), shine = vc(std(0xffffff, .18, .55), .9); trim.side = THREE.DoubleSide;
-  const bm = beetleMats(), mats = { paint: white, glass, trim, shine, ...bm.mats }, paints = {}, geos = {}, spots = [], live = []; let sets = [], last = new THREE.Vector3(1e9, 0, 0);
+  const bm = vwMats(), mats = { paint: white, glass, trim, shine, ...bm.mats }, paints = {}, geos = {}, spots = [], live = []; let sets = [], last = new THREE.Vector3(1e9, 0, 0);
   const geoOf = (type, hi) => geos[type + hi] ||= (() => { const k = (VW[type] ? vwKit : kit)(type, !!hi), o = {}; for(const n in mats) if(k[n]?.p.length) o[n] = k[n].geometry(); return o; })();
   const paintOf = (col) => paints[col] ||= (() => { const m = vc(std(col, .28, .3), .75); return m; })();
   const at = (node, type, col, tag) => { spots.push({ node, type, col: VW[type] ? 0xffffff : col, tag }); };   // รถโฟล์ค: สีอยู่ในตัวโมเดลแล้ว

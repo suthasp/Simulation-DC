@@ -2,40 +2,10 @@
 //   แกนเดียวกับ cars.js: +x = หน้ารถ, +y = บน, +z = ขวาของรถ (พวงมาลัยขวา)  จุดศูนย์กลางอยู่กลางคันที่พื้น  หน่วยเมตร
 import * as THREE from 'three';
 import { curve, grid, mix, sat, uniq, PI } from './carShape';
-import { tools } from './vw';
+import { carve, rpoly, sdf, shift, tools } from './vwTools';
 
 const BLK = 0x121315, GAP = 0x1b1a18, WHT = 0xffffff, RED = 0xa01218, AMB = 0xe0831c, WOOD = 0x9a6a3c, r = .32, AX = [1.27, -1.13], lo = .3;
 const C = new THREE.Color(), lin = (c) => { C.set(c).convertSRGBToLinear(); return [C.r, C.g, C.b]; }, V = (p) => new THREE.Vector3(...p), both = (f) => { f(1); f(-1); }, sp = (n, a, b) => [...Array(n + 1).keys()].map((k) => mix(a, b, k / n));
-
-// ───────── วัสดุ ─────────
-/** ภาพรอบทิศสำหรับเงาสะท้อนบนสีรถและโครเมียม: ฟ้า แนวต้นไม้ พื้นปูน และแนวหลังคาโรงจอด */
-function surround(){
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'), k = g.createLinearGradient(0, 0, 0, 512); for(const [t, s] of [[0, '#8c9aa8'], [.3, '#b9c4cc'], [.47, '#eceff0'], [.485, '#4a5344'], [.515, '#33382f'], [.525, '#8d8a82'], [.7, '#77736b'], [1, '#3a3834']]) k.addColorStop(t, s); g.fillStyle = k; g.fillRect(0, 0, 1024, 512);
-  g.fillStyle = '#3b4433'; for(let i = 0; i < 60; i++){ const x = i * 17.5, h = 12 + (i * 37 % 23); g.beginPath(); g.ellipse(x, 248, 16, h, 0, 0, 7); g.fill(); } g.fillStyle = 'rgba(70,76,84,.8)'; for(const y of [60, 108, 150]) g.fillRect(0, y, 1024, 9); g.fillStyle = 'rgba(255,255,255,.95)'; for(let i = 0; i < 8; i++) g.fillRect(i * 128 + 20, 78, 74, 13);
-  // เก็บเป็นค่าแสงจริง: จุดขาวสว่างกว่าปกติหลายเท่า เงาบนสีรถจึงคม
-  const D = g.getImageData(0, 0, 1024, 512).data, F = new Float32Array(1024 * 512 * 4); for(let y = 0; y < 512; y++) for(let x = 0; x < 1024; x++){ const i = ((511 - y) * 1024 + x) * 4, o = (y * 1024 + x) * 4, k = D[i] > 246 && D[i + 2] > 246 ? 7 : 1; for(let j = 0; j < 3; j++) F[o + j] = (D[i + j] / 255) ** 2.2 * k; F[o + 3] = 1; }
-  const t = new THREE.DataTexture(F, 1024, 512, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
-}
-/** coat = สีรถเคลือบเงา, chrome = โครเมียม, clear = กระจกใส  night(k) หรี่เงาสะท้อนตามความมืด */
-export function beetleMats(){
-  const env = surround(), own = (m, noLamp) => { m.vertexColors = true; m.envMap = env; Object.assign(m.userData, { ownEnv: true, noLamp }); return m; };   // noLamp = ไม่รับแสงไฟลานแบบผิวด้าน (โลหะ/แก้วมีแต่เงาสะท้อน)
-  const coat = own(new THREE.MeshStandardMaterial({ roughness: .09, metalness: 0 })), chrome = own(new THREE.MeshStandardMaterial({ roughness: .07, metalness: 1, side: THREE.DoubleSide }), true), clear = own(new THREE.MeshStandardMaterial({ roughness: .03, metalness: 0, transparent: true, opacity: .26, depthWrite: false }), true);
-  const night = (k) => { coat.envMapIntensity = mix(.62, .07, k); chrome.envMapIntensity = mix(1, .36, k); clear.envMapIntensity = mix(1.5, .3, k); }; night(0); return { mats: { coat, chrome, clear }, night };
-}
-
-// ───────── เครื่องมือตัดช่อง ─────────
-/** รูปหลายเหลี่ยมมุมมน pts = [[u, v, รัศมี], ...] → เส้นปิดละเอียด */
-const rpoly = (pts, m = 8) => { const o = [], n = pts.length; pts.forEach((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], cut = (q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), t = Math.min(.5, p[2] / L); return [mix(p[0], q[0], t), mix(p[1], q[1], t)]; }, A = cut(a), B = cut(b); for(let j = 0; j <= m; j++){ const t = j / m; o.push([(1 - t) ** 2 * A[0] + 2 * t * (1 - t) * p[0] + t * t * B[0], (1 - t) ** 2 * A[1] + 2 * t * (1 - t) * p[1] + t * t * B[1]]); } }); return o.flatMap((a, i) => { const b = o[(i + 1) % o.length], k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .045) || 1; return [...Array(k).keys()].map((j) => [mix(a[0], b[0], j / k), mix(a[1], b[1], j / k)]); }); };
-/** ระยะถึงขอบรูป (ในรูป = ลบ) */
-const sdf = (P) => { const us = P.map((p) => p[0]), vs = P.map((p) => p[1]), b = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)]; return (u, v) => { if(u < b[0] - .08 || u > b[1] + .08 || v < b[2] - .08 || v > b[3] + .08) return .08; let d = 9, c = false; for(let i = 0, j = P.length - 1; i < P.length; j = i++){ const [x, y] = P[i], [X, Y] = P[j], e = X - x, f = Y - y, t = sat(((u - x) * e + (v - y) * f) / (e * e + f * f || 1)); d = Math.min(d, Math.hypot(u - x - e * t, v - y - f * t)); if((y > v) !== (Y > v) && u < e * (v - y) / f + x) c = !c; } return c ? -d : d; }; };
-/** ตัดผิวตามเส้น f = 0 คืน [ส่วนนอก, ส่วนใน] ขอบคมตามเส้นจริง ไม่เป็นขั้นบันได */
-function carve(g, f){
-  const P = g.attributes.position, N = g.attributes.normal, I = g.index, O = [[], []], vert = (i) => { const p = [P.getX(i), P.getY(i), P.getZ(i)]; return { p, n: [N.getX(i), N.getY(i), N.getZ(i)], f: f(...p) }; }, lerp = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-  const all = [...Array(P.count).keys()].map(vert), cut = (a, b) => { let l = 0, h = 1; for(let i = 0; i < 9; i++){ const t = (l + h) / 2; (f(...lerp(a.p, b.p, t)) < 0) === (a.f < 0) ? l = t : h = t; } return { p: lerp(a.p, b.p, l), n: lerp(a.n, b.n, l), f: 0 }; };
-  for(let i = 0; i < I.count; i += 3){ const T = [0, 1, 2].map((k) => all[I.getX(i + k)]), s = T.map((v) => v.f < 0); if(s[0] === s[1] && s[1] === s[2]){ O[+s[0]].push(...T); continue; } const k = s[0] === s[1] ? 2 : s[1] === s[2] ? 0 : 1, a = T[k], b = T[(k + 1) % 3], c = T[(k + 2) % 3], d = cut(a, b), e = cut(a, c); O[+s[k]].push(a, d, e); O[+!s[k]].push(d, b, c, d, c, e); }
-  return O.map((L) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap((v) => v.p), 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(L.flatMap((v) => v.n), 3)); q.setIndex([...L.keys()]); return q; });
-}
-const shift = (g, d) => { const q = g.clone(), P = q.attributes.position, N = q.attributes.normal; for(let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + N.getX(i) * d, P.getY(i) + N.getY(i) * d, P.getZ(i) + N.getZ(i) * d); return q; };
 
 // ───────── ผิวตัวถัง ─────────  yT = เส้นหลังคากลางคัน, W = ครึ่งกว้าง, yb = แนวคิ้วข้าง, nn = ความเหลี่ยมของหน้าตัด
 const yT = curve([[-1.72, .4], [-1.7, .47], [-1.65, .58], [-1.565, .71], [-1.45, .845], [-1.295, .998], [-1.165, 1.118], [-1.0, 1.252], [-.815, 1.368], [-.565, 1.452], [-.3, 1.49], [-.015, 1.5], [.15, 1.484], [.3, 1.443], [.415, 1.378], [.55, 1.225], [.69, 1.052], [.76, 1.018], [1.035, .968], [1.285, .9], [1.45, .828], [1.58, .74], [1.66, .64], [1.7, .55], [1.72, .46]]);
@@ -51,13 +21,7 @@ const mir = (L) => [...L, ...L.map(([z, y, q]) => [-z, y, q]).reverse()], PW = r
 const DOOR = rpoly([[.63, .36, .05], [.63, .98, .05], [.55, 1.12, .1], [.39, 1.3, .14], [.2, 1.388, .1], [-.15, 1.4, .03], [-.15, .36, .05]], 6);
 
 export function beetle(cfg, hi){
-  const k = tools(hi), { to, add, sheet, box, ell, tube, rod, bumper, emblem } = k, col = cfg.c1, body = lin(col), dark = lin(BLK), mid = (p) => [p[0] * .7, .6, 0], P_ = 'coat', CH = 'chrome';
-  const oriented = (rows, c) => { const g = grid(rows), P = g.attributes.position, N = g.attributes.normal; let d = 0; for(let i = 0; i < P.count; i++){ const q = c([P.getX(i), P.getY(i), P.getZ(i)]); d += N.getX(i) * (P.getX(i) - q[0]) + N.getY(i) * (P.getY(i) - q[1]) + N.getZ(i) * (P.getZ(i) - q[2]); } return d < 0 ? grid(rows, true) : g; };
-  /** วางชิ้นงานที่จุด p ให้แกน +x ชี้ตาม n */
-  const put = (bag, c, g, p, n, up = [0, 1, 0]) => { const X = V(n).normalize(), Z = new THREE.Vector3().crossVectors(X, V(up)).normalize(), Y = new THREE.Vector3().crossVectors(Z, X); g.applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(...p)); add(bag, c, g); };
-  const turn = (bag, c, p, n, prof, seg = hi ? 36 : 12) => put(bag, c, new THREE.LatheGeometry(prof.map(([q, h]) => new THREE.Vector2(q, h)), seg).rotateZ(-PI / 2), p, n), ball = (a, b, c, t0 = 0, t1 = PI) => new THREE.SphereGeometry(1, hi ? 24 : 8, hi ? 16 : 6, 0, PI * 2, t0, t1 - t0).scale(a, b, c), donut = (R, q, sy = 1) => new THREE.TorusGeometry(R, q, hi ? 10 : 4, hi ? 40 : 12).rotateY(PI / 2).scale(1, sy, 1);
-  /** เบาะ: ก้อนสี่เหลี่ยมมุมมน */
-  const pad = (c, x, y, z, a, b, d, rz = 0) => { const g = new THREE.SphereGeometry(1, 20, 14), P = g.attributes.position, w = (v) => Math.sign(v) * Math.abs(v) ** .42; for(let i = 0; i < P.count; i++) P.setXYZ(i, w(P.getX(i)) * a, w(P.getY(i)) * b, w(P.getZ(i)) * d); g.computeVertexNormals(); g.rotateZ(rz); g.translate(x, y, z); add('trim', c, g); };
+  const k = tools(hi), { to, add, sheet, box, ell, tube, rod, bumper, oriented, put, turn, ball, donut, pad, steel, headlamp } = k, col = cfg.c1, body = lin(col), dark = lin(BLK), mid = (p) => [p[0] * .7, .6, 0], P_ = 'coat', CH = 'chrome';
 
   // ── ตัวถังชิ้นเดียว เจาะช่องกระจกจริง ──
   const xs = uniq([...sp(hi ? 96 : 26, -1.7, 1.7), -1.72, -1.71, 1.71, 1.72, .69, .76], .006), th = sp(hi ? 40 : 12, 0, PI), dn = hi ? [0, .25, .5, .75, .92] : [0, .6];
@@ -79,18 +43,13 @@ export function beetle(cfg, hi){
   const FF = fender(AX[0], 1, [[-20, .5], [0, .575], [22, .615], [42, .635], [60, .6], [90, .542], [130, .5], [180, .455], [200, .445]]), FR = fender(AX[1], -1, [[-20, .53], [0, .59], [30, .605], [60, .58], [90, .56], [135, .52], [180, .458], [200, .44]]);
 
   // ── ล้อกระทะเหล็ก ยางแก้มสูง ฝาครอบโครเมียม ──
-  for(const x of AX) both((s) => { const p = [x, r, s * .665], n = [0, 0, s], w = .072, rc = cfg.rim ?? col, seg = hi ? 48 : 16; turn('trim', 0x17181a, p, n, [[.196, -w * .9], [.25, -w * 1.02], [.295, -w * .92], [.313, -w * .72], ...(hi ? [[.3195, -w * .5], [.313, -w * .48], [.313, -w * .4], [.32, -w * .38], [.32, -w * .06], [.313, -w * .04], [.313, w * .04], [.32, w * .06], [.32, w * .38], [.313, w * .4], [.313, w * .48], [.3195, w * .5]] : []), [.313, w * .72], [.295, w * .92], [.25, w * 1.02], [.215, w * .98], [.196, w * .86]], seg);
-    if(hi) for(const [R, h] of [[.285, .955], [.225, .995]]) put('trim', 0x202225, donut(R, .0022), [x, r, s * (.665 + w * h)], n);
-    turn(CH, WHT, p, n, [[.2, w * .8], [.199, w * .93], [.192, w * .95], [.186, w * .8]], seg); turn(P_, () => lin(rc), p, n, [[.187, w * .8], [.18, w * .35], [.166, w * .2], [.15, w * .3], [.13, w * .42], [.1, w * .5]], seg); turn('trim', 0x0d0e0f, p, n, [[.19, -w * .2], [0, -w * .2]], 12);
-    if(hi) for(let i = 0; i < 8; i++){ const t = i / 8 * PI * 2; const g = ball(.0035, .009, .021); g.rotateX(t + PI / 2); put('trim', BLK, g, [x + Math.cos(t) * .158, r + Math.sin(t) * .158, s * (.665 + w * .28)], n); }
-    turn(CH, WHT, p, n, [[.122, w * .42], [.126, w * .5], [.12, w * .66], [.098, w * .92], [.062, w * 1.1], [.03, w * 1.17], [0, w * 1.18]], seg); });
+  for(const x of AX) both((s) => steel([x, r, s * .665], [0, 0, s], r, .072, cfg.rim ?? col));
 
   // ── บันไดข้าง ──
   both((s) => { box('trim', 0x1c1d1f, .065, .312, s * .705, 1.56, .03, .165); if(hi) for(let i = 0; i < 9; i++) box('trim', 0x2b2d30, .065, .329, s * (.635 + i * .0165), 1.54, .005, .007); box(CH, WHT, .065, .316, s * .789, 1.56, .02, .006); });
 
   // ── ไฟหน้า ฝังในบังโคลน เลนส์แก้วลอน ──
-  both((s) => { const p = [1.822, .684, s * .57], n = [.985, .17, s * .03]; turn(P_, () => body, p, n, [[.03, -.33], [.085, -.24], [.113, -.14], [.122, -.05], [.122, 0]]); put(CH, WHT, donut(.111, .0135), p, n); turn(CH, 0xd4dadf, p, n, [[0, -.024], [.045, -.02], [.08, -.009], [.102, .002]]);
-    if(hi){ put('shine', 0xf4efdc, ball(.014, .013, .013), [p[0] - .008, p[1] - .002, p[2]], n); put('clear', WHT, ball(.036, .101, .101, 0, PI), [p[0] - .002, p[1], p[2]], n); for(let i = -6; i <= 6; i++){ const z = i * .0145, h = Math.sqrt(Math.max(0, .098 ** 2 - z * z)), c = new THREE.CatmullRomCurve3(sp(8, -1, 1).map((u) => new THREE.Vector3(.036 * Math.sqrt(Math.max(0, 1 - (z * z + (u * h) ** 2) / .0102)) + .001, u * h, z))); put('clear', WHT, new THREE.TubeGeometry(c, 14, .0028, 5), p, n); } } else put('shine', 0xc3ccd2, ball(.036, .101, .101), p, n);
+  both((s) => { const p = [1.822, .684, s * .57], n = [.985, .17, s * .03]; turn(P_, () => body, p, n, [[.03, -.33], [.085, -.24], [.113, -.14], [.122, -.05], [.122, 0]]); headlamp(p, n);
     // ไฟเลี้ยวหยดน้ำบนบังโคลน และช่องแตรตะแกรงโครเมียม
     { const { p: q, n: m } = FF(66, .575, s), a = new THREE.Vector3(m[1], -m[0], 0).normalize(); const f = [a.x, a.y, 0]; put(CH, WHT, ball(.085, .02, .031), q, f); put('shine', AMB, ball(.042, .027, .026), [q[0] + f[0] * .035, q[1] + f[1] * .035 + .012, q[2]], f); }
     { const { p: q, n: m } = FF(13, .5, s); put(CH, WHT, donut(.042, .006, .72), q, m); put('trim', BLK, ball(.004, .029, .041), q, m); if(hi) for(let i = -2; i <= 2; i++){ const w = .038 * Math.sqrt(1 - (i / 2.9) ** 2); const g = new THREE.CylinderGeometry(.0022, .0022, w * 2, 6).rotateX(PI / 2); g.translate(.005, i * .0098, 0); put(CH, WHT, g, q, m); } }
