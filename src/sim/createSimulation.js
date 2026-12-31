@@ -10,6 +10,7 @@ import { createTrees, tileUV, TILES } from './trees';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
+import { buildGdb, GDB, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
 import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
@@ -522,6 +523,10 @@ Object.assign(TFM, {exL:std(0xffffff,.38,0,tex(labelCanvas(cv))), exG:std(0xffff
 { const tint=std(0x9fc9b8,.06,.1,null,0,{transparent:true,opacity:.2,depthWrite:false}); tint.userData.noCast=true;
   Object.assign(TFM, {enG:std(0xffffff,.42,.05,tex(graniteCanvas(cv,1),true),1.2), enF:std(0xd8d8d4,.16,.08,tex(graniteCanvas(cv,2),true),1.2), enP:std(0xffffff,.92,0,tex(paverCanvas(cv),true),1.6), enN:std(0xffffff,.7,0,tex(noticeCanvas(cv))), enK:std(0xffffff,.9,0,tex(cartonCanvas(cv))), enS:std(0xffffff,.5,0,tex(smokeSign(cv))),
     enT:tint, enB:std(0x5a6975,.3,.25), enC:std(0xc9c1b2,.9,0,gSoft,3), enV:std(0x6fae93,.85,0,null,0,{side:THREE.DoubleSide}), enW:std(0x5b3a28,.6,0,gSoft,.6), enD:std(0x6f7579,.6,.05)}); }
+// ตู้ GDB ของ GEN No.5/No.6 (switchgear.js): สีครีม แผ่นเจาะรู กระจกสะท้อน หน้าปัด ไฟสถานะ รางสายสังกะสี
+{ const gl=std(0xffffff,.08,.1,tex(glareCanvas(cv)),0,{transparent:true,depthWrite:false}), wr=std(0xffffff,.8,0,tex(stencilCanvas(cv)),0,{transparent:true,depthWrite:false}), lit=(b,k)=>std(b,.35,0,null,0,{emissive:k,emissiveIntensity:.6}); gl.userData.noCast=wr.userData.noCast=true;
+  Object.assign(TFM, {gbC:std(0xb2af9d,.5,.05,gSoft,3), gbI:std(0x86867a,.65,.05), gbP:std(0xb2af9d,.55,.05,tex(holeCanvas(cv),true)), gbK:std(0x17191b,.6,.1), gbB:std(0x3b4247,.55,.1), gbG:gl, gbW:wr, gbA:std(0xffffff,.45,0,tex(panelCanvas(cv))), gbR:std(0x9e0f18,.5,0),
+    gbT:std(0xffffff,.42,.45,tex(trayCanvas(cv),true),0,{side:THREE.DoubleSide}), gbS:std(0x9ba1a4,.42,.55,null,0,{side:THREE.DoubleSide}), gbF:std(0x3f9e3c,.3,0,gSoft,2), gbg:std(0x1f7a3c,.3,0), gbr:std(0x9c1c22,.3,0), gby:std(0xc79a1e,.3,0), gbGL:lit(0x003008,0x00c81e), gbRL:lit(0x3c0000,0xf00004), gbYL:lit(0x3c2a00,0xd89000)}); }
 const TF = createTransformerParts(TFM);
 // ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
@@ -2086,10 +2091,10 @@ function buildingBack(p){
         if(t==='GB.15') tag(t,'',.6,.19, (gx0+gx1)/2,1.75,z1+.005, 0); else { span(p, D, gx1,gx1+.01, .3,1.9, (z0+z1)/2-.01,(z0+z1)/2+.01); tag(t,'',.6,.19, gx1+.012,1.75,(z0+z1)/2, Math.PI/2); } }
       for(const [t,x0,z0] of [['BB.17',15.12,z7-1.85],['BB.16',13.9,z6-2.05]]){ span(p, D, x0,x0+.62, 0,.62, z0,z0+.55); span(p, lbl, x0+.62,x0+.63, .3,.52, z0+.1,z0+.4); }
       // ตู้ไฟฟ้า 2 ตู้ชิดผนังปลายอาคาร
-      // ตู้ MDB (GDB) 2 ตู้ ตั้งระหว่าง GEN No.5 กับ No.6 หน้าตู้หันไปทาง No.5  ic = แนวหลังตู้  cx0 = ขอบตู้แรก
-      const ic=z6-1.825, cx0=xa+2.9;
-      for(const x0 of [cx0,cx0+2.1]){ span(p, M.cab, x0,x0+1.9, 0,2.15, ic-.8,ic); span(p, M.cabD, x0-.01,x0+1.91, 2.1,2.17, ic-.81,ic);
-        for(let k=1;k<3;k++) span(p, D, x0+k*.633-.01,x0+k*.633+.01, .1,2.05, ic-.81,ic-.8); for(let k=0;k<3;k++) span(p, M.galv, x0+k*.633+.5,x0+k*.633+.53, 1.0,1.25, ic-.82,ic-.8); }
+      // ตู้ GDB แถวเดียว 5 ช่อง (GB.15 / TIE GB.56 / GB.16) ตั้งระหว่าง GEN No.5 กับ No.6 หน้าตู้หันไปทาง No.5 (switchgear.js)
+      { const zf=z6-2.625, xr=13.86, up=.1, g=spotAt(p, xr,up,zf); g.rotation.y=Math.PI;                       // zf = แนวหน้าตู้  xr = ปลายตู้ด้าน BB.16 (ทิศตะวันตก)
+        span(p, TFM.gbF, xr-GDB.W-.12,xr+.03, 0,up, zf-.16,zf+GDB.D+.06);                                     // แท่นปูนทาสีเขียว
+        buildGdb({TF}, g, {top:ah-.03-FL-up-.11, long:[xr-ix1+.02,xr-xa-1.6]}); }
       // กล่องลดเสียงลมเข้า ชิดผนังฝั่งทางเดินข้าง
       for(const [z0,z1] of [[z6-1.9,z6+.5],[z6+.7,rz0-.45]]){ span(p, M.duct, ix1-1.1,ix1, .3,3.8-FL, z0,z1); span(p, M.louv, ix1-1.11,ix1-1.1, .45,3.65-FL, z0+.12,z1-.12); }
       // Day Tank: ถังเหล็กบนขาตั้งในบ่อกันน้ำมันขอบปูน มาตรวัดระดับ ท่อน้ำมันเดินพื้นไปเครื่องทุกเครื่อง
@@ -2158,7 +2163,7 @@ function buildingBack(p){
         for(const [x,z,y] of [[xa+2.1,n6,y6],[xa+4.5,n6,y6],[xa+6.6,n6,y6],[l6,z7+1.0,y6],[l6,z7-.6,y6],[l7,(n7+e7)/2,y7],[(xa+6.1+l7)/2,n7,y7]]) span(p, D, x-.06,x+.06, 0,y-.02, z-.04,z+.04);   // ขารองท่อ
         for(const x of [xa+1.2,xa+3.0,xa+6.1]) cyl(p, std(0xd23a2a,.5,.1), .04,.05, x,.62,fz0-.12,'z'); }                 // วาล์วหน้าถัง
       // โคมไฟเพดาน
-      const fl=glow(std(0xf6f7f2,.4,0),1.0); for(const z of [(z5+z6)/2+.1,(z6+z7)/2,iz1-1.1]) for(let x=xa+1.6;x<ix1-.8;x+=3){ span(room, M.galv, x-.65,x+.65, ah-.48,ah-.42, z-.1,z+.1); span(room, fl, x-.6,x+.6, ah-.5,ah-.48, z-.07,z+.07); cyl(room, M.galv, .008,.4, x,ah-.22,z); }
+      const fl=glow(std(0xf6f7f2,.4,0),1.0); for(const z of [(z5+z6)/2+1.0,(z6+z7)/2,iz1-1.1]) for(let x=xa+1.6;x<ix1-.8;x+=3){ span(room, M.galv, x-.65,x+.65, ah-.48,ah-.42, z-.1,z+.1); span(room, fl, x-.6,x+.6, ah-.5,ah-.48, z-.07,z+.07); cyl(room, M.galv, .008,.4, x,ah-.22,z); }
       ROOMS[4]=[room, xa+.03,iz0,ix1,iz1];
       Object.assign(GENRM, {p:room, fl:FL, x0:xa-.06, x1:xb+.06, z0:za+.6, z1:zb+.015, y:yc, cx:(xa+ix1)/2, cz:(iz0+iz1)/2});
     } }
