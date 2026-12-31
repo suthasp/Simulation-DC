@@ -912,13 +912,13 @@ function site(p){
     } }
   // ศาลพระพรหมบนสนามหญ้าหน้าตึก Call Center (แบบรูปถ่าย): ลานหินขัด 2 ชั้นมีบันไดด้านเหนือ แท่นเสาหินอ่อนขาวคาดทอง ศาลทรงปราสาทยอดทอง
   //   องค์พระพรหมสีทอง โต๊ะหมู่บูชาด้านหน้า ป้ายประวัติดำขอบทองบนเสาสแตนเลส พุ่มไม้ตัดแต่งโค้งล้อมด้านหลังและด้านข้าง (หันหน้าทิศเหนือ)
-  { const sx=-55, sz=119.6, hedge=std(0x20361a,1,0);
+  { const sx=-55, sz=119.6, hedge=std(0x14240f,1,0);
     { const g=spotAt(p, sx,0,sz); buildShrine({TF}, g); for(const [x,y,z] of SHR.cups) candle(p, sx+x,y-.01,sz+z, .008,.05); }   // ตัวศาล (shrine.js) + เทียน 7 เล่ม
     lampAt(p, sx,2.8,sz+SHR.cz+.5, 3.6, 2);                                                              // แสงไฟในศาลส่องลงแท่น โต๊ะบูชา และลาน
-    // พุ่มไม้ตัดแต่งทรงโค้งล้อมด้านหลังและด้านข้าง
-    for(const [x,z,r,h] of [[sx-2.0,sz-3.0,1.3,1.5],[sx,sz-3.3,1.4,1.7],[sx+2.0,sz-3.0,1.3,1.5],[sx+3.2,sz-1.6,1.1,1.3],[sx-3.2,sz-1.6,1.1,1.3],[sx+3.3,sz+.4,.9,1.0],[sx-3.3,sz+.4,.9,1.0]]){
-      const b=mesh(p, new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI/2), hedge, x,0,z); b.scale.set(r*.76,h*.78,r*.64);   // แกนพุ่มทึบด้านใน
-      SHRUB.push([x,z,r,h]); }                                                                         // ใบไม้คลุมผิวพุ่ม (สร้างใน trees())
+    // แนวรั้วต้นไม้ตัดเรียบรูปตัว U ล้อมด้านหลังและด้านข้าง: แถวนอกสูง แถวในเตี้ย (ใบไม้สร้างใน trees())
+    for(const [x0,x1,z0,z1,h] of [[-4,4,-3.75,-2.85,1.72],[-4,-3.1,-3.3,1.0,1.68],[3.1,4,-3.3,1.0,1.68],[-3.2,3.2,-2.95,-2.4,1.02],[-3.2,-2.45,-2.7,.75,.98],[2.45,3.2,-2.7,.75,.98]]){
+      span(p, hedge, sx+x0+.16,sx+x1-.16, .16,h-.18, sz+z0+.16,sz+z1-.16); HEDGE.push([sx+x0,sx+x1,sz+z0,sz+z1,h]);
+      for(let v=.3;v<Math.max(x1-x0,z1-z0);v+=.42) for(const k of [.3,.7]) x1-x0>z1-z0 ? cyl(p, hedge, .018,.2, sx+x0+v,.1,sz+z0+(z1-z0)*k) : cyl(p, hedge, .018,.2, sx+x0+(x1-x0)*k,.1,sz+z0+v); }
   }
   // ลานปูนเหนือถนนแยก: ตั้งแต่แนวรั้วฝั่งถนนเข้าหมู่บ้านถึงกำแพงด้านข้าง มีที่จอดรถกลางแจ้งแถวเดียวชิดขอบเหนือ
   { const r0=WE+.2, r1=r0+6.2, zb=r1+7, x0=WX, x1=EW, rx1=-23;
@@ -4090,6 +4090,15 @@ function trees(){
         e.set(rnd(-.9,.9),rnd(0,6.28),rnd(0,6.28)); q.setFromEuler(e);
         for(const c of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){ v.set(c[0]*s,c[1]*s,0).applyQuaternion(q);
           P.push(px+v.x,py+v.y,pz+v.z); N.push(n.x*.7,n.y*.7+.4,n.z*.7); U.push(...tileUV(TILES.DENSE,c[0]*.5+.5,c[1]*.5+.5)); C.push(sh*.62*gv,sh*.72*gv,sh*.55*gv); F.push(.25); } } }
+    seed=778;                                                        // แนวรั้วตัดเรียบ: ใบเล็กถี่คลุมผิวกล่องขอบมน
+    for(const [x0,x1,z0,z1,h] of HEDGE){ const W=x1-x0, D=z1-z0, b0=.1, H=h-b0, R=.23, A=[W*D,W*H,W*H,D*H,D*H], cnt=Math.round((A[0]+2*A[1]+2*A[3])*200);
+      for(let i=0;i<cnt;i++){ let t=rnd(0,A[0]+2*A[1]+2*A[3]), f=0; while(f<4 && t>A[f]) t-=A[f++];
+        const u=rnd(0,1), w=rnd(0,1), px=f===3?x0:f===4?x1:x0+u*W, pz=f===1?z0:f===2?z1:z0+(f===0?w:u)*D, py=f===0?h:b0+w*H;
+        const cx=Math.min(x1-R,Math.max(x0+R,px)), cz=Math.min(z1-R,Math.max(z0+R,pz)), cy=Math.min(h-R,py); n.set(px-cx,py-cy,pz-cz).normalize();
+        const k=R*rnd(.66,1.04)+.022*Math.sin(px*3.1+pz*2.3)*Math.sin(py*4+px*1.7), s=rnd(.06,.105), sh=(.5+.32*Math.max(0,n.y)+.18*py/h)*rnd(.82,1.12), gv=rnd(.9,1.1);
+        e.set(rnd(-.9,.9),rnd(0,6.28),rnd(0,6.28)); q.setFromEuler(e);
+        for(const c of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){ v.set(c[0]*s,c[1]*s,0).applyQuaternion(q);
+          P.push(cx+n.x*k+v.x,cy+n.y*k+v.y,cz+n.z*k+v.z); N.push(n.x*.7,n.y*.7+.4,n.z*.7); U.push(...tileUV(TILES.DENSE,c[0]*.5+.5,c[1]*.5+.5)); C.push(sh*.52*gv,sh*.66*gv,sh*.46*gv); F.push(.12); } } }
     seed=sv; }
   const g=new THREE.BufferGeometry();
   [['position',P,3],['normal',N,3],['uv',U,2],['color',C,3],['lf',F,1]].forEach(k=>g.setAttribute(k[0],new THREE.Float32BufferAttribute(k[1],k[2])));
@@ -4100,6 +4109,7 @@ function trees(){
 // ── ประกอบฉาก ──
 const root = new THREE.Group(), east = new THREE.Group(); east.position.set(DX,0,DZ); root.add(east);
 // ── คลองและถนนสายหลัก (ทล.305) ด้านหน้าไซต์ทางทิศเหนือ: แนวเฉียงตามแผนที่ ถนนเลียบคลองฝั่งใต้ สะพานจากถนนเข้าหมู่บ้าน
+const HEDGE = [];                                              // แนวรั้วต้นไม้ตัดเรียบ [x0,x1,z0,z1,h] (พิกัดโลก) สร้างใน trees()
 const SHRUB = [];                                              // พุ่มไม้ตัดแต่งใบไม้ [x,z,r,h] (พิกัดโลก) สร้างใน trees()
 const RTREE = [];                                              // ต้นไม้หลายชนิดริมถนนเข้าหมู่บ้าน [x,z,ชนิด,สูง] (พิกัดโลก) ปลูกใน trees()
 const XTREE = [];                                              // ต้นหูกระจงใหญ่เพิ่มเติม (พิกัดโลก) ปลูกใน trees()
