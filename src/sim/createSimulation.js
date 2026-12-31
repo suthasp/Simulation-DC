@@ -15,6 +15,7 @@ import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
+import { dressPaving } from './pave';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
 import { buildGdb, GDB, buildGb17, GB17, panel17Canvas, buildGb18, GB18, panel18Canvas, hexVentCanvas, haloCanvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
@@ -6641,6 +6642,7 @@ trees();
   const strips=[[EW-1.5,EW,40,126,.03],[EW+1.6,EW+23.8,55.2,125.8,.035]], inR=(s,[a,b,c,d])=>s.x>a-.5 && s.x<b+.5 && s.z>c && s.z<d, T=all.filter(s=>s.h>3 && [...R,...strips].some(q=>inR(s,q))).map(s=>[s.x,s.z,s.b?.24:.2,s.b?1.25:.42]);
   lawn.build(ccPond, {rects:R, strips, bald:all.map(s=>[s.x,s.z,s.b?1.25:s.h>3?.45:.3]), apron:lawnRim.map(W3), pond:ccBasin.pts.map(W3), rim:.24, trees:T, round:[[POND.x,POND.z,5.2],[CCP.cx+DX,CCP.cz+DZ,CCP.R+.25]],
     solid:[[-49.1,-37,38,CCP.cz+DZ],[-53,-49,38,79],[sx-2.3,sx+2.3,sz-2.3,sz+2.4],...HEDGE.map(([a,b,c,d])=>[a+.12,b-.12,c+.12,d-.12])]}); }
+dressPaving(scene, ANISO, {yard:[-44+DX,66+DZ,96+DZ,4], front:[(4.4+22+DZ)/2,4.4,22+DZ], village:[WCX,WCZ,(VR.r1+VR.r2)/2], canal:[CN.z,CN.a,CN.hw]});   // ผิวถนน ลานปูน หินคลุก และเส้นจราจร (pave.js)
 yield .5;
 
 // จอ LED 7-segment แสดงอุณหภูมิที่ตู้ของหม้อแปลงทุกเครื่อง (ค่าจำลอง: temp ใน TR ±5 °C)
