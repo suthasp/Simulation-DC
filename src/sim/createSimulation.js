@@ -13,7 +13,7 @@ import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
 import { buildHoseCabinet, buildHoseStand, weaveCanvas, polishCanvas } from './hoseCabinet';
-import { buildFirePump, agedWall, doorSigns } from './firePump';
+import { buildFirePump, buildPumpCage, agedWall, doorSigns, linkCanvas, blockStain, pumpSticker } from './firePump';
 import { buildExtinguisher, buildGasRow, labelCanvas, gaugeCanvas, cardCanvas, signCanvas, gasCanvas } from './extinguisher';
 import { buildGen8, cladding } from './gen8';
 import { buildCummins, buildFan, buildSkid } from './cummins';
@@ -497,6 +497,8 @@ Object.assign(TFM, {mt:std(0x2c67ab,.36,.18), mtD:std(0x23538c,.42,.18), cu:std(
 Object.assign(TFM, {exL:std(0xffffff,.38,0,tex(labelCanvas(cv))), exG:std(0xffffff,.2,0,tex(gaugeCanvas(cv))), exC:std(0xffffff,.7,0,tex(cardCanvas(cv)),0,{side:THREE.DoubleSide}), exS:std(0xffffff,.4,0,tex(signCanvas(cv))), exN:std(0xffffff,.45,0,tex(gasCanvas(cv)))});
 // ห้อง Fire Pump (firePump.js)
 { const wall=(...q)=>std(0xffffff,.86,0,tex(agedWall(cv,...q)));
+  const link=std(0xffffff,.5,.35,tex(linkCanvas(cv),true),.075,{transparent:true,side:THREE.DoubleSide,depthWrite:false}), stain=std(0xffffff,.95,0,tex(blockStain(cv)),0,{transparent:true,depthWrite:false}); link.userData.noCast=stain.userData.noCast=true;
+  Object.assign(TFM, {fpM:link, fpQ:stain, fpY:std(0xffffff,.45,0,tex(pumpSticker(cv))), fpA:std(0x8a8c89,.85,.05,gRain,1.4), fpP:std(0x5d6468,.5,.25), fpE:std(0x6b7274,.6,.35,gRain,1), fpN:std(0x4f6b2c,.95,0,gHard,2)});
   Object.assign(TFM, {fpW:std(0xa6aaa9,.86,0), fpT:std(0x7f888c,.92,0), fpR:std(0x6d6f6c,.95,0,gHard,3), fpC:std(0x8f8a7b,.95,0,gHard,2.2), fpD:std(0x8b877c,.55,.15), fpV:std(0xc3c9ca,.8,0), fpX:std(0x5a2a20,.75,.2,gRain,1.2), fpB:std(0x2465b4,.45,.05), fpL:std(0xd9dcd6,.35,0), fpG:std(0xffffff,.5,0,tex(doorSigns(cv))),
     fpF:wall(1400,1228,77,[[[0.05,.93],[.045,.62],[.05,.4],[.16,.375],[.3,.36],[.36,.305],[.46,.31],[.52,.335]],[[.3,.38],[.42,.375],[.5,.385]],[[.27,.15],[.45,.145],[.62,.15]],[[.72,.15],[.86,.145],[.95,.15],[.97,.09]],[[.3,.09],[.285,.14]],[[.97,.16],[.985,.27]],[[.45,.585],[.52,.59]],[[.66,.315],[.76,.305],[.82,.315]]],[[.42,.3,.22,.03],[.72,.0,.28,.3]]),
     fpS:wall(1024,1220,4211,[[[.06,.2],[.18,.215],[.3,.2]],[[.9,.5],[.84,.56],[.86,.66]],[[.55,.09],[.72,.1]]],[[.5,0,.3,.6]])}); }
@@ -928,20 +930,8 @@ function site(p){
   const a=-27.1, b=-22.4, c=-3.3, d=FZ;      // ด้านติดถนนเสมอแนวรั้วหน้าลาน  ตัวห้องอยู่ใน firePump.js
   buildFirePump({TF}, p, {a,b,c,d,g0:.07,P:1.25,T:5.7,dz0:d-1.7,dz1:d-.72});
   hoseCab(p, b-.525,1.15,d, 0, {w:.65,h:.9,d:.22,hose:'hoseB'});
-  // ห้องปั๊มน้ำโครงเหล็กผนังตะแกรง หลังคาแบน ชิดกำแพงหน้า ข้างเสาไฟริมกำแพง
-  { const x0=-35.1, x1=-32.3, z0=WZ+.25, z1=WZ+1.9, hh=2.25, fr=std(0x8a8f92,.5,.6);
-    const gm=new THREE.MeshStandardMaterial({map:tex(cv(64,64,g=>{ g.strokeStyle='#a9aeb0'; g.lineWidth=4; g.strokeRect(2,2,60,60); }),true), transparent:true, side:THREE.DoubleSide, roughness:.5, metalness:.5, depthWrite:false}); gm.userData={uv:.08, noCast:true};
-    span(p, M.conc, x0-.15,x1+.15, 0,.18, z0-.1,z1+.15);
-    for(const x of [x0,x1]) for(const z of [z0,z1]) span(p, fr, x-.04,x+.04, .18,hh, z-.04,z+.04);
-    for(const y of [.25,hh-.05]){ span(p, fr, x0,x1, y-.03,y+.03, z1-.03,z1+.03); for(const x of [x0,x1]) span(p, fr, x-.03,x+.03, y-.03,y+.03, z0,z1); }
-    span(p, fr, (x0+x1)/2-.03,(x0+x1)/2+.03, .18,hh, z1-.03,z1+.03);
-    mesh(p, new THREE.PlaneGeometry(x1-x0,hh-.3), gm, (x0+x1)/2,(hh+.3)/2,z1);
-    for(const x of [x0,x1]) mesh(p, new THREE.PlaneGeometry(z1-z0,hh-.3), gm, x,(hh+.3)/2,(z0+z1)/2).rotation.y=Math.PI/2;
-    span(p, M.sheet, x0-.2,x1+.2, hh,hh+.06, z0-.05,z1+.25); span(p, fr, x0-.2,x1+.2, hh-.08,hh, z1+.2,z1+.25);   // หลังคาแบน
-    cyl(p, std(0x6f7478,.6,.4), .13,1.5, x0+1.4,.93,z0+.5); cyl(p, M.galv, .17,.06, x0+1.4,1.7,z0+.5);       // ท่อดิ่งหัวบ่อ
-    cyl(p, std(0x2d5fa8,.45,.3), .16,.55, x0+.7,.5,z0+.75,'x'); span(p, M.galv, x0+.35,x0+1.05, .18,.3, z0+.5,z0+1.0);   // ปั๊มน้ำ
-    span(p, std(0xe8b81c,.6,.1), x1-.7,x1-.3, .4,.75, z0+.6,z0+.9);                                                         // ตู้ควบคุมสีเหลือง
-    span(p, std(0x2a2d30,.6,.3), x1-.75,x1-.25, .18,.4, z0+.5,z0+1.0); }
+  // ห้องปั๊มน้ำโครงเหล็กผนังตะแกรง ชิดกำแพงหน้า ข้างเสาไฟริมกำแพง (firePump.js)
+  buildPumpCage({TF}, p, {x0:-35.1,x1:-32.3,w:WZ,z1:WZ+1.9,g:.07,mx:-29.2,pipe:[-39.6,-27.6]});
   // ท่อดับเพลิงจากแนวกำแพงเข้าห้อง
   cyl(p, M.red, .12,WZ+.5-c+.1, -23.9,1.15,(WZ+.5+c)/2,'z'); cyl(p, M.red, .165,.07, -23.9,1.15,c-.1,'z');
 
