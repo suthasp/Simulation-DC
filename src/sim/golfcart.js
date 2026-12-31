@@ -3,7 +3,7 @@
 //   ระยะเบาะ พื้น และพวงมาลัยต้องตรงกับท่านั่งของคนในรถ (createSimulation.js)
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { Skin, Bag, grid, mix, uniq } from './cars';
+import { Skin, Bag, grid, mix, uniq } from './carShape';
 
 const BLK = 0x121315, DRK = 0x1f2124, MAT = 0x2b2d30, SEAT = 0x1a1b1e, PIPE = 0x8d9296, WHT = 0xf4f5f3, CVS = 0x8e959a, YEL = 0xf0c419, CHR = 0xe2e6e9, ALU = 0xb8bdc1, LENS = 0xf2f6fa, RED = 0xb01219, ORG = 0xf59a1c, PI = Math.PI;
 const R = .26, AX = [.8, -1.63], ARC = R + .055, SEC = [[0, -.045, -.05, .05], [.12, -.012, -.01, .01], [.4, 0, 0, 0], [.7, -.006, -.03, .01], [.86, -.025, -.07, .03], [.95, -.055, -.11, .05], [1, -.095, -.16, .08]];

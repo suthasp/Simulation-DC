@@ -1700,7 +1700,7 @@ function buildingBack(p){
       const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; (par||p).add(g);
       const hx=type==='pickup'&&(!par||work), t=hx?'canopy':type, q=carInfo(t);                                          // work = กระบะงาน true ที่อยู่ในกลุ่มอื่น (คันที่วิ่งในลานจอด)
       if(!par?.userData.live) carKit.at(g,t,col,par?'road':'yard');                                                       // live = รถวิ่ง: ผู้เรียกใส่ตัวรถเองด้วย carKit.body()
-      if(plate) for(const k of [1,-1]){ const [px,py]=k>0?q.front:q.rear; dc(g, plate, ()=>plateCv(plate,col), .44,.2, px+k*.006,py,0, k*Math.PI/2); }   // ป้ายทะเบียนหน้า/ท้าย
+      if(plate) for(const k of [1,-1]){ const [px,py]=k>0?q.front:q.rear; dc(g, plate, ()=>plateCv(plate,col), ...(q.pl||[.44,.2]), px+k*.006,py,0, k*Math.PI/2); }   // ป้ายทะเบียนหน้า/ท้าย
       if(hx){ for(const sz of work?[-1]:[-1,1]) dc(g, 'true', trueLogo, .72,.31, .74,.8, sz*(q.side(.74,.8)[2]+.006), sz>0?0:Math.PI);                 // โลโก้ true ที่ประตู
         for(const sz of [-1,1]) dc(g, 'z', ()=>cv(512,160,(c,w,H)=>{ c.fillStyle='#c8202c'; c.beginPath(); [[60,18],[250,18],[238,42],[130,112],[206,112],[190,142],[10,142],[30,112],[150,46],[44,46]].forEach((a,i)=>c[i?'lineTo':'moveTo'](...a)); c.closePath(); c.fill();
           c.strokeStyle='#f4f4f1'; c.lineWidth=10; c.fillStyle='#1d1f22'; c.font='italic bold 58px Arial, sans-serif'; c.textBaseline='middle'; c.strokeText('EDITION',170,84,320); c.fillText('EDITION',170,84,320); }), .5,.156, -2.12,.97, sz*(q.side(-2.12,.97)[2]+.006), sz>0?0:Math.PI);   // สติกเกอร์ Z EDITION
@@ -7571,7 +7571,7 @@ const lampGlow = (() => {
       if(lmI<.5 && vLm.y<${(BLD.f+UP-.44).toFixed(2)} && vLm.z>${(BLD.z1-GR.d+DZ).toFixed(2)} && vLm.z<${(BLD.z1+DZ+2.1).toFixed(2)} && vLm.x>${(BLD.x0+DX-2).toFixed(2)} && vLm.x<${(BLD.x0+GR.w+DX+.02).toFixed(2)}){   // ทางเข้าด้านหน้าอยู่ใต้ตึก นอกระยะแผนที่เงา: แดดส่องไม่ถึง จางลงที่ขอบพื้นยื่น
         float sh=max(smoothstep(${(BLD.z1+DZ+.7).toFixed(2)},${(BLD.z1+DZ+2).toFixed(2)},vLm.z), 1.-smoothstep(${(BLD.x0+DX-1.9).toFixed(2)},${(BLD.x0+DX-.7).toFixed(2)},vLm.x)); reflectedLight.directDiffuse*=sh; reflectedLight.directSpecular*=sh; }`); };
   shared.lampPatch=patch;
-  const seen=new Set(); scene.traverse(o => { if(o.material) for(const m of [].concat(o.material)) if(m.isMeshStandardMaterial && !seen.has(m)){ seen.add(m); envMats.add(m); m.forceSinglePass=true; const old=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile') && m.onBeforeCompile;
+  const seen=new Set(); scene.traverse(o => { if(o.material) for(const m of [].concat(o.material)) if(m.isMeshStandardMaterial && !seen.has(m)){ seen.add(m); if(!m.userData.ownEnv) envMats.add(m); m.forceSinglePass=true; if(m.userData.noLamp) continue; const old=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile') && m.onBeforeCompile;
     if(old){ m.onBeforeCompile=sh=>{ old(sh); patch(sh); }; m.customProgramCacheKey=()=>(old.key||old.toString())+'lm'; } else m.onBeforeCompile=patch; } });
   // แสงเรืองที่ตัวโคม
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('sz',new THREE.Float32BufferAttribute(Z,2));   // sz = ขนาดแสงเรือง, ระยะดันเข้าหากล้อง
@@ -7608,7 +7608,7 @@ function wxApply(){
   drawSky(o);
   sun.intensity=LU*2.5*(1-.8*o.gry)*(1-.88*o.nt); sun.color.setHex(0xfff1da).lerp(new THREE.Color(0xffa860),o.dsk*.6).lerp(new THREE.Color(0x9fb8ff),o.nt);
   amb.intensity=LU*(.38+.3*o.gry)*(1-.62*o.nt); amb.color.setHex(0xffdcb4).lerp(new THREE.Color(0xc8d4e4),Math.max(o.gry,o.nt));
-  renderer.toneMappingExposure=.8+.35*o.nt;
+  renderer.toneMappingExposure=.8+.35*o.nt; carKit.night(o.nt);
   lampU.lmA.value=1.5*ss(.25,.5,o.nt); lampGlow.visible=candleGlow.visible=nightOn=lampU.lmA.value>0; parkHL.visible=nightOn; driveYard(yardCar.clk); if(still){ roadDrive.step(0); hwyDrive.step(0); heli.step(0); } carTube.emissiveIntensity=1.6*lampU.lmA.value; for(const m of SIGNLIT) m.emissiveIntensity=.8*lampU.lmA.value;                 // ไฟถนนติดหลังดวงอาทิตย์ตก ดับตอนเช้า
   const h=Math.max(fg, R*.45); scene.fog.near=300-285*h; scene.fog.far=1250-1000*h;
   lampGlow.material.uniforms.n.value=scene.fog.near; lampGlow.material.uniforms.f.value=scene.fog.far;

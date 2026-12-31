@@ -3,7 +3,7 @@
 //   ท่าทางกำหนดด้วยตำแหน่งปลายแขน แล้วคำนวณมุมบูม/แขน กระบอกไฮดรอลิก และก้านต่อบุ้งกี๋ให้เอง (step)
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Bag, mix } from './cars';
+import { Bag, mix } from './carShape';
 
 const PI = Math.PI, TQ = 0x12a7b4, TQD = 0x0c8894, BLK = 0x141517, DRK = 0x232527, GRY = 0x3a3d40, STL = 0x6e7173, WORN = 0xa3a5a4, CHR = 0xe4e8ea, RED = 0xb01a1c, ORG = 0xf08a1c, WHT = 0xf1f2ee, YEL = 0xe9bb1a;
 const LB = 5.7, LA = 2.94, FOOT = [.25, .62], DECK = 1.07;                 // ความยาวบูม แขน จุดหมุนโคนบูม (ในป้อม) และระดับพื้นป้อม
