@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 /** กลุ่มปุ่มในแถบเมนู พร้อมชื่อกลุ่ม (data-en: ข้อความที่สลับเมื่อเปลี่ยนภาษา) */
 function Group({ id, th, en, children }: { id: string; th: string; en: string; children: ReactNode }) {
@@ -10,6 +10,29 @@ function Group({ id, th, en, children }: { id: string; th: string; en: string; c
   );
 }
 
+const FOLD_KEY = 'tr3d-menu-folded';
+
+/** ปุ่มพับ/กางแถบเมนู (จอกว้างเท่านั้น จอเล็กใช้ปุ่มแซนวิช) จำสถานะไว้ในเบราว์เซอร์ */
+function FoldButton() {
+  const [open, setOpen] = useState(true);
+
+  useEffect(() => {
+    try { if (localStorage.getItem(FOLD_KEY) === '1') setOpen(false); } catch { /* อ่านไม่ได้: กางไว้ */ }
+  }, []);
+
+  const toggle = () => {
+    setOpen(!open);
+    try { localStorage.setItem(FOLD_KEY, open ? '1' : '0'); } catch { /* บันทึกไม่ได้: พับเฉพาะครั้งนี้ */ }
+  };
+
+  return (
+    <button className="fold" id="bFold" type="button" aria-expanded={open} onClick={toggle}>
+      <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5"/></svg>
+      <span data-en="Menu">เมนู</span>
+    </button>
+  );
+}
+
 /** เมนูมุมมอง */
 export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
   return (
@@ -18,6 +41,7 @@ export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path className="m" d="M4 6h16M4 12h16M4 18h16"/><path className="x" d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
       <nav className="bar" id="menu" aria-label="มุมมอง">
+        <FoldButton />
         <div className="row">
           <Group id="gView" th="มุมมอง" en="Views">
             <button id="bFront" type="button" data-en="TOC-RST front">หน้า TOC-RST</button>
