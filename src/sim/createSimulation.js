@@ -9,7 +9,7 @@ import { createCars, carInfo, carLamps } from './cars';
 import { createTrees, tileUV, TILES } from './trees';
 import { buildCallCenterEntrance, buildCcWestWall, ccPlaster, ccDrip, noSmokeCanvas, louvreCanvas, buildSunScreen, rustPaintCanvas, CCE, washCanvas, slateCanvas, oldCurbCanvas, glassArt } from './callCenter';
 import { buildCanteen, CAN, canTile, canTape, canRamp, canRust, canSign, canGrate } from './canteen';
-import { CB, buildCanteenSouth, buildCanteenEast, buildCanteenYard, crackCanvas, blockCanvas, ventCanvas, backSigns, blueTarp, rustDrip } from './canteenBack';
+import { CB, buildCanteenSouth, buildCanteenEast, buildCanteenYard, buildPadGate, crackCanvas, blockCanvas, ventCanvas, backSigns, brandCanvas, blueTarp, rustDrip } from './canteenBack';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
@@ -292,7 +292,7 @@ const glow = (m, k) => { m.defines=Object.assign({},m.defines,{USE_GLOW:k.toFixe
 // เทียนบูชา: เชิงทอง ลำเทียน ไส้เทียน เปลวไฟตอนกลางคืน  (x,y,z) = จุดที่วางเทียน, r = รัศมี, h = ความสูง, red = เทียนแดง
 const candle = (() => { let k; return (p,x,y,z,r,h,red) => { k = k || {b:std(0xdcaa2e,.28,.85), r:glow(std(0xd2222a,.5,0),.35), y:glow(std(0xf3c645,.5,0),.55), w:std(0x2a2420,.9,0)};
   cyl(p, k.b, r*1.8,.02, x,y+.01,z); cyl(p, red?k.r:k.y, r,h, x,y+h/2,z); cyl(p, k.w, .004,.025, x,y+h+.01,z); CANDLES.push([p,new THREE.Vector3(x,y+h+.02,z)]); }; })();
-const ROOMS = [], GENRM = {}, GENEX = [], GENS = [], EXH_YT = [5.33,5.66,5.0,5.0,5.0,5.0,7.0];   // EXH_YT: ความสูงท่อไอเสียช่วงวิ่งเข้าท่อตั้ง 7 ท่อ (ช่องซ้าย 0-4 ช่องขวา 5-6 ดู SOUTH/WEST) ท่อบนคานเหล็กแนวนอกกว่าต้องสูงกว่า                      // GENEX: ปากท่อไอเสีย Generator [กลุ่ม, จุด, ทิศ] 0=No.7 1=No.6 2=No.5 3=GEN.8 (ตู้)                                                          // ห้องที่มองเห็นข้างใน: ส่องสว่างทั้งห้อง [กลุ่ม, x0,z0,x1,z1]
+const PADGATE = {}, ROOMS = [], GENRM = {}, GENEX = [], GENS = [], EXH_YT = [5.33,5.66,5.0,5.0,5.0,5.0,7.0];   // EXH_YT: ความสูงท่อไอเสียช่วงวิ่งเข้าท่อตั้ง 7 ท่อ (ช่องซ้าย 0-4 ช่องขวา 5-6 ดู SOUTH/WEST) ท่อบนคานเหล็กแนวนอกกว่าต้องสูงกว่า                      // GENEX: ปากท่อไอเสีย Generator [กลุ่ม, จุด, ทิศ] 0=No.7 1=No.6 2=No.5 3=GEN.8 (ตู้)                                                          // ห้องที่มองเห็นข้างใน: ส่องสว่างทั้งห้อง [กลุ่ม, x0,z0,x1,z1]
 const gLouv = tex(cv(64,128,(g,w,h)=>{ g.fillStyle='#2a2d30'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=32){ g.fillStyle='#8d9296'; g.fillRect(0,y,w,9); g.fillStyle='#54585c'; g.fillRect(0,y+9,w,7); } }), true);
 const gLouv2 = tex(cv(32,128,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=8){ g.fillStyle='#b5b5b5'; g.fillRect(0,y,w,3); } }), true);
 const gRib = tex(cv(64,64,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=16){ g.fillStyle='#8f8f8f'; g.fillRect(0,y,w,5); g.fillStyle='#cfcfcf'; g.fillRect(0,y+5,w,3); } }), true);
@@ -545,7 +545,7 @@ const SKYG = tex(skyGlassCanvas(cv));
 { const nc=m=>{ m.userData.noCast=true; return m; }, tr={transparent:true,depthWrite:false};
   Object.assign(TFM, {cbW:std(0xb4babb,.92,0,gSoft,6), cbF:std(0xa9a390,.95,0,gHard,2.6), cbL:std(0x9f937c,.95,0,gHard,4), cbI:std(0x8f8b7c,.96,0,gHard,1.1), cbH:std(0x5d5f61,1,0,gHard,.9), cbJ:std(0x7e8485,.95,0), cbD:std(0xc9cac4,.8,0,gSoft,3), cbK:std(0xcfcbb6,.5,.12,gSoft,2.4), cbO:std(0xb3b7ba,.5,.1), cbr:nc(std(0xffffff,.95,0,tex(rustDrip(cv),true),0,{...tr,polygonOffset:true,polygonOffsetFactor:-4})), cbu:std(0x7f8178,.6,.08), cbP:std(0xc2c4bf,.5,.15), cbV:std(0xcfc3a0,.5,0), cbS:std(0xb3b7b8,.5,.35), cbZ:std(0x8f9496,.5,.4),
     cbU:std(0xc9cbc1,.48,.08,gRain,2.4), cbR:std(0x5a4a40,.75,.2,gHard,1.2), cbQ:std(0x2f5fa6,.5,.05), cbE:std(0xa8201e,.5,.05), cbG:std(0x1f7a4c,.55,0), cbY:std(0xd9a81c,.5,0), cbA:std(0xd3d2ca,.95,0), cbT:std(0xffffff,.6,0,tex(blueTarp(cv)),0,{side:THREE.DoubleSide}),
-    cbB:lit(std(0xffffff,.18,.1,tex(blockCanvas(cv),true)),.6,.35,.5), cbX:std(0xffffff,.9,0,tex(ventCanvas(cv),true)), cbN:std(0xffffff,.55,0,tex(backSigns(cv)),0,{alphaTest:.35}), cbC:nc(std(0xffffff,.95,0,tex(crackCanvas(cv),true),0,{...tr,polygonOffset:true,polygonOffsetFactor:-3})),
+    cbB:lit(std(0xffffff,.18,.1,tex(blockCanvas(cv),true)),.6,.35,.5), cbX:std(0xffffff,.9,0,tex(ventCanvas(cv),true)), cbN:std(0xffffff,.55,0,tex(backSigns(cv)),0,{alphaTest:.35}), cbBr:std(0xffffff,.5,0,tex(brandCanvas(cv)),0,{alphaTest:.4}), cbC:nc(std(0xffffff,.95,0,tex(crackCanvas(cv),true),0,{...tr,polygonOffset:true,polygonOffsetFactor:-3})),
     cbM:nc(std(0x9a9d9b,.5,.45,tex(cv(64,64,(g,w,h)=>{ g.strokeStyle='#fff'; g.lineWidth=5; g.beginPath(); g.moveTo(0,h/2); g.lineTo(w/2,0); g.lineTo(w,h/2); g.lineTo(w/2,h); g.closePath(); g.stroke(); }),true),.1,{transparent:true,side:THREE.DoubleSide,depthWrite:false}))}); }
 // ทางเข้าตึก Call Center (callCenter.js): ผนังเทาอ่อนเซาะร่อง ทรายล้าง หินเทาเข้ม ขอบปูนเก่า อะลูมิเนียม กราฟิกกระจก
 { const nc=m=>{ m.userData.noCast=true; return m; }, tr={transparent:true,depthWrite:false}, wash=tex(washCanvas(cv),true);
@@ -2467,6 +2467,7 @@ function buildingBack(p){
     // ด้านทิศใต้และตะวันออก (canteenBack.js)
     { const w=nb1-CAN.wall, g=spotAt(p, w,0,cp); g.rotation.y=Math.PI; buildCanteenSouth({TF}, g, {a:w-xp, len:w-nb0, top:h2, ccZ:zr-cp, ccH:nh}); }
     { const g=spotAt(p, nb0,0,cp), e=spotAt(p, nb0,0,cp); g.rotation.y=e.rotation.y=-Math.PI/2; buildCanteenEast({TF}, g, {len:zr-cp, top:h2}); buildCanteenYard({TF}, e, {w:nb1-CAN.wall-nb0, y0:22-cp}); }
+    PADGATE.p=p; PADGATE.x=nb0; PADGATE.z=cp;
     for(const [x,y,L] of CB.pipes) GENEX.push([p, V(nb0-L-.2,y,cp+x), V(-1,0,0)]);
     hoseCab(p, nb1-CAN.wall,1.55,zr-17.9, Math.PI/2, {w:.6,h:.75,d:.2,hose:'hoseB'});
     CCD.kx=nb1-CAN.wall-.1; CCD.kz=zr-CAN.door; CCD.ky=CAN.fl; CCD.ks0=nb1-CAN.s0; CCD.ks1=nb1-CAN.s1; CCD.kz0=zr-CAN.stair[1]; CCD.kz1=zr-CAN.stair[0];   // ค่าประตูโรงอาหารสำหรับพนักงานหญิงเดิน
@@ -6741,6 +6742,12 @@ const genDoor = (() => { const D=GENRM.door, src=new THREE.Group(), W=GENRM.p.lo
   const c=V(W.x,0,W.z+D.w/2), a=GENRM.p.localToWorld(V(ROOMS[4][1],0,ROOMS[4][2])), b=GENRM.p.localToWorld(V(ROOMS[4][3],0,ROOMS[4][4]));
   return {g, hit, open:false, near(){ const q=shared.player?.(); return !!q && Math.abs(q.y)<1.5 && Math.abs(q.z-c.z)<1.3 && Math.abs(q.x-c.x)<2.3; },
     inside(x,z){ return x>a.x && x<b.x && z>a.z && z<b.z && !(x>c.x-.25 && z>c.z-1.3); }}; })();   // อยู่ในห้องหรือไม่ (เว้นช่องเว้าหน้าประตู)
+// ประตูรั้วลานหม้อแปลงหลังโรงอาหาร (canteenBack.js): เปิดเข้าด้านในเองเมื่อผู้เล่นขึ้นมาถึงชานบันไดหรืออยู่ข้างใน หรือคลิกที่บานเพื่อเปิด/ปิดค้าง
+const PG_HIT = TR.length+17;
+const padGate = (() => { const G=CB.gate, src=new THREE.Group(), at=z=>PADGATE.p.localToWorld(V(PADGATE.x-z,0,PADGATE.z+G.x)), W=at(G.z0), c=at((G.z0+G.z1)/2), w=G.z1-G.z0;
+  buildPadGate({TF}, src); const g=bake(src); g.userData.autoDoor=true; g.position.copy(W); g.rotation.y=-Math.PI/2;
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(.12,G.h-.1,w)); hit.position.set(0,G.y+G.h/2,w/2); hit.visible=false; hit.userData.i=PG_HIT; g.add(hit);
+  return {g, hit, open:false, near(){ const q=shared.player?.(); return !!q && q.y>G.y-.75 && q.y<G.y+.8 && Math.hypot(q.x-c.x,q.z-c.z)<2; }}; })();
 const mdbDoors = [[MDB.x0,MDB.dz,1],[MDB.x1,MDB.ez,-1]].map(([x,z,s],k) => {   // ประตูห้อง MDB 2 บาน (ด้านแท่น Generator และด้านนอก) เปิดเข้าด้านใน
   const src=new THREE.Group(), {y0,dw,dh}=MDB, w=dw-.02, dm=std(0x6f7880,.5,.4), u=v=>s*v;
   span(src, dm, Math.min(u(.02),u(.07)),Math.max(u(.02),u(.07)), y0,y0+dh-.02, 0,w);
@@ -6965,7 +6972,7 @@ const blocked = far => { const w=ray.intersectObjects(svMeshes(),false)[0]; retu
 function pick(e, full){
   const b = canvas.getBoundingClientRect();
   ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1, y:1-(e.clientY-b.top)/b.height*2}, camera);
-  let h = ray.intersectObjects([...hits, ...genPickable(), ...shedHits, ...booms.map(b=>b.hit), ...slideGates.map(q=>q.hit), ...walkDoors.map(q=>q.hit), ...invDoors.map(q=>q.hit), shrineHit, ...npHits, golf.hit, ...(bldG.visible ? [...entHits, genDoor.hit, ...mdbDoors.map(d=>d.hit), ...fdDoors.map(d=>d.hit), ...liftDoors.map(d=>d.hit||d.btn)] : []), ...(fenceG.visible ? [gateHit] : [])])[0];
+  let h = ray.intersectObjects([...hits, ...genPickable(), ...shedHits, ...booms.map(b=>b.hit), ...slideGates.map(q=>q.hit), ...walkDoors.map(q=>q.hit), ...invDoors.map(q=>q.hit), padGate.hit, shrineHit, ...npHits, golf.hit, ...(bldG.visible ? [...entHits, genDoor.hit, ...mdbDoors.map(d=>d.hit), ...fdDoors.map(d=>d.hit), ...liftDoors.map(d=>d.hit||d.btn)] : []), ...(fenceG.visible ? [gateHit] : [])])[0];
   if(h && h.object.userData.i===GEN_HIT && h.object.userData.k===8 && (ray.ray.intersectBox(bldBox,tmp) && tmp.distanceTo(ray.ray.origin)<h.distance || full && blocked(h.distance-.6))) h=undefined;   // GEN8 ถูกบัง
   npPick = h ? h.object.userData.k : undefined; return h ? h.object.userData.i : -1;
 }
@@ -6995,7 +7002,7 @@ function up(e){
   if(!pts.delete(e.pointerId)) return;
   if(e.type==='pointerup' && e.button===0 && moved<6 && (svPlace || sv.on && pick(e)<0)){ pinch=0; if(!pts.size) canvas.classList.remove('drag'); svDrop(e.clientX,e.clientY); return; }   // วางหุ่นคน / คลิกพื้นเพื่อเดินไปจุดนั้น
   pinch = 0; if(!pts.size) canvas.classList.remove('drag');
-  if(e.type==='pointerup' && e.button===0 && moved<6){ const i=pick(e,true); if(i!==SHRINE_HIT) kata(false); if(i!==NP_HIT) nplate(false); if(i===NP_HIT) nplate(true, npPick); else if(i===GEN_HIT){ if(npPick<5) mscGo(MSC.gens.findIndex(g=>g.no===npPick)); else genGo(npPick); } else if(i===SHRINE_HIT) kata(true); else if(i===GOLF_HIT) golfGo(); else if(i===GATE_HIT) toggleGate(); else if(i===SHED_HIT){ shedOpen=!shedOpen; dirty=true; } else if(i===ENT_HIT){ entOpen=!entOpen; dirty=true; } else if(i===FD_HIT){ fdOpen=!fdOpen; dirty=true; } else if(i===LIFT_HIT){ liftOpen=!liftOpen; dirty=true; } else if(i===BOOM_HIT){ boomOpen=!boomOpen; dirty=true; } else if(i===SLIDE_HIT||i===SLIDE2_HIT){ const q=slideGates.find(g=>g.hit.userData.i===i); q.on=!q.on; dirty=true; } else if(i===WALK_HIT){ walkOpen=!walkOpen; dirty=true; } else if(i===INV_HIT){ const q=invDoors[npPick]; q.open=!q.open; dirty=true; } else if(i===GD_HIT){ genDoor.open=!genDoor.open; dirty=true; } else if(i===MDB_HIT||i===MDB_HIT+1){ const d=mdbDoors[i-MDB_HIT]; d.open=!d.open; dirty=true; } else if(i>=0) select(i); }
+  if(e.type==='pointerup' && e.button===0 && moved<6){ const i=pick(e,true); if(i!==SHRINE_HIT) kata(false); if(i!==NP_HIT) nplate(false); if(i===NP_HIT) nplate(true, npPick); else if(i===GEN_HIT){ if(npPick<5) mscGo(MSC.gens.findIndex(g=>g.no===npPick)); else genGo(npPick); } else if(i===SHRINE_HIT) kata(true); else if(i===GOLF_HIT) golfGo(); else if(i===GATE_HIT) toggleGate(); else if(i===SHED_HIT){ shedOpen=!shedOpen; dirty=true; } else if(i===ENT_HIT){ entOpen=!entOpen; dirty=true; } else if(i===FD_HIT){ fdOpen=!fdOpen; dirty=true; } else if(i===LIFT_HIT){ liftOpen=!liftOpen; dirty=true; } else if(i===BOOM_HIT){ boomOpen=!boomOpen; dirty=true; } else if(i===SLIDE_HIT||i===SLIDE2_HIT){ const q=slideGates.find(g=>g.hit.userData.i===i); q.on=!q.on; dirty=true; } else if(i===WALK_HIT){ walkOpen=!walkOpen; dirty=true; } else if(i===INV_HIT){ const q=invDoors[npPick]; q.open=!q.open; dirty=true; } else if(i===GD_HIT){ genDoor.open=!genDoor.open; dirty=true; } else if(i===PG_HIT){ padGate.open=!padGate.open; dirty=true; } else if(i===MDB_HIT||i===MDB_HIT+1){ const d=mdbDoors[i-MDB_HIT]; d.open=!d.open; dirty=true; } else if(i>=0) select(i); }
 }
 listen(canvas, 'pointerup', up); listen(canvas, 'pointercancel', up);
 listen(canvas, 'contextmenu', e => e.preventDefault());
@@ -7739,6 +7746,8 @@ function frame(now){
   }
   { const d=genDoor, gd=(d.open||d.near()?1.5:0)-d.g.rotation.y;            // ประตูห้อง Generator
     if(gd){ d.g.rotation.y += Math.abs(gd)<.003||still ? gd : gd*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
+  { const d=padGate, gd=(d.open||d.near()?0:-Math.PI/2)-d.g.rotation.y;      // ประตูรั้วลานหม้อแปลง
+    if(gd){ d.g.rotation.y += Math.abs(gd)<.003||still ? gd : gd*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
   for(const d of mdbDoors){ const md=(d.open?d.s*1.45:0)-d.g.rotation.y;   // ประตูห้อง MDB
     if(md){ if(Math.abs(md)<.003||still) walker.stale(); d.g.rotation.y += Math.abs(md)<.003||still ? md : md*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
   for(const d of fdDoors){ const fd=(fdOpen?-d.s*1.6:0)-d.g.rotation.y;               // ประตูตะแกรงหน้าอาคาร เปิดออกด้านนอก
@@ -7795,7 +7804,7 @@ function frame(now){
   const mscIn = genCut.on && (genCut.R===MSC.R && camera.position.y > MSC.fl+.3 || [F2,F3,F4].some(F => genCut.R===F.R && camera.position.y > F.fl+F.rf+.2));   // ดูภายใน MSC ชั้น 1: ไม่ต้องซ่อนอาคาร ซูมลงไปดูระดับสายตาได้ (ชั้น 4 ต้องอยู่เหนือระดับตัด)
   const camIn = bldBox.containsPoint(camera.position) && !recessBox.containsPoint(camera.position) && !inOff && !mscIn, onBld = bldBox.containsPoint(sight.origin) || cam.r > 40;
   const hit = !onBld && sight.intersectBox(bldBox, tmp), show = inOff || sv.on || (!camIn && !(hit && hit.distanceTo(sight.origin) < cam.r));
-  if(show !== bldG.visible){ bldG.visible = parked.yard.visible = show; genMov.forEach(m => m.o.visible = show); entDoors.forEach(d => d.g.visible = show); genDoor.g.visible = show; mdbDoors.forEach(d => d.g.visible = show); fdDoors.forEach(d => d.g.visible = show); liftDoors.forEach(d => { if(d.g) d.g.visible = show; }); renderer.shadowMap.needsUpdate = true; }
+  if(show !== bldG.visible){ bldG.visible = parked.yard.visible = show; genMov.forEach(m => m.o.visible = show); entDoors.forEach(d => d.g.visible = show); genDoor.g.visible = show; padGate.g.visible = show; mdbDoors.forEach(d => d.g.visible = show); fdDoors.forEach(d => d.g.visible = show); liftDoors.forEach(d => { if(d.g) d.g.visible = show; }); renderer.shadowMap.needsUpdate = true; }
   rain.visible = wxNow.rain>0 && !inOff && !camIn;                                       // ฝนไม่ตกในอาคาร
   if(lampGlow.visible){ lampGlow.material.uniforms.h.value=candleU.h.value=headU.h.value=renderer.domElement.height; candleU.t.value=still?0:now/1000%1000; }
   treeKit.update(camera.position, still?0:now/1000%1000);                                 // ใบไม้ไหวลม (ไม่ต้องคำนวณเงาใหม่: ทรงพุ่มแบบละเอียด/เบาใกล้เคียงกัน)
