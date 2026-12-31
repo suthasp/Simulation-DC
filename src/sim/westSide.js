@@ -37,8 +37,7 @@ export function buildWest({ TF }, p, { xw, ex, sx, s0, ZN, d, nb, cp, f, UP, H, 
       if(k === 1 || k === 2) louver(q, 'x', a, b, y0, y1, ex - .36, { mid: y0 + (y1 - y0) * .27 });
       if(!k && i > 1){ louver(q, 'x', a, b, 1.3, y1, ex - .36, { pitch: .15 }); skin(q, 'mfS', w, 1.1, V(ex - .096, .72, c), PI / 2, i * .3, i * .3 + w / 4, .1, 1); }
       if(k === 3){ rail(q, 'x', a, b, y0, ex - .2); skin(q, 'mfR', w, y1 - y0, V(xw + .035, (y0 + y1) / 2, c));
-        if(i < 3){ duct(q, xw + .06, ex - .5, a + .12, a + w * .56, y0, y1); duct(q, xw + .06, ex - .72, a + w * .64, b - .1, y0, y1); }
-        else { const R = .3; q.wire('alu', [V(xw + .35, y1 - .3, a - .1), V(xw + .4, y1 - .75, a + .9), V(xw + .45, y1 - 1.35, b - .9), V(xw + .45, y1 - 1.7, b + .1)], R, 40); q.wire('alu', [V(xw + .35, y0 + .9, a - .1), V(xw + .4, y0 + .7, c), V(xw + .4, y0 + .45, b + .1)], .22, 40); } } } }
+        if(i < 3){ duct(q, xw + .06, ex - .5, a + .12, a + w * .56, y0, y1); duct(q, xw + .06, ex - .72, a + w * .64, b - .1, y0, y1); } } } }
   for(let i = 0; i <= nb; i++){ const a = i ? s0 + i * d - .45 : s0, b = i ? s0 + i * d + .45 : s0 + cp, z = (a + b) / 2, u = (i * .29) % 1; skin(q, 'coG', b - a, H, V(ex + .008, H / 2, z), PI / 2, u, u + .22); for(let y = 1.5; y < H; y += 1.22) joint(y, a, b); if(!i) vj(z, 1.5, H - .3);
     skin(q, 'mfT', b - a, 5, V(ex + .009, i % 2 ? 7 : 9.4, z), PI / 2, u, u + .16, .1, .5); skin(q, 'mfS', b - a, 1.2, V(ex + .01, H - .6, z), PI / 2, u, u + .25, .1, 1); for(const y of [4.9, 9.2]) skin(q, 'wsM', b - a, 2.6, V(ex + .011, y + (i * 1.7) % 1.4, z), PI / 2, u, u + .5); }   // คราบราดำบนเสา
   for(let i = 0; i < nb; i++) skin(q, 'mfS', B(i) - A(i), 1.0, V(ex + .008, H - .5, (A(i) + B(i)) / 2), PI / 2, i * .23, i * .23 + .8, .1, 1);
