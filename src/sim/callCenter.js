@@ -98,3 +98,57 @@ export function buildSunScreen({ TF }, root, { R, y0, y1, floors }){
   for(const [y, r] of floors) for(const x of [-W, 0, W]) for(const d of [-.24, .24]){ const g = Math.sqrt(r * r - x * x); q.span('ccY', x - .035, x + .035, y + d - .04, y + d + .04, g - .06, z - .07); q.span('ccY', x - .09, x + .09, y + d - .09, y + d + .09, g - .02, g + .03); for(const u of [-.06, .06]) for(const v of [-.06, .06]) q.rod('ccJ', V(x + u, y + d + v, g + .03), V(x + u, y + d + v, g + .045), .012, 6); }
   q.end(root);
 }
+
+// ───────── ผนังยาวฝั่งทิศตะวันตก (ทางเดินระหว่างตึก) ─────────
+/** ปูนฉาบทาสีเทาด่างเป็นปื้น รอยเกรียง รอยร้าวเส้นผม (1 ภาพ = 11 ม.) */
+export const ccPlaster = (cv) => cv(1024, 1024, (c, w) => { const r = seq(7331); c.fillStyle = '#c9cbca'; c.fillRect(0, 0, w, w);
+  const blob = (n, R0, R1, A, dark) => { for(let i = 0; i < n; i++){ const x = r() * w, y = r() * w, R = R0 + r() * R1, sx = .6 + r() * .9, a = A * (.4 + r()), k = r() < dark ? '78,82,84' : '238,240,240'; for(const X of [x - w, x, x + w]) for(const Y of [y - w, y, y + w]){ if(X < -2 * R || X > w + 2 * R || Y < -2 * R || Y > w + 2 * R) continue; c.save(); c.translate(X, Y); c.scale(sx, 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(${k},${a})`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R); c.restore(); } } };
+  blob(80, 60, 140, .2, .6); blob(260, 14, 44, .1, .5); blob(900, 3, 12, .09, .45);
+  for(let i = 0; i < 260; i++){ const x = r() * w, y = r() * w, L = 20 + r() * 90; c.strokeStyle = r() < .5 ? `rgba(240,242,242,${.05 + r() * .1})` : `rgba(80,84,86,${.04 + r() * .08})`; c.lineWidth = 1 + r() * 4; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 30, y + L * .5, x + (r() - .5) * 26, y + L); c.stroke(); }
+  c.strokeStyle = 'rgba(66,70,72,.15)'; c.lineWidth = 1; for(let i = 0; i < 5; i++){ let x = 80 + r() * (w - 160), y = 60 + r() * (w - 330); c.beginPath(); c.moveTo(x, y); for(let j = 0; j < 12; j++){ x += (r() - .5) * 16; y += 8 + r() * 13; c.lineTo(x, y); } c.stroke(); } });
+/** คราบน้ำไหลใต้ขอบหน้าต่าง พื้นใส */
+export const ccDrip = (cv) => cv(1024, 256, (c, w, h) => { const r = seq(9203); c.clearRect(0, 0, w, h); for(let i = 0; i < 150; i++){ const x = r() * w, b = 2 + r() * 12, L = h * (.15 + r() * r() * .85), a = .05 + r() * .16, g = c.createLinearGradient(0, 0, 0, L); g.addColorStop(0, `rgba(62,66,66,${a})`); g.addColorStop(1, 'rgba(62,66,66,0)'); c.fillStyle = g; c.fillRect(x, 0, b, L); } });
+/** ป้ายห้ามสูบบุหรี่ */
+export const noSmokeCanvas = (cv) => cv(256, 380, (c, w, h) => { c.fillStyle = '#f4f4f1'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9c9c4'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#c4262c'; c.font = `700 58px ${FONT}`; c.textBaseline = 'alphabetic'; c.fillText('ห้าม', 26, 78); c.fillStyle = '#333'; c.font = `700 25px ${FONT}`; c.fillText('สูบบุหรี่บริเวณนี้', 26, 132, 200); c.fillStyle = '#e9e6dc'; c.fillRect(158, 58, 60, 9); c.fillStyle = '#c88a3c'; c.fillRect(206, 58, 12, 9); c.strokeStyle = '#c4262c'; c.lineWidth = 9; c.beginPath(); c.arc(188, 62, 38, 0, 7); c.moveTo(161, 35); c.lineTo(215, 89); c.stroke(); c.fillStyle = '#8b8b88'; for(let i = 0; i < 5; i++) c.fillRect(26, 162 + i * 20, 200 - i * 17 % 60, 6); c.fillStyle = '#b9c0c4'; c.fillRect(26, 272, 90, 78); });
+/** มู่ลี่แนวนอนหลังกระจก พื้นใส */
+export const louvreCanvas = (cv) => cv(128, 256, (c, w, h) => { c.clearRect(0, 0, w, h); for(let y = 6; y < h; y += 16){ c.fillStyle = 'rgba(150,178,192,.42)'; c.fillRect(4, y, w - 8, 9); c.fillStyle = 'rgba(8,18,26,.5)'; c.fillRect(4, y + 9, w - 8, 3); } });
+
+const CWF = .2;   // ความหนาผิวผนังนอก = ความลึกขอบหน้าต่าง
+/** root: x = ระยะจากมุมทิศเหนือไปทางใต้ +z = ออกหาทางเดิน  grids/strips/smalls = ช่องหน้าต่าง [x0,x1,y0,y1], strips[i].cuts = รอยต่อกระจก */
+export function buildCcWestWall({ TF }, root, { len, H, grids, strips, smalls }){
+  const q = TF.begin(), F = CWF, holes = [...grids, ...strips, ...smalls], e = .011;
+  const free = (lo, hi, C) => { let s = [[lo, hi]]; for(const [p, r] of C) s = s.flatMap(([u, v]) => [[u, Math.min(v, p)], [Math.max(u, r), v]].filter(([u, v]) => v - u > .02)); return s; };
+  const jv = (x, y0 = 0, y1 = H) => { for(const [u, v] of free(y0, y1, holes.filter(h => h[0] < x + .02 && h[1] > x - .02).map(h => [h[2] - .02, h[3] + .02]))) q.span('ccJ', x - e, x + e, u, v, F - .004, F + .003); };
+  { const S = poly([[0, 0], [len, 0], [len, H], [0, H]]); for(const h of holes) S.holes.push(hole(h)); q.put('cwW', new THREE.ExtrudeGeometry(S, { depth: F, bevelEnabled: false }), V(0, 0, 0)); }
+  // ── กรอบอะลูมิเนียม ──
+  const fr = (a, b, c, d, w = .035, z0 = .05, z1 = .1) => { q.span('cwA', a, a + w, c, d, z0, z1); q.span('cwA', b - w, b, c, d, z0, z1); q.span('cwA', a + w, b - w, c, c + w, z0, z1); q.span('cwA', a + w, b - w, d - w, d, z0, z1); };
+  for(const [a, b, c, d] of grids){ fr(a, b, c, d, .05, .06, .15); for(let i = 1; i < 4; i++){ const x = a + i * (b - a) / 4; q.span('cwA', x - .03, x + .03, c + .05, d - .05, .06, .14); } const y = (c + d) / 2; q.span('cwA', a + .05, b - .05, y - .03, y + .03, .06, .137); q.span('cwA', a - .03, b + .03, c - .035, c + .004, .1, F + .035); }
+  for(const s of strips){ const [a, b, c, d] = s; fr(a, b, c, d, .03, .05, .09); for(const x of s.cuts) q.span('gbK', x - .012, x + .012, c + .03, d - .03, .05, .062); q.span('cwA', a - .02, b + .02, c - .025, c + .004, .08, F + .02); pic(q, 'cwL', 1.5, .72, V(b - .95, (c + d) / 2 - .1, .058), Q(0, 0, 0)); }
+  smalls.forEach(([a, b, c, d], i) => { const m = c + (d - c) * .54, x = (a + b) / 2; fr(a, b, c, d, .045, .05, .11); q.span('cwA', a + .045, b - .045, m - .03, m + .03, .05, .115); q.span('cwA', x - .03, x + .03, c + .045, m - .03, .05, .1); q.span('cwA', a - .02, b + .02, c - .03, c + .004, .08, F + .02); if(i % 3 !== 1) pic(q, 'cwL', (b - a) / 2 - .09, m - c - .1, V(a + (b - a) * .25 + .01, (c + m) / 2, .058), Q(0, 0, 0)); if(i % 2 === 0) pic(q, 'cwL', b - a - .12, d - m - .1, V(x, (d + m) / 2, .058), Q(0, 0, 0)); });
+  // ── คิ้วปูนเหนือแนวหน้าต่าง คราบน้ำ และรอยต่อผนัง ──
+  const g0 = grids[0][0], sEnd = strips[0][1];
+  strips.forEach(([a, b, c, d]) => { q.span('cwW', g0, a - .3, d + .02, d + .13, F - .01, F + .05); q.span('cwW', a - .3, b + .16, d + .02, d + .15, F - .01, F + .11); q.span('ccJ', 0, g0, d + .06, d + .082, F - .004, F + .003); pic(q, 'cwD', b - a, 1.5, V((a + b) / 2, c - .78, F + .004), Q(0, 0, 0)); pic(q, 'cwD', b - a, 1.1, V((a + b) / 2, d + .15 + .56, F + .0045), Q(0, 0, PI), .1, .9); });
+  grids.forEach(([a, b, c], i) => pic(q, 'cwD', b - a, 1.3, V((a + b) / 2, c - .69, F + .004), Q(0, 0, 0), i * .2, i * .2 + .32)); smalls.forEach(([a, b, c], i) => pic(q, 'cwD', b - a + .1, 1.1, V((a + b) / 2, c - .58, F + .004), Q(0, 0, 0), i * .13, i * .13 + .1));
+  jv(g0 - .035); for(const x of [strips[0][0] + 6.1, strips[0][0] + 12.4, sEnd + 1]) jv(x); q.span('cwC', 0, len, H - .16, H + .05, -.05, F + .07);
+  // ── ฐานผนัง ราวท่อสแตนเลส ──
+  q.span('cwW', 0, len, 0, .45, F - .01, F + .07); q.span('cwC', 0, len, .45, .465, F, F + .072); q.span('ccJ', 0, len, 1.0, 1.022, F - .004, F + .004);
+  { const y = .84, z = F + .15; q.rod('ccR', V(.8, y, z), V(len - .5, y, z), .024, 10); for(let x = 1.2; x < len - .5; x += 2.05){ q.span('ccS', x - .035, x + .035, y - .07, y + .05, F, F + .02); q.span('ccS', x - .012, x + .012, y - .03, y - .015, F, z + .02); q.span('ccS', x - .022, x + .022, y - .034, y + .034, z - .03, z + .03); } }
+  // ── ครอบช่องระบายอากาศพับโค้ง ขอบล่างมีสนิม ──
+  const hood = (x, y, w) => { const P = [[0, 0], [.6, 0]]; for(let i = 0; i <= 10; i++){ const t = i / 10 * PI / 2; P.push([.6 * Math.cos(t), .1 + .46 * Math.sin(t)]); } P.push([0, .56]); q.put('cwH', new THREE.ExtrudeGeometry(poly(P), { depth: w, bevelEnabled: false }), V(x + w / 2, y, F), Q(0, -PI / 2, 0)); q.span('gbK', x - w / 2 + .03, x + w / 2 - .03, y - .006, y + .004, F + .03, F + .56); q.span('ccY', x - w / 2 - .006, x + w / 2 + .006, y - .012, y + .03, F + .575, F + .606); for(const s of [-1, 1]) q.span('cwH', Math.min(x + s * w / 2, x + s * (w / 2 + .05)), Math.max(x + s * w / 2, x + s * (w / 2 + .05)), y - .02, y + .6, F, F + .012); };
+  for(const [a, , , d] of strips){ hood(.62, d + .2, .85); hood(a + .9, d + .34, 1.25); hood(a + 11, d + .34, 1.25); }
+  // ── ของข้างผนัง: ป้ายห้ามสูบบุหรี่ ก๊อกน้ำกับสายยาง กล่องไฟเล็ก ──
+  q.span('white', sEnd - .95, sEnd - .6, 1.5, 2.02, F, F + .008); pic(q, 'cwN', .34, .51, V(sEnd - .775, 1.76, F + .011), Q(0, 0, 0));
+  { const x = strips[0][0] + 3.1, z = F + .12; q.rod('ccR', V(x, 0, z), V(x, .68, z), .014, 8); q.rod('ccR', V(x, .68, z), V(x, .68, z + .1), .016, 8); q.put('cwG', new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x, .67, z + .1), V(x + .03, .45, z + .2), V(x + .12, .1, z + .26), V(x + .5, .075, z + .6), V(x + 1.3, .075, z + .5), V(x + 1.9, .075, z + .95), V(x + 1.1, .075, z + 1.05)]), 50, .014, 7)); q.rbox('ccS', x - .75, x - .6, .12, .34, F + .07, F + .16, .01); }
+  for(const d of [0, .17]) q.rbox('cwA', len - .62 + d, len - .49 + d, 1.05, 1.3, F, F + .09, .012);
+  // ── กรงตะแกรงเก็บขวดพลาสติก และขอบปูนข้างกรง ──
+  { const a = 4.75, b = 6.0, z0 = .45, z1 = 1.35, h = 1.85, y = .06, R = seq(515), st = (p, r, w = .018) => q.rod('cwR', p, r, w, 6);
+    for(const x of [a, b]) for(const z of [z0, z1]) st(V(x, 0, z), V(x, h, z)); for(const t of [y + .06, 1, h]){ for(const z of [z0, z1]) st(V(a, t, z), V(b, t, z)); for(const x of [a, b]) st(V(x, t, z0), V(x, t, z1)); }
+    pic(q, 'cwM', b - a, h - .1, V((a + b) / 2, h / 2 + .03, z1), Q(0, 0, 0)); for(const x of [a, b]) pic(q, 'cwM', z1 - z0, h - .1, V(x, h / 2 + .03, (z0 + z1) / 2), Q(0, PI / 2, 0), 0, .72); q.span('ccJ', a, b, y, y + .05, z0, z1);
+    const bt = new THREE.CylinderGeometry(.032, .032, .2, 7); for(let i = 0; i < 230; i++) q.put(i % 6 ? 'cwB' : i % 12 ? 'cwb' : 'white', bt, V(a + .1 + R() * (b - a - .2), y + .1 + R() * 1.02, z0 + .1 + R() * (z1 - z0 - .2)), Q(R() * 3, R() * 6, R() * 3));
+    q.span('ccU', 6.35, 7.75, 0, .24, .32, .72); q.span('ccU', 6.5, 7.6, .24, .4, .32, .55); }
+  // ── หมากผู้หมากเมียโคนผนัง ──
+  { const X = len - 3.15, Z = .95, R = seq(88), leaf = (p, az, el, L, w, m) => { const g = new THREE.BufferGeometry(), P = [], I = []; for(let i = 0; i <= 5; i++){ const t = i / 5, d = L * t, y = Math.sin(el) * d - .55 * L * t * t * Math.cos(el), h = Math.cos(el) * d, k = w * Math.sin(PI * (.12 + .88 * t)); P.push(h, y, -k, h, y, k); if(i) { const n = i * 2; I.push(n - 2, n - 1, n, n - 1, n + 1, n); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(P.length / 3 * 2).fill(0), 2)); g.setIndex(I); g.computeVertexNormals(); q.put(m, g, p, Q(0, az, 0)); };
+    q.rod('cwK', V(X, 0, Z), V(X + .06, 1.45, Z - .03), .025, 8); for(let i = 0; i < 64; i++){ const t = i / 64; leaf(V(X + .06 * t, .55 + t * .92, Z - .03 * t), i * 2.4, .25 + t * 1.0 + R() * .2, .36 + R() * .16, .024, i % 3 ? 'cwP' : 'cwp'); }
+    for(const [dx, dz, n] of [[.38, .16, 26], [-.36, .1, 22], [.12, .42, 20], [1.1, -.05, 18]]) for(let i = 0; i < n; i++) leaf(V(X + dx, .04, Z + dz), i * 2.4 + dx, .55 + R() * .75, .42 + R() * .3, .032, i % 3 ? 'cwp' : 'cwP'); }
+  q.end(root);
+}

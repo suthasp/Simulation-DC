@@ -7,7 +7,7 @@ import { createGoods } from './sevenGoods';
 import { createMotorbikes } from './motorbikes';
 import { createCars, carInfo, carLamps } from './cars';
 import { createTrees, tileUV, TILES } from './trees';
-import { buildCallCenterEntrance, buildSunScreen, rustPaintCanvas, CCE, washCanvas, slateCanvas, oldCurbCanvas, glassArt } from './callCenter';
+import { buildCallCenterEntrance, buildCcWestWall, ccPlaster, ccDrip, noSmokeCanvas, louvreCanvas, buildSunScreen, rustPaintCanvas, CCE, washCanvas, slateCanvas, oldCurbCanvas, glassArt } from './callCenter';
 import { buildCanteen, CAN, canTile, canTape, canRamp, canRust, canSign, canGrate } from './canteen';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
@@ -544,7 +544,9 @@ const SKYG = tex(skyGlassCanvas(cv));
 { const nc=m=>{ m.userData.noCast=true; return m; }, tr={transparent:true,depthWrite:false}, wash=tex(washCanvas(cv),true);
   Object.assign(TFM, {ccW:std(0x9aa1a5,.92,0,gSoft,6), ccJ:std(0x54595c,.9,0), ccK:std(0x1d1f22,.5,.2), ccS:std(0x7a8084,.9,0,gSoft,3), ccB:std(0x9d9a92,.6,.2), ccV:nc(std(0x222a2e,.05,.3,null,0,{...tr,opacity:.36})), ccA:nc(std(0xffffff,.35,0,tex(glassArt(cv)),0,{...tr})), ccL:glow(std(0xbfd2ff,.4,0),1),
     ccG:std(0xb4b2ad,.92,0,wash,1), ccg:std(0x94918b,.85,0,wash,1), ccP:std(0xc9ccca,.92,0,gRain,3), ccF:std(0xffffff,.8,0,tex(slateCanvas(cv),true),2.4), ccU:std(0x84837b,.95,0,gHard,1.6), ccO:std(0xaeada6,.96,0,tex(oldCurbCanvas(cv),true),0,{side:THREE.DoubleSide}), ccI:std(0x8a8981,.92,0,gHard,2.6),
-    ccM:std(0x8f9396,.42,.35), ccD:nc(std(0x6f7376,.32,.5,null,0,{side:THREE.DoubleSide})), ccC:nc(std(0xaca89f,.92,0,null,0,{side:THREE.DoubleSide})), ccN:std(0x8a8f92,.3,.6), ccR:std(0xc3c7c9,.22,.8), ccX:std(0xe2e4e2,.55,.1,gRain,4), ccY:std(0xffffff,.8,0,tex(rustPaintCanvas(cv),true),2)}); }
+    ccM:std(0x8f9396,.42,.35), ccD:nc(std(0x6f7376,.32,.5,null,0,{side:THREE.DoubleSide})), ccC:nc(std(0xaca89f,.92,0,null,0,{side:THREE.DoubleSide})), ccN:std(0x8a8f92,.3,.6), cwR:std(0x6b584a,.85,.2), cwW:std(0x92979a,.86,0,tex(ccPlaster(cv),true),11), cwC:std(0xb4b8b9,.9,0,gSoft,4), cwA:std(0xc9cdce,.4,.45), cwH:std(0xd2d3cf,.55,.15,gSoft,2), cwD:nc(std(0xffffff,.95,0,tex(ccDrip(cv)),0,{...tr,opacity:.42})), cwL:nc(std(0xffffff,.5,0,tex(louvreCanvas(cv)),0,{...tr})), cwN:std(0xffffff,.6,0,tex(noSmokeCanvas(cv))), cwG:std(0xa9a27c,.7,0),
+    cwM:nc(std(0x7a6552,.8,.2,tex(cv(512,512,(g,w)=>{ g.clearRect(0,0,w,w); g.strokeStyle='#fff'; g.lineWidth=5; for(let i=-10;i<=20;i++) for(const d of [-1,1]){ g.beginPath(); g.moveTo(i*51.2,0); g.lineTo(i*51.2+d*w,w); g.stroke(); } })),0,{alphaTest:.4,side:THREE.DoubleSide})), cwB:std(0xc6d9e4,.2,.05), cwb:std(0x5d93c4,.3,0), cwK:std(0x6d5f4b,.95,0), cwP:std(0x3b6a2c,.7,0,null,0,{side:THREE.DoubleSide}), cwp:std(0x8fa552,.7,0,null,0,{side:THREE.DoubleSide}),
+    ccR:std(0xc3c7c9,.22,.8), ccX:std(0xe2e4e2,.55,.1,gRain,4), ccY:std(0xffffff,.8,0,tex(rustPaintCanvas(cv),true),2)}); }
 // ผนังหน้าห้อง Generator (genFront.js): เกล็ดขาว ปูนเก่ามีคราบ เมทัลชีท ประตูเหล็ก ปล่อง CDU สังกะสี
 Object.assign(TFM, {gfL:std(0xc6cac9,.55,.1), gfl:std(0xb0b6b6,.6,.1), gfP:std(0xffffff,.95,0,tex(lichenCanvas(cv),true)), gfS:std(0x9ea4a7,.5,.3,gSoft,3), gfC:std(0xb6b9b4,.92,0,gSoft,2), gfD:std(0x99a0a2,.5,.2,gSoft,2), gfd:std(0x848c90,.5,.25), gfZ:std(0xa9b0b1,.5,.3,gRain,2.4), gfz:std(0x868e91,.5,.35)});
 TFM.gfP.userData.noCast=true;
@@ -2422,20 +2424,15 @@ function buildingBack(p){
   const zs=42, zr=43.6, h2=8.4, cf=20;   // cf: ด้านหน้าอาคาร 2 ชั้น ยื่นออกมาทางลานหน้า                                     // ส่วนหน้า: อาคาร 2 ชั้นแยกต่างหาก (z 26..zs) เว้นช่องว่างถึงตึก 4 ชั้น
   span(p, M.bldg2, nb0,nb1, 0,nh, zr,czr-8); span(p, M.bldg2, nb0,nbE, 0,nh, czr-8,zc2-8); span(p, M.bldg2, nb0,nbE, 4.2,nh, zc2-8,zc2);   // โถงทางเข้าชั้นล่างอยู่ชิดส่วนกระจกโค้ง   // เว้นโถงต้อนรับชั้นล่างหลังทางเข้า
   // ผนังข้างตึก 4 ชั้นฝั่งทางเดิน (แบบรูปถ่าย): ผนังปูนเปลือยสีเทา หน้าต่างแถบยาวทุกชั้น ช่องหน้าต่างตารางที่ปลายด้านลานจอด ครอบช่องระบายอากาศ ราวท่อใกล้พื้น
-  { const cem=std(0xa7a8a4,.95,0,gRain,9), jn=std(0x6d6f6d,1,0), gb=lit(std(0x1d4c66,.05,.6),.85,.3,.7), gd=lit(std(0x173b50,.05,.6),.85,.3,.7), fr=std(0xb9c0c2,.4,.5), hood=std(0xd3d4cf,.6,.1), X=nb1, za=zr, zb=czr-8, gw0=zb-5.6, gw1=zb-.8, rb1=gw0-.7, rb0=za+6;
-    for(const [dz,y] of [[1.3,1.3],[3.9,3.5],[1.3,5.7],[3.9,7.9],[1.3,10.1],[3.9,12.3]]){ const z=za+dz, w=1.25, h=2.0; span(p, jn, X+.03,X+.036, y-.09,y+h+.09, z-.09,z+w+.09); span(p, fr, X+.03,X+.06, y-.05,y+h+.05, z-.05,z+w+.05); span(p, gd, X+.06,X+.07, y,y+h, z,z+w); span(p, fr, X+.07,X+.1, y+1.1,y+1.15, z,z+w); span(p, fr, X+.07,X+.1, y,y+1.1, z+w/2-.02,z+w/2+.02); span(p, cem, X+.03,X+.14, y+h+.09,y+h+.16, z-.12,z+w+.12); }   // หน้าต่างเล็กปลายทิศใต้
-    span(p, cem, X,X+.03, 0,nh, za,zb); span(p, cem, nbE,nbE+.012, 0,nh, zb,zc2-8); span(p, cem, nbE,nbE+.012, 4.2,nh, zc2-8,zc2);
-    for(let k=0;k<4;k++){ const y=k*4.2, yt=y+3.15, yb=yt-1.05;
-      span(p, jn, X+.03,X+.04, yb-.07,yt+.07, rb0-.07,rb1+.07); span(p, k%2?gb:gd, X+.04,X+.055, yb,yt, rb0,rb1);                                // หน้าต่างแถบยาว
-      span(p, cem, X,X+.16, yt+.05,yt+.15, rb0-.15,rb1+.15); span(p, cem, X,X+.12, yb-.13,yb-.05, rb0-.15,rb1+.15);                              // ขอบปูนบน-ล่าง
-      for(let z=rb0+2.75;z<rb1-.5;z+=2.75) span(p, jn, X+.055,X+.065, yb,yt, z-.02,z+.02);
-      span(p, fr, X+.03,X+.06, yb-.85,yt+.06, gw0-.06,gw1+.06); span(p, gb, X+.06,X+.07, yb-.79,yt, gw0,gw1);                                     // หน้าต่างตาราง 5 ช่อง 2 แถว
-      for(let i=0;i<=5;i++){ const z=gw0+i*(gw1-gw0)/5; span(p, fr, X+.06,X+.1, yb-.79,yt, z-.03,z+.03); } for(const v of [yb-.79,yb+.35,yt]) span(p, fr, X+.06,X+.1, v-.03,v+.03, gw0,gw1);
-      const hd=(x,z,v)=>{ const q=[[x,v]]; for(let i=0;i<=8;i++){ const a=i/8*Math.PI/2; q.push([x+.62*Math.cos(a),v+.08+.42*Math.sin(a)]); } q.push([x,v+.5]); prism(p, hood, q, z-.45,z+.45); span(p, M.gap, x+.04,x+.57, v-.015,v, z-.4,z+.4); };   // ครอบช่องระบายอากาศโค้ง
-      for(const z of [rb1+.35,rb1-6.2,rb1-18]) hd(X+.03,z,yt+.38); hd(nbE+.01,zb+.75,yt+.38); }
-    for(const z of [rb0+3.2,rb0+8.4,rb0+13.6,rb0+18.8,rb1+.35]) for(let k=0;k<=4;k++) span(p, jn, X+.03,X+.036, k?k*4.2-.9:.6,k<4?k*4.2+1.9:nh-.1, z-.012,z+.012);   // รอยต่อแผ่นผนัง
-    span(p, cem, X,X+.14, 0,.5, za,zb); span(p, jn, X+.03,X+.04, .62,.64, za,zb);                                                                // ฐานผนัง
-    cyl(p, M.galv, .035,zb-za-1.5, X+.24,.95,(za+zb)/2,'z'); for(let z=za+1.2;z<zb-.8;z+=2) { span(p, M.galv, X+.03,X+.26, .9,.94, z-.03,z+.03); span(p, M.galv, X+.2,X+.28, .9,1.0, z-.04,z+.04); } }
+  //   รายละเอียดอยู่ใน callCenter.js (buildCcWestWall) ตรงนี้วางกระจกที่เปิดไฟได้หลังช่องหน้าต่าง
+  { const X=nb1, za=zr, zb=czr-8, L=zb-za, dark=lit(std(0x162c3b,.05,.5),.85,.3,.7), strip=lit(std(0x18394d,.05,.55),.85,.3,.7), blind=lit(std(0x2f739f,.12,.25),.85,.3,.8);   // ม่านม้วนสีฟ้าหลังกระจก
+    const grids=[], strips=[], smalls=[[1.3,1.3],[3.9,3.5],[1.3,5.7],[3.9,7.9],[1.3,10.1],[3.9,12.3]].map(([d,y])=>[L-d-1.25,L-d,y,y+2.05]);
+    const pane=(m,a,b,c,d,o=0)=>span(p, m, X+.03+o,X+.045+o, c,d, zb-b,zb-a);
+    for(let k=0;k<4;k++){ const yt=k*4.2+3.15, g=[1.4,6.6,yt-1.95,yt], s=[7.6,L-6.2,yt-1.05,yt]; s.cuts=[3.2,7.6,12.4,14.4,16.7].map(v=>s[0]+v).filter(v=>v<s[1]-.6); grids.push(g); strips.push(s);
+      for(let i=0;i<4;i++) for(let j=0;j<2;j++){ const w=(g[1]-g[0])/4, h=(g[3]-g[2])/2, n=(i*3+j*5+k*4)%9, a=g[0]+i*w, y=g[2]+j*h; pane(n===2||(!k&&!j&&i>1)?dark:blind, a,a+w,y,y+h); if(n===4||n===7) pane(dark, a,a+w,y,y+h*(j?.2:.35),.006); }   // ม่านดึงลงไม่เท่ากัน
+      const e=[s[0],...s.cuts,s[1]]; for(let i=1;i<e.length;i++) pane((i+k)%4===3?dark:strip, e[i-1],e[i],s[2],s[3]); }
+    smalls.forEach(([a,b,c,d],i)=>{ const m=c+(d-c)*.54; pane(i%2?dark:strip, a,b,m,d); pane(dark, a,b,c,m); });
+    const g=spotAt(p, X,0,zb); g.rotation.y=Math.PI/2; buildCcWestWall({TF}, g, {len:L, H:nh, grids, strips, smalls}); }
   // ผนังช่วงร่นเข้า (nbE) เหนือทางเข้า: หน้าต่างกระจกสีฟ้าช่องแคบแนวตั้ง ช่องยาวแนวนอน และช่องเล็ก วางสลับไม่เป็นแถว ขอบกรอบเว้าลึก (ตามรูปถ่าย)
   { const gw=lit(std(0x1c4f86,.05,.5),.8,.45,.9), z0=czr-8, wins=[];
     for(const [dz,y,w,h] of [[1.2,13.6,.35,2.0],[3.0,14.6,2.4,.45],[6.1,13.7,.3,1.6],[7.6,14.8,.3,.5],[2.2,10.0,.35,2.0],[4.6,9.6,.3,1.8],[7.0,10.6,.4,.4],[1.0,5.6,.35,2.1],[3.8,6.6,1.8,.45],[6.2,5.4,.3,1.9],[9.0,7.0,.3,1.6],[10.6,12.2,.35,2.0],[11.8,6.0,.3,1.7],[9.6,15.2,1.6,.4],[12.6,9.8,.3,.45]]){
