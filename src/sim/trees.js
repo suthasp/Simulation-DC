@@ -203,6 +203,6 @@ export function createTrees(){
       s.lod.forEach((o, l) => { let j = 0; for(const q of s.list) if(q.near === !l){ o.setMatrixAt(j, q.m); o.setColorAt(j++, q.c); } o.count = j; o.visible = j > 0; o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = true; if(j) o.computeBoundingSphere(); }); }
     return changed;
   }
-  return { at, build, update, material, get count(){ return spots.length; } };
+  return { at, build, update, material, spots, get count(){ return spots.length; } };
 }
 export const _preview = { Plant, KINDS, leafMaterial };   // ใช้ดูโมเดลแยกตอนพัฒนา

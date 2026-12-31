@@ -14,6 +14,7 @@ import { SHR, buildShrine, gableCanvas, petalCanvas, cellCanvas, scaleCanvas, te
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
+import { createLawn } from './lawn';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
 import { buildGdb, GDB, buildGb17, GB17, panel17Canvas, buildGb18, GB18, panel18Canvas, hexVentCanvas, haloCanvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
@@ -1319,7 +1320,7 @@ const ccW = u => { const {x0,cx,R,a0,fm,oi,xm}=CCP, L1=cx-x0, u1=L1/(L1+R*fm), w
 function ccPt(u,o,clip){ const {x0,cx,cz,R,ze,a0,fm}=CCP, L1=cx-x0, u1=L1/(L1+R*fm); let x,z;
   if(u<u1){ x=x0+L1*u/u1; z=ze+o; } else { const f=a0+(fm-a0)*(u-u1)/(1-u1); x=cx+(R+o)*Math.sin(f); z=cz+(R+o)*Math.cos(f); }
   return [clip!==undefined?Math.min(x,CCP.xm+clip):x, z]; }
-const ponds=createPonds(std), ccPond=new THREE.Group(); scene.add(ccPond); let ccKoi, yardKoi, ccBasin;          // บัว ปลาคาร์ป และผิวน้ำของบ่อหน้าตึก Call Center กับบ่อในสวน (pond.js)
+const ponds=createPonds(std), ccPond=new THREE.Group(); scene.add(ccPond); let ccKoi, yardKoi, ccBasin, lawnRim; const lawn=createLawn(std,tex,cv);          // บัว ปลาคาร์ป และผิวน้ำของบ่อหน้าตึก Call Center กับบ่อในสวน (pond.js)
 const PIT={z:27.6, d:1.3}, RS={x0:16.3, x1:19, z0:60.4, z1:65.6};   // RS: ช่องบันไดลงจากดาดฟ้าไปชั้น 4 ชิดขอบกันตกทิศตะวันตก
 function roofTop(p){
   const {x0,z0,z1,h} = BLD, y=h+.05, H=h+1.1;
@@ -2525,7 +2526,7 @@ function buildingBack(p){
     const solid=(pts,m,y0,y1,holes)=>{ const sh=shp(pts); if(holes) sh.holes.push(new THREE.Path(holes.map(([x,z])=>new THREE.Vector2(x,-z))));
       const o=mesh(p, new THREE.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false}), m, 0,y0,0); o.rotation.x=-Math.PI/2; return o; };
     const x0=CCP.x0-3.5, zE=CCP.ze;
-    flat(poly(u=>.05,u=>oi+ccW(u)+.6+2.6*Math.sqrt(1-u),.3), M.grass, .05);                       // สนามหญ้า
+    lawnRim=poly(u=>.05,u=>oi+ccW(u)+.6+2.6*Math.sqrt(1-u),.3); flat(lawnRim, lawn.ground, .05);                       // สนามหญ้า
     ccBasin=buildCcPond({std,tex,cv,ponds, put:(g,m)=>mesh(p,g,m,0,0,0), live:ccPond, inner:u=>ccPt(u,oi,-.2), outer:u=>ccPt(u,oi+ccW(u),-.2), off:[DX,DZ]}); const wPts=ccBasin.pts;   // ตัวบ่อ ผนังกรวดล้าง ก้นกรวด และของรอบบ่อ (ccPond.js)
     const JU=[.12,.26,.4,.54,.68,.82], jetTo=u=>ccPt(u,oi+.3+Math.min(2.2,ccW(u)*.65)), W3=([x,z])=>[x+DX,z+DZ];
     flat(wPts, ponds.water(0x35594c, JU.map(u=>W3(jetTo(u))), [CCP.cx+DX,CCP.cz+DZ,CCP.R,16.5]), .33);
@@ -6635,6 +6636,10 @@ const fenceG = bake(fenceSrc);
 const gateSrc = new THREE.Group(); gateLeaf(gateSrc, linkMat);
 const gateG = bake(gateSrc); gateG.position.set(GATE.x,0,GATE.z+GATE.w); gateG.rotation.y = Math.PI; fenceG.add(gateG);   // บานพับอยู่ฝั่งมุมรั้ว ที่จับอยู่ฝั่งด้านใน
 trees();
+{ const W3=([x,z])=>[x+DX,z+DZ], zb=96+DZ, R=[[WX,-35.5,zb,123.6],[WX,-49.1,41,zb]], sx=-55, sz=119.6;                       // สนามหญ้าหน้าตึก Call Center (lawn.js)
+  const T=treeKit.spots.filter(s=>!s.g && s.x>WX-1 && s.x<-34 && s.z>40 && s.z<125 && !['mok'].includes(s.kind)).map(s=>[s.x,s.z,s.kind==='fan'?.2:.24,s.kind==='fan'?.42:1.25]);
+  lawn.build(ccPond, {rects:R, apron:lawnRim.map(W3), pond:ccBasin.pts.map(W3), rim:.24, trees:T, round:[[CCP.cx+DX,CCP.cz+DZ,CCP.R+.25]],
+    solid:[[-49.1,-37,38,CCP.cz+DZ],[-53,-49,38,79],[sx-2.3,sx+2.3,sz-2.3,sz+2.4],...HEDGE.map(([a,b,c,d])=>[a+.12,b-.12,c+.12,d-.12])]}); }
 yield .5;
 
 // จอ LED 7-segment แสดงอุณหภูมิที่ตู้ของหม้อแปลงทุกเครื่อง (ค่าจำลอง: temp ใน TR ±5 °C)
@@ -7786,7 +7791,7 @@ function frame(now){
   if(show !== bldG.visible){ bldG.visible = parked.yard.visible = show; genMov.forEach(m => m.o.visible = show); entDoors.forEach(d => d.g.visible = show); genDoor.g.visible = show; padGate.g.visible = show; mdbDoors.forEach(d => d.g.visible = show); fdDoors.forEach(d => d.g.visible = show); liftDoors.forEach(d => { if(d.g) d.g.visible = show; }); renderer.shadowMap.needsUpdate = true; }
   rain.visible = wxNow.rain>0 && !inOff && !camIn;                                       // ฝนไม่ตกในอาคาร
   if(lampGlow.visible){ lampGlow.material.uniforms.h.value=candleU.h.value=headU.h.value=renderer.domElement.height; candleU.t.value=still?0:now/1000%1000; }
-  treeKit.update(camera.position, still?0:now/1000%1000);                                 // ใบไม้ไหวลม (ไม่ต้องคำนวณเงาใหม่: ทรงพุ่มแบบละเอียด/เบาใกล้เคียงกัน)
+  treeKit.update(camera.position, still?0:now/1000%1000); lawn.update(camera, still?0:now/1000);                                 // ใบไม้ไหวลม (ไม่ต้องคำนวณเงาใหม่: ทรงพุ่มแบบละเอียด/เบาใกล้เคียงกัน)
   if(rain.visible){ rainU.t.value=still?0:now/1000%1000; rainU.c.value.copy(camera.position); }
   golfHead();
   renderer.render(scene,camera);
