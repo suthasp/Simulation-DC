@@ -14,7 +14,7 @@ import { buildGdb, GDB, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, pane
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
 import { buildGenFront, lichenCanvas } from './genFront';
 import { buildWest, moldCanvas } from './westSide';
-import { buildSouth, buildSouthRamp, rampCanvas, peelRedCanvas, oldFilmCanvas, wireCanvas } from './southSide';
+import { buildSouth, buildSouthRamp, rampCanvas, buildHump, humpCanvas, peelRedCanvas, oldFilmCanvas, wireCanvas } from './southSide';
 import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
@@ -539,7 +539,7 @@ TFM.gfP.userData.noCast=true;
 // ด้านข้างอาคาร MSC ทิศตะวันตก (westSide.js): กรอบเกล็ด ครีบเกล็ด ร่องแผ่น ท่อลม
 Object.assign(TFM, {wsF:std(0x858b8b,.5,.2), wsL:std(0x6b7171,.55,.2), wsG:lit(std(0x68757a,.12,.25,SKYG),.5,.4,.3), wsM:std(0xffffff,.95,0,tex(moldCanvas(cv),true),0,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}), wsJ:std(0x76828a,.95,0), wsD:std(0x5c6468,.5,.35,gRain,2)}); TFM.wsM.userData.noCast=true;
 // ด้านทิศใต้อาคาร MSC (southSide.js): ผนัง ครีบเกล็ด ฟิล์มกระจกเก่า ตะแกรง ขอบชานแดงลอก คราบสนิม
-Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.15,tex(oldFilmCanvas(cv),true)), soV:std(0xffffff,.8,0,tex(wireCanvas(cv),true)), soP:std(0xffffff,.92,0,tex(peelRedCanvas(cv))), soS:std(0xe4dfd2,.96,0,tex(rampCanvas(cv))), soY:std(0x8f8362,.95,0,gHard,0), soK:std(0x66635b,.95,0,gHard,1.1), soI:std(0x33393c,.7,.1), soR:std(0xc08648,.95,0,tex(dripCanvas(cv),true),0,{transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})}); TFM.soG=std(0x7f8a8e,.95,0,null,0,{transparent:true,opacity:.26,depthWrite:false}); TFM.soR.userData.noCast=TFM.soG.userData.noCast=true;
+Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.15,tex(oldFilmCanvas(cv),true)), soV:std(0xffffff,.8,0,tex(wireCanvas(cv),true)), soP:std(0xffffff,.92,0,tex(peelRedCanvas(cv))), soS:std(0xe4dfd2,.96,0,tex(rampCanvas(cv))), soY:std(0x8f8362,.95,0,gHard,0), soK:std(0x66635b,.95,0,gHard,1.1), soH:std(0xffffff,.92,0,tex(humpCanvas(cv,12.15,.81))), soI:std(0x33393c,.7,.1), soR:std(0xc08648,.95,0,tex(dripCanvas(cv),true),0,{transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})}); TFM.soG=std(0x7f8a8e,.95,0,null,0,{transparent:true,opacity:.26,depthWrite:false}); TFM.soR.userData.noCast=TFM.soG.userData.noCast=true;
 // ตู้ GDB ของ GEN No.5/No.6 (switchgear.js): สีครีม แผ่นเจาะรู กระจกสะท้อน หน้าปัด ไฟสถานะ รางสายสังกะสี
 { const gl=std(0xffffff,.08,.1,tex(glareCanvas(cv)),0,{transparent:true,depthWrite:false}), wr=std(0xffffff,.8,0,tex(stencilCanvas(cv)),0,{transparent:true,depthWrite:false}), lit=(b,k)=>std(b,.35,0,null,0,{emissive:k,emissiveIntensity:.6}); gl.userData.noCast=wr.userData.noCast=true;
   Object.assign(TFM, {gbC:std(0xb2af9d,.5,.05,gSoft,3), gbI:std(0x86867a,.65,.05), gbP:std(0xb2af9d,.55,.05,tex(holeCanvas(cv),true)), gbK:std(0x17191b,.6,.1), gbB:std(0x3b4247,.55,.1), gbG:gl, gbW:wr, gbA:std(0xffffff,.45,0,tex(panelCanvas(cv))), gbR:std(0x9e0f18,.5,0),
@@ -2839,7 +2839,7 @@ function building(p){
   const c = box(p, M.bldgD, 6.5,.05,2.4, 5.26,4.85,z0-1.1); c.rotation.x=-.2;
   for(const x of [2.26,4.26,6.26,8.26]){ tube(p, M.rust, [V(x,4.2,z0),V(x,4.53,z0-2.1)], .04, 1); tube(p, M.rust, [V(x,5.0,z0),V(x,4.57,z0-2.1)], .04, 1); }
   const n1=p.children.length;   // ชิ้นส่วนมุมตึกแบบรูปถ่าย (mscCorner.js) สร้างตามระดับใหม่แล้ว จึงต่อเข้าอาคารหลัง raiseMsc
-  { const g=spotAt(p, 0,0,z0); g.rotation.y=Math.PI; buildSouth({TF}, g, {f,UP,H:H+UP, xl:-nx,xr:-x0, yb:1.15, bays:[-2.9,1.8,6.5], hw:1.6, dock:[-2.6,9.9], door:[-FD.b,-FD.a,FD.y1], lift:-LIFT.a+.12}); buildSouthRamp({TF}, g, {xt:10.6,xc:-x0,xw:9.9,w:1.5,yg:.15,yb:1.15,zk:z0-22,xe:-x0+7.15}); }   // ด้านทิศใต้ (southSide.js)
+  { const g=spotAt(p, 0,0,z0); g.rotation.y=Math.PI; buildSouth({TF}, g, {f,UP,H:H+UP, xl:-nx,xr:-x0, yb:1.15, bays:[-2.9,1.8,6.5], hw:1.6, dock:[-2.6,9.9], door:[-FD.b,-FD.a,FD.y1], lift:-LIFT.a+.12}); buildSouthRamp({TF}, g, {xt:10.6,xc:-x0,xw:9.9,w:1.5,yg:.15,yb:1.15,zk:z0-22,xe:-x0+7.15}); buildHump({TF}, g, {x:21.25,w:.95,z0:z0-22+.03,z1:z0+DZ-4.4-.02,h:.075}); }   // ด้านทิศใต้ (southSide.js)
   buildStairs({TF}, p, {bx,fx,lx,ox,oz,z0,t,f,UP,r:1.05}); buildCornerWall({TF}, p, {x1:WW.sx,z0,xl:13.9,zr:s0,H:H+UP,yg:.158}); buildWest({TF}, p, {xw,ex,sx:WW.sx,s0,ZN,d,nb,cp:1.1,f,UP,H:H+UP,yf:1.15,gate:RAMP,cz:30.4}); buildRamp({TF}, p, {x0:WW.sx,x1:WW.ex, z0:28.8,z1:38.1,z2:s0, y0:.15,y1:1.17, H:H+UP});
   const corner=p.children.splice(n1);
   raiseMsc(p, n0); mscHollow(p, n0); for(const o of corner) p.children.push(o); mscGround(p); mscHollow(p, n0, F4_IN.concat(F2_IN, F3_IN, STW_IN)); f4Hall(p); f2Hall(p); f3Hall(p); stairWell(p); f4Caps(p, F4, F4_IN); f4Caps(p, F2, F2_IN); f4Caps(p, F3, F3_IN);   // อาคาร MSC ชั้น 1 / ชั้น 4 (ห้อง Server)

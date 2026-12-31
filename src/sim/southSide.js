@@ -140,3 +140,21 @@ export function buildSouthRamp({ TF }, root, { xt, xc, xw, w, yg, yb, zk, xe }){
   q.rod('coC', V(xc + .13, yg + .075, zi - .04), V(xc + .15, yg + .075, w + .13), .065, 9);
   q.end(root);
 }
+
+/** สีลูกระนาดเหลือง-ขาวเก่าลอกเห็นปูน (ยาว L ม. แถบละ s ม. เริ่มด้วยเหลืองที่ซ้าย) บนล่าง = ขอบหน้า/หลัง */
+export const humpCanvas = (cv, L, s) => cv(3072, 256, (c, w, h) => { const r = seq(4409), N = 256, T = Float32Array.from({ length: N * N }, () => r());
+  const n1 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), g = (p, q) => T[(q & 255) * N + (p & 255)]; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b; };
+  const D = c.createImageData(w, h), d = D.data, k = w / L; for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const e = Math.abs(y / h - .5) * 2, big = n1(x / 150, y / 90 + 7), mid = n1(x / 30, y / 15 + 40), fine = n1(x / 7, y / 4 + 90), g = n1(x / 1.6, y / 1.6), u = x / k + (n1(y / 34, 3) - .5) * .03, i = Math.floor(u / s), m = x / k, tr = Math.max(0, 1 - Math.abs((m % 6.1) - 2.2) / .5) + Math.max(0, 1 - Math.abs((m % 6.1) - 3.9) / .5);
+      const wear = big * .42 + mid * .34 + fine * .24 + Math.max(0, e - .72) * 1.1 + tr * .1 + (i % 2 ? .03 : 0) - (i ? 0 : .1), base = 92 + g * 34 - big * 26, on = wear < .56, thin = on ? Math.min(1, (.56 - wear) * 14) * .3 + .7 : 0, C = i % 2 ? [186, 184, 174] : [190, 132, 34], dirt = .8 + g * .14 + mid * .1, o = (y * w + x) * 4;
+      for(let q = 0; q < 3; q++) d[o + q] = base * [1, .96, .87][q] * (1 - thin) + C[q] * dirt * thin; if(!on && wear < .58) for(let q = 0; q < 3; q++) d[o + q] *= .72; d[o + 3] = 255; }
+  c.putImageData(D, 0, 0); c.strokeStyle = 'rgba(30,27,22,.6)'; for(let q = 0; q < 7; q++){ let x = r() * w, y = h * (.3 + r() * .6); c.lineWidth = 1 + r() * 1.4; c.beginPath(); c.moveTo(x, y); for(let i = 0; i < 9; i++){ x += 10 + r() * 24; y += (r() - .5) * 16; c.lineTo(x, y); } c.stroke(); } });
+
+/** ลูกระนาดปูนหลังโค้งขวางถนน  x = กึ่งกลาง, w = กว้างตามแนวรถวิ่ง, z0..z1 = ช่วงขวางถนน, h = สูง */
+export function buildHump({ TF }, root, { x, w, z0, z1, h }){
+  const q = TF.begin(), r = seq(318), nx = 14, nz = 120, P = [], U = [], I = [], edge = Array.from({ length: nz + 1 }, () => [r() * .035, r() * .02]);
+  for(let j = 0; j <= nz; j++){ const v = j / nz, z = z0 + (z1 - z0) * v, e = Math.min(1, Math.min(z - z0, z1 - z) / .16), k = .25 + .75 * Math.sqrt(e * (2 - e)); for(let i = 0; i <= nx; i++){ const t = i / nx * 2 - 1, o = i === nx ? edge[j][0] : i ? 0 : -edge[j][1]; P.push(x + t * w / 2 + o, .012 + (h - .012) * k * (1 - Math.pow(Math.abs(t), 2.3)), z); U.push(v, i / nx); if(j < nz && i < nx){ const a = j * (nx + 1) + i, b = a + nx + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); q.put('soH', g);
+  { const E = (s, j) => V(x + s * w / 2 + (s > 0 ? edge[j][0] : -edge[j][1]), .005, z0 + (z1 - z0) * j / nz); for(const s of [-1, 1]) for(let j = 0; j < nz; j++) q.rod('rubber', E(s, j), E(s, j + 1), .0085, 5); }   // รอยแตกดำตามขอบที่ติดผิวถนน
+  for(let i = 0; i < 26; i++){ const a = .05 + r() * .13; for(let j = 0; j < 4; j++) q.put('mfP', new THREE.PlaneGeometry(.012, a), V(x - w * .7 + r() * w * 1.4, a / 2, z0 - .012 + r() * .03), Q(0, r() * PI, (r() - .5) * .9)); }   // หญ้าชิดคันหิน
+  q.end(root);
+}
