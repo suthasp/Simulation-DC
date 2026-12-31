@@ -86,14 +86,13 @@ export function buildCallCenterEntrance({ TF }, root, { wins, len, H }){
 export const rustPaintCanvas = (cv) => cv(512, 512, (c, w) => { const r = seq(4409); c.fillStyle = '#d9d6cc'; c.fillRect(0, 0, w, w); for(let i = 0; i < 150; i++){ const x = r() * w, y = r() * w, h = 14 + r() * r() * 190, b = 1.5 + r() * 7, a = .1 + r() * .4; for(const Y of [y, y - w]){ const g = c.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, `rgba(${r() < .6 ? '128,78,42' : '150,112,72'},${a})`); g.addColorStop(1, 'rgba(150,116,80,0)'); c.fillStyle = g; c.fillRect(x, Y, b, h); } } });
 /** root: จุดกำเนิด = ศูนย์กลางกระจกโค้ง +z = หันออกตามแนวแผง +x = ปลายฝั่งทางเข้า  R = รัศมีกระจก, y0..y1 = ช่วงสูง, floors = ระดับแขนยึด [y, รัศมีผิวที่ยึด] */
 export function buildSunScreen({ TF }, root, { R, y0, y1, floors }){
-  const q = TF.begin(), W = 1.75, z = R + .82, P = .2, D = .055, T = .012, seg = (y1 - y0) / 4;
-  // แผ่นลอนสี่เหลี่ยมคางหมู ต่อกัน 4 ท่อนตามความสูง
-  const line = []; for(let x = -W + .05; x < W - .06; x += P) line.push([x, 0], [x + .05, 0], [x + .075, D], [x + .16, D], [x + .185, 0]); line.push([W - .05, 0]);
-  const S = poly([...line.map(([x, d]) => [x, -d]), ...line.slice().reverse().map(([x, d]) => [x, T - d])]);
-  for(let i = 0; i < 4; i++) q.put('ccX', new THREE.ExtrudeGeometry(S, { depth: seg - .03, bevelEnabled: false }), V(0, y0 + i * seg + .015, z + .03), Q(-PI / 2, 0, 0));
+  const q = TF.begin(), W = 1.75, z = R + .82, D = .055, T = .012, seg = (y1 - y0) / 4;
+  // ซี่ตั้งหน้าตัดรูปตัว C แยกกัน เว้นช่องระหว่างซี่ให้มองทะลุได้ ต่อกัน 4 ท่อนตามความสูง
+  const n = 17, P = (2 * W - .1) / n, b = P * .27, S = poly([[-b, 0], [-b + .012, -D], [b - .012, -D], [b, 0], [b - T, 0], [b - .012 - T, T - D], [-b + .012 + T, T - D], [-b + T, 0]]);
+  for(let i = 0; i < 4; i++) for(let k = 0; k < n; k++) q.put('ccX', new THREE.ExtrudeGeometry(S, { depth: seg - .02, bevelEnabled: false }), V(-W + .05 + (k + .5) * P, y0 + i * seg + .01, z + .012), Q(-PI / 2, 0, 0));
   // กรอบ: เสาข้าง คานนอนตามรอยต่อ (อยู่หลังแผ่นลอน)
   for(const s of [-1, 1]) q.span('ccY', s * W - .05, s * W + .05, y0 - .04, y1 + .04, z - .09, z + .1);
-  for(let i = 0; i <= 4; i++){ const y = y0 + i * seg; q.span('ccY', -W + .05, W - .05, y - .04, y + .04, z - .07, z + .012); q.span('ccJ', -W + .05, W - .05, y - .012, y + .012, z + .012, z + .02); }
+  for(let i = 0; i <= 4; i++){ const y = y0 + i * seg; q.span('ccY', -W + .05, W - .05, y - .04, y + .04, z - .07, z + .012); if(i < 4) q.span('ccY', -W + .05, W - .05, y + seg / 2 - .025, y + seg / 2 + .025, z - .05, z + .012); }
   // แขนยึดคู่ไปหาแนวพื้นแต่ละชั้น ปลายมีแผ่นเพลตและโบลต์
   for(const [y, r] of floors) for(const x of [-W, 0, W]) for(const d of [-.24, .24]){ const g = Math.sqrt(r * r - x * x); q.span('ccY', x - .035, x + .035, y + d - .04, y + d + .04, g - .06, z - .07); q.span('ccY', x - .09, x + .09, y + d - .09, y + d + .09, g - .02, g + .03); for(const u of [-.06, .06]) for(const v of [-.06, .06]) q.rod('ccJ', V(x + u, y + d + v, g + .03), V(x + u, y + d + v, g + .045), .012, 6); }
   q.end(root);
