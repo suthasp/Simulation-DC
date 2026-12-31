@@ -12,6 +12,7 @@ import { buildCanteen, CAN, canTile, canTape, canRamp, canRust, canSign, canGrat
 import { CB, buildCanteenSouth, buildCanteenEast, buildCanteenYard, buildPadGate, crackCanvas, blockCanvas, ventCanvas, backSigns, brandCanvas, blueTarp, rustDrip } from './canteenBack';
 import { SHR, buildShrine, gableCanvas, petalCanvas, cellCanvas, scaleCanvas, terrazzoCanvas, pebbleCanvas, tileCanvas, ruffCanvas, mantraCanvas } from './shrine';
 import { createExcavator } from './excavator';
+import { HELI, buildHeli, buildRotor, buildTailRotor, bodyCanvas, cowlCanvas, boomCanvas, finCanvas } from './helicopter';
 import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
@@ -583,6 +584,13 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
   Object.assign(TFM, {asC:M.conc, asR:M.red, asH:M.white, soil:M.soil, blue:M.blue, bandO:M.bandO, asg:std(0xc4bba9,.92,0,TFM.ccG.map,1), asW:std(0xc3c6c8,.88,0,gSoft,5), asF:std(0xdcdad0,.9,0,gRain,2.6), asS:std(0xd9d9d5,.9,0,gSoft,5), asB:std(0x9a9c99,.95,0,gHard,9), asT:std(0xc2b6a6,.34,0,tex(floorCanvas(cv),true),1.2), asE:std(0xe0ddd2,.55,0), asA:std(0x8f9698,.4,.55),
     asG:std(0x8b9195,.5,.5,gSoft,1.2), asL:glow(std(0xf6f8ff,.4,0),1.5), asV:nc(std(0x1b262b,.06,.3,null,0,{transparent:true,opacity:.42,depthWrite:false})), asv:nc(std(0x24453c,.1,.1,null,0,{transparent:true,opacity:.7,depthWrite:false})), asP:std(0x1a1b1d,.32,.05), asY:std(0x2a7fae,.45,0), asO:std(0xc79a3e,.75,0,gSoft,.5), asM:std(0x6d4f33,.95,0), asU:std(0xd6d4cc,.5,0),
     asK:std(0xffffff,.42,0,tex(pailCanvas(cv))), asQ:std(0xffffff,.6,0,tex(slotCanvas(cv))), asX:std(0xad8558,.88,0,gSoft,.8), asx:std(0xffffff,.88,0,tex(parcelCanvas(cv))), asN:std(0xffffff,.5,0,tex(assemblyCanvas(cv))), asD:std(0xffffff,.92,0,tex(walkCanvas(cv),true)), asI:std(0xaeb1b0,.5,.35,tex(ribCanvas(cv),true),0,two), asJ:std(0xb9ab93,.6,.1)}); }
+// เฮลิคอปเตอร์ (helicopter.js)
+{ const hole=m=>{ m.alphaTest=.5; return m; }, bd=tex(bodyCanvas(cv));
+  Object.assign(TFM, {hlB:hole(std(0xffffff,.26,.12,bd)), hlI:hole(std(0x34383c,.9,0,bd,0,{side:THREE.BackSide})), hlC:std(0xffffff,.28,.12,tex(cowlCanvas(cv,'TOC-RST'))), hlT:std(0xffffff,.26,.12,tex(boomCanvas(cv,'HS-TOC'))), hlF:std(0xffffff,.3,.12,tex(finCanvas(cv))), hlN:std(0x1f427f,.3,.2), hlW:std(0xe6e8e9,.32,.12), hlA:std(0xa9afb3,.35,.7), hlK:std(0x17191b,.5,.2),
+    hlD:std(0x33373a,.9,0), hlS:std(0x4a5058,.85,0), hlR:std(0x4d5358,.45,.25), hlY:std(0xd9a92a,.45,.05), hlr0:std(0xc23a2a,.45,.05), hlr:glow(std(0xd42a20,.3,0),1.6), hlg:glow(std(0x1fa050,.3,0),1.6), hlL:std(0xdfe6ea,.08,.5),
+    hlV:std(0x7fa9c6,.04,.45,null,0,{transparent:true,opacity:.24,depthWrite:false}), hlP:glow(std(0xffffff,.4,0,tex(cv(512,176,(c,w,h)=>{ c.fillStyle='#0d0f10'; c.fillRect(0,0,w,h);
+      for(const x0 of [0,w/2]){ c.fillStyle='#123a5a'; c.fillRect(x0+22,18,92,62); c.fillStyle='#5a3f22'; c.fillRect(x0+22,50,92,30); c.strokeStyle='#f2f2ee'; c.lineWidth=3; c.beginPath(); c.moveTo(x0+34,50); c.lineTo(x0+102,50); c.stroke(); c.fillStyle='#0f2a1a'; c.fillRect(x0+22,92,92,66); c.strokeStyle='#49d07a'; c.strokeRect(x0+40,106,56,38); }
+      for(let i=0;i<8;i++){ const x=(i%4<2?140:396)+(i%2)*58, y=48+(i>>2)*74; c.strokeStyle='#cfd2d0'; c.lineWidth=3; c.beginPath(); c.arc(x,y,24,0,7); c.stroke(); c.strokeStyle='#ff9a3a'; c.beginPath(); c.moveTo(x,y); c.lineTo(x+17*Math.cos(i*1.9),y+17*Math.sin(i*1.9)); c.stroke(); } }))),.9)}); }
 const TF = createTransformerParts(TFM);
 // ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
@@ -7428,56 +7436,25 @@ const HELI_SL=1, HELI_SA=.15, HELI_AHEAD=28, HELI_SWEEP=14;
 // ลงจอดที่ลานจอดเฮลิคอปเตอร์ (ทุ่งหญ้าฝั่งตรงข้ามคลอง เลยถนนสายหลักออกไป): บินวน HELI_LAPS รอบ → ร่อนลง → จอด HELI_WAIT วินาที (ใบพัดหยุดหมุน) → ขึ้นบินกลับเข้าวงบิน
 //  HELI_PAD = จุดกึ่งกลางลานจอด (y = ผิวลานจอด), HELI_HOV = ความสูงที่ลอยตัวก่อนแตะพื้น (ม.)
 const HELI_PAD={x:92.2,y:.13,z:351.2}, HELI_HOV=14, HELI_WAIT=45, HELI_LAPS=2;
-const heli = (() => {
+const heli = (() => { const PAD0=HELI_PAD.y;
   const g=new THREE.Group(); g.rotation.order='YXZ'; scene.add(g);
-  const od=std(0x4f5a3a,.55,.25), odD=std(0x3c4530,.6,.25), blk=std(0x1c1d1e,.6,.4), yel=std(0xe0b21e,.5,.1), wht=std(0xe8e8e2,.5,.1),
-        gls=std(0x8fa6b4,.06,.4,null,0,{transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide}),
-        bcn=new THREE.MeshBasicMaterial({color:0xff2010,toneMapped:false});
-  const sph=(m,sx,sy,sz,x,y,z)=>{ const o=mesh(g,new THREE.SphereGeometry(1,20,14),m,x,y,z); o.scale.set(sx,sy,sz); return o; };
-  // ลำตัว (หัวไปทาง +z): ครึ่งหลังทึบ ครึ่งหน้าเป็นห้องนักบิน กระจกใสด้านบน เปลือกทึบด้านล่าง  HZ = แนวต่อ
-  const HZ=.5, shell=(m,rx,ry,rz,y,z,p0,pl,t0,tl)=>{ const o=mesh(g,new THREE.SphereGeometry(1,Math.ceil(pl*7),20,p0,pl,t0,tl).rotateX(Math.PI/2),m,0,y,z); o.scale.set(rx,ry,rz); return o; }, odS=std(0x4f5a3a,.55,.25,null,0,{side:THREE.DoubleSide});
-  const tB=Math.acos((HZ-.2)/1.75), tC=Math.acos((HZ-.55)/1.5), EA=.3, CK=[.93,.92,1.5,1.53,.55];                     // EA = มุมขอบล่างกระจกใต้แนวนอน
-  shell(odS, .95,1.0,1.75, 1.45,.2, 0,2*Math.PI, tB,Math.PI-tB);
-  shell(gls, ...CK, Math.PI-EA,Math.PI+2*EA, 0,tC); shell(odS, ...CK, EA,Math.PI-2*EA, 0,tC);
-  { const on=(a,t,k=1.004)=>V(Math.cos(a)*Math.sin(t)*CK[0]*k, CK[3]+Math.sin(a)*Math.sin(t)*CK[1]*k, CK[4]+Math.cos(t)*CK[2]*k), arcs=(m,r,f,n=24)=>tube(g,m,Array.from({length:n+1},(_,i)=>f(i/n)),r,n*2);
-    arcs(odD,.045,u=>on(-EA+u*(Math.PI+2*EA),tC)); arcs(odD,.022,u=>on(Math.PI/2,.12+u*(tC-.12)));                      // โครงกระจก: ขอบหลัง สันกลาง
-    for(const a of [-EA,Math.PI+EA]) arcs(odD,.026,u=>on(a,.02+u*(tC-.02))); arcs(odD,.024,u=>on(-EA+u*(Math.PI+2*EA),.92));  // ขอบล่าง เสาหน้าประตู
-    for(const s of [-1,1]) box(g,blk,.02,.03,.14, s*.915,1.18,.62);                                                      // มือจับประตู
-    // ภายใน: ผนังหลัง พื้น เบาะ แผงหน้าปัด คอนโซลกลาง คันบังคับ
-    const bh=mesh(g,new THREE.CircleGeometry(1,36),std(0x2a2d2b,.85,0),0,1.48,.32); bh.scale.set(.9,.94,1);
-    span(g, std(0x343836,.9,0), -.62,.62, .96,1.0, .32,.95); span(g, std(0x343836,.9,0), -.45,.45, .96,1.0, .95,1.42); span(g, blk, -.1,.1, .94,1.2, .6,1.45); span(g, blk, -.5,.5, 1.14,1.5, 1.46,1.56); bar(g, blk, V(0,.94,1.5), V(0,1.2,1.5), .08);
-    mesh(g,new THREE.PlaneGeometry(.94,.32),glow(std(0xffffff,.4,0,tex(cv(512,176,(c,w,h)=>{ c.fillStyle='#0d0f10'; c.fillRect(0,0,w,h);
-      for(const x0 of [0,w/2]){ c.fillStyle='#123a5a'; c.fillRect(x0+22,18,92,62); c.fillStyle='#5a3f22'; c.fillRect(x0+22,50,92,30); c.strokeStyle='#f2f2ee'; c.lineWidth=3; c.beginPath(); c.moveTo(x0+34,50); c.lineTo(x0+102,50); c.stroke(); c.fillStyle='#0f2a1a'; c.fillRect(x0+22,92,92,66); c.strokeStyle='#49d07a'; c.strokeRect(x0+40,106,56,38); }
-      for(let i=0;i<8;i++){ const x=(i%4<2?140:396)+(i%2)*58, y=48+(i>>2)*74; c.strokeStyle='#cfd2d0'; c.lineWidth=3; c.beginPath(); c.arc(x,y,24,0,7); c.stroke(); c.strokeStyle='#ff9a3a'; c.beginPath(); c.moveTo(x,y); c.lineTo(x+17*Math.cos(i*1.9),y+17*Math.sin(i*1.9)); c.stroke(); } }))),.9),0,1.32,1.458).rotation.y=Math.PI;
-    const fl=std(0x3d4632,.8,0), hel=std(0xe9e9e4,.3,.05), vis=std(0x15191c,.08,.5), PY=1.0, PZ=.66;
-    for(const s of [-1,1]){ const x=s*.31; span(g, blk, x-.18,x+.18, PY,PY+.2, PZ-.2,PZ+.26); span(g, fl, x-.22,x+.22, PY+.2,PY+.32, PZ-.2,PZ+.3); span(g, fl, x-.22,x+.22, PY+.32,PY+.98, PZ-.3,PZ-.2);
-      tube(g, blk, [V(x-.03,PY,PZ+.5),V(x-.03,PY+.3,PZ+.52),V(x-.04,PY+.52,PZ+.4)], .014, 10); cyl(g, blk, .022,.12, x-.04,PY+.56,PZ+.385); bar(g, blk, V(x+.25,PY+.2,PZ-.05), V(x+.25,PY+.4,PZ+.24), .016);   // คันบังคับรอบทิศ คันยก
+  const blk=std(0x1c1d1e,.6,.4), bcn=new THREE.MeshBasicMaterial({color:0xff2010,toneMapped:false});
+  buildHeli({TF}, g);                                                 // ตัวเครื่อง (helicopter.js)
+  { const hel=std(0xe9e9e4,.3,.05), vis=std(0x15191c,.08,.5), [SX,PY,PZ]=HELI.seat;                                      // นักบิน 2 คน
+    for(const s of [-1,1]){ const x=s*SX;
       const H=new THREE.Group(), S=new THREE.SphereGeometry(1,24,16), D=(m,geo,sx,sy,sz,X,Y,Z)=>{ const o=mesh(H,geo,m,X,Y,Z); o.scale.set(sx,sy,sz); return o; };                                    // หมวกบินขาว กระบังดำ ไมค์
       D(hel, new THREE.SphereGeometry(1,24,16,0,2*Math.PI,0,Math.PI*.56), .128,.15,.148, 0,.11,.015); for(const e of [-1,1]) D(hel, S, .035,.07,.06, e*.105,.06,.01); D(vis, new THREE.SphereGeometry(1,20,8,Math.PI*.12,Math.PI*.76,Math.PI*.36,Math.PI*.2), .134,.152,.156, 0,.11,.017);
       tube(H, blk, [V(.11,.03,.05),V(.1,-.01,.11),V(.03,-.01,.145)], .006, 10);
-      folk(spotAt(g, x,PY,PZ), {id:'security-male-01', clip:'chair', seat:.32, foot:0, hands:[[-.05,.52,.35],[.24,.38,.2]], hat:H}); } }
-  sph(odD, .7,.35,1.3, 0,.72,.1);                                     // ท้องล่าง
-  box(g, odD, .95,.55,1.6, 0,2.42,-.45); cyl(g, blk, .16,.5, 0,2.45,-1.45,'z');   // ฝาครอบเครื่องยนต์ + ท่อไอเสีย
-  cyl(g, blk, .09,.55, 0,2.95,0);                                     // แกนใบพัด
-  cyl(g, odD, .03,.6, .25,2.9,.9); cyl(g, odD, .03,.6, -.25,2.9,.9);  // เสาอากาศ
-  cyl(g, od, .12,4.8, 0,1.75,-3.3,'z',.36);                           // คานหาง เรียวไปทางท้าย
-  cyl(g, yel, .2,.28, 0,1.75,-4.55,'z'); cyl(g, wht, .25,.12, 0,1.75,-2.2,'z');   // แถบสีเหลือง/ขาวบนคานหาง
-  box(g, od, 1.7,.06,.45, 0,1.75,-4.9);                               // แพนหางระดับ
-  const fin=box(g, od, .07,1.3,.7, 0,2.25,-5.55); fin.rotation.x=-.35; // แพนหางดิ่ง
-  box(g, od, .07,.55,.4, 0,1.45,-5.6).rotation.x=.4;
-  for(const s of [-1,1]){ cyl(g, blk, .055,3.4, s*1.05,.06,.3,'z');  // แท่นสกี + ปลายงอนด้านหน้า
-    const f=cyl(g, blk, .055,.55, s*1.05,.2,2.15,'z'); f.rotation.x=Math.PI/2-.7;
-    for(const z of [-.6,1.1]){ const st=cyl(g, blk, .05,1.05, s*.82,.55,z); st.rotation.z=s*.5; } }
-  const rot=new THREE.Group(); rot.position.set(0,3.2,0); g.add(rot);   // ใบพัดหลัก
-  cyl(rot, blk, .22,.2, 0,0,0);
-  for(const s of [-1,1]){ box(rot, blk, 4.1,.04,.3, s*2.2,0,0); box(rot, yel, .45,.045,.31, s*4.05,0,0); }
-  const disc=new THREE.Mesh(new THREE.CircleGeometry(4.3,40).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:0x202020,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide}));
-  disc.position.set(0,3.2,0); g.add(disc);
-  const tr=new THREE.Group(); tr.position.set(.16,2.45,-5.75); g.add(tr);   // ใบพัดหาง
-  for(const a of [0,Math.PI/2]){ const b=box(tr, blk, .03,1.35,.13, 0,0,0); b.rotation.x=a; }
-  const B=[box(g, bcn, .14,.09,.14, 0,2.74,-.6), box(g, bcn, .14,.09,.14, 0,.4,.2)];   // ไฟกะพริบ
-  const lamp=box(g, new THREE.MeshBasicMaterial({color:0xfff6dc,toneMapped:false}), .26,.08,.26, 0,.62,1.25);   // โคมไฟส่องใต้หัว
+      folk(spotAt(g, x,PY,PZ), {id:'security-male-01', clip:'chair', seat:.3, foot:0, hands:[[-.05,.52,.35],[.24,.38,.2]], hat:H}); } }
+  const rot=spotAt(g, ...HELI.hub); buildRotor({TF}, rot);            // ใบพัดหลัก
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(HELI.R,48).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:0x202428,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide}));
+  disc.position.set(...HELI.hub); g.add(disc);
+  const tr=spotAt(g, ...HELI.tail); buildTailRotor({TF}, tr);         // ใบพัดหาง
+  const B=HELI.beacon.map(q=>mesh(g, new THREE.SphereGeometry(.05,12,8), bcn, ...q));   // ไฟกะพริบ
+  const lamp=mesh(g, new THREE.CircleGeometry(.118,24), new THREE.MeshBasicMaterial({color:0xfff6dc,toneMapped:false}), HELI.lamp[0],HELI.lamp[1],HELI.lamp[2]+.014);   // หน้าโคมไฟส่องค้นหา
   g.traverse(o=>{ if(o.isMesh){ o.castShadow=false; o.receiveShadow=false; } });
+  const blob=mesh(scene, new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-3,   // เงาใต้ลำตอนใกล้ลานจอด
+    map:new THREE.CanvasTexture(cv(128,256,(c,w,h)=>{ c.filter='blur(9px)'; c.fillStyle='rgba(0,0,0,.62)'; c.beginPath(); c.ellipse(w/2,h*.3,w*.2,h*.2,0,0,7); c.fill(); c.fillRect(w*.46,h*.3,w*.08,h*.56); c.fillRect(w*.33,h*.82,w*.34,h*.03); }))}), 0,PAD0+.012,0); blob.scale.set(4.6,1,11.2);
   const sl=new THREE.SpotLight(0xfff1d6, 0, 0, HELI_SA, .45, 0); sl.castShadow=false; scene.add(sl, sl.target);   // ไฟส่องพื้นจริง (ใส่ไว้ตั้งแต่แรก กลางวันความสว่าง 0 ไม่ต้องคอมไพล์ shader ใหม่)
   const bg=new THREE.ConeGeometry(Math.tan(HELI_SA)*.92,1,28,1,true).translate(0,-.5,0);   // ลำแสงในอากาศ: ยอดกรวยอยู่ที่โคม ยาว 1 แล้วขยายตามระยะถึงพื้น
   const beam=new THREE.Mesh(bg, new THREE.ShaderMaterial({uniforms:{k:{value:0}}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide,
@@ -7524,9 +7501,10 @@ const heli = (() => {
     const cx=HELI_C.x-q.x, cz=HELI_C.z-q.z, side=cx*Math.cos(h)-cz*Math.sin(h);
     g.rotation.z=-HELI_BANK*bk*Math.sign(side);                        // เอียงเข้าหาศูนย์กลางวงเลี้ยว
     rA+=dt*31*rs; rB+=dt*95*rs; rot.rotation.y=rA; tr.rotation.x=rB; disc.visible=rs>.3; disc.material.opacity=.07*rs;
+    { const up=q.y-PAD.y, on=Math.hypot(q.x-PAD.x,q.z-PAD.z)<4?c01(1-up/9):0; blob.visible=on>0; blob.material.opacity=on*on; blob.position.x=q.x-1.9*Math.sin(h); blob.position.z=q.z-1.9*Math.cos(h); blob.rotation.y=h+Math.PI; }
     const nk=Math.min(1,lampU.lmA.value/1.5), k=nk*lk; for(const o of shared.heliPadL) o.visible=nk>0;   // ไฟขอบลานจอดติดตอนกลางคืน
     lamp.visible=beam.visible=pool.visible=k>0; sl.intensity=LU*HELI_SL*k;   // ไฟส่องค่อย ๆ สว่างตอนพลบค่ำ (ปิดเมื่อจอด)
-    if(k>0){ g.updateMatrixWorld(); lw.set(0,.5,1.25).applyMatrix4(g.matrixWorld); const ch=Math.cos(h), shh=Math.sin(h), sw=HELI_SWEEP*Math.sin(t*.35)*(1-aim);
+    if(k>0){ g.updateMatrixWorld(); lw.set(0,HELI.lamp[1],HELI.lamp[2]+.03).applyMatrix4(g.matrixWorld); const ch=Math.cos(h), shh=Math.sin(h), sw=HELI_SWEEP*Math.sin(t*.35)*(1-aim);
       tg.set(q.x+shh*HELI_AHEAD+ch*sw, 0, q.z+ch*HELI_AHEAD-shh*sw).lerp(V(PAD.x,0,PAD.z),aim);   // จุดบนพื้น: ข้างหน้าลำ ส่ายช้า ๆ ซ้าย-ขวา / ช่วงขึ้น-ลง ส่องลานจอด
       if(lw.y-tg.y<1.5) tg.y=lw.y-1.5;
       sl.position.copy(lw); sl.target.position.copy(tg); sl.target.updateMatrixWorld();
