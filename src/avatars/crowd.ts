@@ -30,6 +30,8 @@ export type Folk = {
   rest?: 'down' | 'forward';
   /** จุดที่ข้อมือไปจับ [ขวา, ซ้าย] ในพิกัดของ node */
   hands?: [number, number, number][];
+  /** หมวก/หูฟังที่ติดไปกับศีรษะ: จุดกำเนิด = ข้อต่อศีรษะ แกนเดียวกับ node */
+  hat?: Object3D;
   /** ปรับ shader เฉพาะที่ (แสงในห้อง) แทนไฟถนน */
   patch?: MeshStandardMaterial['onBeforeCompile'];
   order?: number;
@@ -190,6 +192,13 @@ export function createCrowd({ scene, folk, prepare, release, clipped, changed }:
       shadow.position.y = 0.02;
       shadow.renderOrder = p.order ?? 0;
       root.add(shadow);
+    }
+    if (p.hat) {
+      root.updateMatrixWorld(true);
+      at(bone('Head'), p.hat.position);
+      root.add(p.hat);
+      p.hat.updateMatrixWorld(true);
+      bone('Head').attach(p.hat);
     }
     const limb = (s: string, a: string, b: string, e: string) => ({ up: bone(`${s}_${a}`), low: bone(`${s}_${b}`), end: bone(`${s}_${e}`) });
     return {

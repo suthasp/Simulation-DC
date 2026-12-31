@@ -147,7 +147,7 @@ const DUMP = 1.4, KEY = [[0, 7.4, 2.1, -62, 0, 0], [1.8, 7.2, 1.25, -78, 0, 0], 
 
 /** รถแมคโคพร้อมดิน: g = กลุ่มวางที่จุดหมุนป้อมบนพื้น, step(วินาที) ขยับตามรอบขุด */
 export function createExcavator(std){
-  const vc = (m, e, two) => { m.vertexColors = true; m.envMapIntensity = e; if(two) m.side = THREE.DoubleSide; return m; }, M = { paint: vc(std(0xffffff, .36, .12), .6), trim: vc(std(0xffffff, .68, .12), .5), shine: vc(std(0xffffff, .25, .7), .9), glass: vc(std(0xffffff, .06, .2, null, 0, { transparent: true, opacity: .5, depthWrite: false }), 1, 1) };
+  const vc = (m, e, two) => { m.vertexColors = true; m.envMapIntensity = e; if(two) m.side = THREE.DoubleSide; return m; }, M = { paint: vc(std(0xffffff, .36, .12), .6), trim: vc(std(0xffffff, .68, .12), .5), shine: vc(std(0xffffff, .25, .7), .9), glass: vc(std(0xffffff, .06, .2, null, 0, { transparent: true, opacity: .3, depthWrite: false }), 1, 1) };
   const mk = (P, parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); for(const n in M) if(P.b[n].p.length){ const o = new THREE.Mesh(P.b[n].geometry(), M[n]); o.castShadow = n !== 'glass'; o.receiveShadow = true; o.userData.noHit = true; g.add(o); } parent.add(g); return g; };
   const g = new THREE.Group(); g.name = 'excavator'; const dirt = soil(std); g.add(dirt.G); mk(lower(), g); const U = mk(upper(), g, 0, DECK), B = mk(boom(), U, ...FOOT, .06), A = mk(arm(), B, LB, 0), K = mk(bucket(), A, LA, 0), R1 = mk(link(.2, .05, TQ), A, ...ROCK), R2 = mk(link(.13, .05, TQD), A);
   const ram = (parent, a, z, L, r, rod) => { const [b, q] = cyl(L, r, rod), o = mk(b, parent, a[0], a[1], z), s = mk(q, o); return (x, y) => { const d = Math.hypot(x - a[0], y - a[1]); o.rotation.z = Math.atan2(y - a[1], x - a[0]); s.position.x = d; }; };
@@ -173,5 +173,5 @@ export function createExcavator(std){
     { const [px, py] = rot(...EAR, kw - aw), qx = LA + px, dx = qx - ROCK[0], dy = py - ROCK[1], D = Math.min(2 * RL - .01, Math.hypot(dx, dy)), h = Math.sqrt(Math.max(0, RL * RL - D * D / 4)), nx = ROCK[0] + dx / 2 - dy / D * h, ny = ROCK[1] + dy / 2 + dx / D * h; R1.rotation.z = Math.atan2(ny - ROCK[1], nx - ROCK[0]); R2.position.set(qx, py, 0); R2.rotation.z = Math.atan2(ny - py, nx - qx); bktR(nx, ny); }
     const f = L(5); load.visible = f > .06; if(load.visible){ load.scale.setScalar(.45 + .55 * f); load.position.set(.74, mix(.42, .17, f), 0); }
   }
-  step(0); return { g, step };
+  step(0); return { g, step, cab: U };
 }
