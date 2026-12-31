@@ -10,6 +10,7 @@ import { createTrees, tileUV, TILES } from './trees';
 import { buildCallCenterEntrance, buildCcWestWall, ccPlaster, ccDrip, noSmokeCanvas, louvreCanvas, buildSunScreen, rustPaintCanvas, CCE, washCanvas, slateCanvas, oldCurbCanvas, glassArt } from './callCenter';
 import { buildCanteen, CAN, canTile, canTape, canRamp, canRust, canSign, canGrate } from './canteen';
 import { CB, buildCanteenSouth, buildCanteenEast, buildCanteenYard, buildPadGate, crackCanvas, blockCanvas, ventCanvas, backSigns, brandCanvas, blueTarp, rustDrip } from './canteenBack';
+import { SHR, buildShrine, gableCanvas, petalCanvas, cellCanvas, scaleCanvas, terrazzoCanvas, pebbleCanvas, tileCanvas, ruffCanvas, mantraCanvas } from './shrine';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
@@ -567,6 +568,12 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
     gbT:std(0xffffff,.42,.45,tex(trayCanvas(cv),true),0,{side:THREE.DoubleSide}), gbS:std(0x9ba1a4,.42,.55,null,0,{side:THREE.DoubleSide}), gbF:std(0x3f9e3c,.3,0,gSoft,2), gbg:std(0x1f7a3c,.3,0), gbr:std(0x9c1c22,.3,0), gby:std(0xc79a1e,.3,0), gbGL:lit(0x003008,0x00c81e), gbRL:lit(0x3c0000,0xf00004), gbYL:lit(0x3c2a00,0xd89000),
     gcC:std(0x8e907d,.5,.05,gSoft,3), gcK:std(0x1c1f23,.5,.1), gcP:std(0x83856f,.55,.05,tex(holeCanvas(cv),true)), gcQ:std(0x24282d,.55,.1,tex(holeCanvas(cv),true)), gcR:std(0x5e1712,.5,0), gcB:std(0x1d2a55,.3,0), gcD:std(0x83898b,.45,.5,gSoft,.7), gcA:std(0xffffff,.45,0,tex(panel17Canvas(cv))),
     gdC:std(0xa7a294,.5,.05,gSoft,3), gdI:std(0x84877a,.65,.05), gdB:std(0xdfe1dc,.3,0,null,0,{transparent:true,opacity:.45,depthWrite:false}), gdL:new THREE.MeshBasicMaterial({map:tex(haloCanvas(cv)),transparent:true,depthWrite:false}), gdH:std(0xffffff,.55,.1,tex(hexVentCanvas(cv),true)), gdA:std(0xffffff,.45,0,tex(panel18Canvas(cv)),0,{emissive:0xffffff,emissiveMap:tex(panel18Canvas(cv,true)),emissiveIntensity:.55})}); }
+// ศาลพระพรหม (shrine.js): ปูนปั้นปิดทอง หินขัด กรวดล้าง ดอกไม้ และเครื่องบูชา
+{ const rel=([a,b],rep,sc)=>[tex(a,rep), {bumpMap:tex(b,rep), bumpScale:sc}], G=(m,k=.22)=>glow(m,k), carve=(pr,rep,sc)=>{ const [m,o]=rel(pr,rep,sc); return G(std(0xffffff,.36,.22,m,0,o)); }, two=m=>{ m.side=THREE.DoubleSide; return m; }, see=(m,o)=>{ m.transparent=true; m.opacity=o; m.depthWrite=false; m.userData.noCast=true; return m; }, pt=petalCanvas(cv), ruf=tex(ruffCanvas(cv),true);
+  Object.assign(TFM, {shG:carve(gableCanvas(cv),false,3), shP:carve(pt,true,3), shK:carve(pt,true,3), shC:carve(cellCanvas(cv),true,2.5), shY:G(std(0xf2b41c,.34,.25)), shy2:G(std(0xc98d1a,.32,.45)), shA:G(std(0xcf9c3c,.34,.5),.1), shD:G(std(0xc9953a,.42,.45,null,0,{bumpMap:tex(scaleCanvas(cv),true),bumpScale:2.5}),.1), shd:std(0x4a3410,.6,.3),
+    shW:std(0xeeece6,.42,0,tex(terrazzoCanvas(cv),true),.34), shw:std(0xf0efea,.6,0), shv:two(G(std(0xe2e0da,.85,0),.3)), shB:std(0xffffff,.9,0,tex(pebbleCanvas(cv),true),.6), shT:std(0xffffff,.55,0,tex(tileCanvas(cv),true),.6), shX:std(0xd9d5cd,.2,.88), shZ:std(0xa58550,.36,.75), shz:std(0x5c5342,.5,.45), shh:std(0xb9b2a4,1,0),
+    shc1:std(0x3f7fa6,.85,0), shc2:std(0xe08a9e,.85,0), shc3:std(0xe2893c,.85,0), sho:std(0xffa024,.85,0,ruf), shq:std(0xd2691c,.9,0,ruf), shm:std(0xf4f0e2,.8,0), shp:two(std(0xe8488a,.55,0)), shy:two(std(0xf1dc3c,.5,0)), shf:std(0xb23a8c,.7,0), shl:std(0x6f9a3c,.8,0), shL:two(std(0x4f8a34,.6,0)), shi:std(0xa8432f,.9,0),
+    shg:std(0x8e9190,.7,0), shr:std(0xa3303a,.55,.1), shs:std(0x5b3d2c,.6,0), shS:std(0xdba983,.6,0), shj:std(0xe3b01e,.2,.1), shR:std(0xc4122c,.12,.05), shQ:std(0xe33d6e,.45,0), shn:see(std(0xe6eef0,.08,.1),.45), shU:glow(std(0xfff1d2,.5,0),1.6), shM:G(std(0xffffff,.22,.1,tex(mantraCanvas(cv))),.25)}); }
 const TF = createTransformerParts(TFM);
 // ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
@@ -905,52 +912,12 @@ function site(p){
     } }
   // ศาลพระพรหมบนสนามหญ้าหน้าตึก Call Center (แบบรูปถ่าย): ลานหินขัด 2 ชั้นมีบันไดด้านเหนือ แท่นเสาหินอ่อนขาวคาดทอง ศาลทรงปราสาทยอดทอง
   //   องค์พระพรหมสีทอง โต๊ะหมู่บูชาด้านหน้า ป้ายประวัติดำขอบทองบนเสาสแตนเลส พุ่มไม้ตัดแต่งโค้งล้อมด้านหลังและด้านข้าง (หันหน้าทิศเหนือ)
-  { const sx=-55, sz=119.6, gran=std(0xb7b3aa,.55,.05,gHard,2), tile=std(0xd2cdc3,.35,.05), mar=std(0xf4f2ed,.3,.05),
-      gold=std(0xdcaa2e,.28,.85), goldD=std(0xb27f1a,.35,.8), hedge=std(0x3d6a2b,.95,0), hedgeL=std(0x4f7d33,.95,0),
-      SK=.3, goldL=glow(std(0xdcaa2e,.28,.85),SK), goldDL=glow(std(0xb27f1a,.35,.8),SK), marL=glow(std(0xf4f2ed,.3,.05),SK*.7);   // ส่วนในตัวศาลที่ไฟส่องสว่างตอนกลางคืน  SK = ความสว่าง
-    span(p, gran, sx-2.3,sx+2.3, 0,.2, sz-2.3,sz+2.4); span(p, tile, sx-2.2,sx+2.2, .2,.21, sz-2.2,sz+2.3);   // ลานชั้นล่าง
-    span(p, gran, sx-1.5,sx+1.5, .2,.42, sz-1.9,sz+.9); span(p, tile, sx-1.42,sx+1.42, .42,.43, sz-1.82,sz+.82);  // ลานชั้นบน
-    span(p, gran, sx-.9,sx+.9, .2,.31, sz+.9,sz+1.2);                                                   // ขั้นบันไดหน้า
-    for(const [x,z] of [[sx-1.1,sz+.5],[sx+1.1,sz+.5]]) cyl(p, M.galv, .1,.02, x,.44,z);               // ไฟส่องพื้น
-    // แท่นเสาหินอ่อน + ช่องคาดทองด้านหน้า + หัวเสา
-    const cz=sz-.5;
-    span(p, mar, sx-.45,sx+.45, .43,1.75, cz-.4,cz+.4);
-    span(p, gold, sx-.3,sx+.3, .95,1.4, cz+.4,cz+.42); span(p, goldD, sx-.34,sx+.34, .9,.95, cz+.4,cz+.43); span(p, goldD, sx-.34,sx+.34, 1.4,1.45, cz+.4,cz+.43);
-    span(p, mar, sx-.6,sx+.6, 1.75,1.9, cz-.55,cz+.55);
-    // ตัวศาล: ฐาน เสามุมขาวหัวเสาทอง ผนังหลังทอง องค์พระพรหม
-    span(p, mar, sx-.5,sx+.5, 1.9,2.05, cz-.5,cz+.5);
-    span(p, goldL, sx-.55,sx+.55, 2.03,2.07, cz-.55,cz+.55);
-    for(const dx of [-.42,.42]) for(const dz of [-.42,.42]){ span(p, marL, sx+dx-.07,sx+dx+.07, 2.07,2.85, cz+dz-.07,cz+dz+.07);
-      span(p, goldL, sx+dx-.09,sx+dx+.09, 2.75,2.88, cz+dz-.09,cz+dz+.09); span(p, goldL, sx+dx-.09,sx+dx+.09, 2.07,2.15, cz+dz-.09,cz+dz+.09); }
-    span(p, goldDL, sx-.36,sx+.36, 2.07,2.82, cz-.42,cz-.38);                                            // ผนังหลังลายทอง
-    cyl(p, goldL, .13,.12, sx,2.13,cz); cyl(p, goldL, .1,.32, sx,2.35,cz,'',.07);                          // ฐานบัว + องค์
-    mesh(p, new THREE.SphereGeometry(.085,12,10), goldL, sx,2.58,cz);                                    // พระพักตร์
-    mesh(p, new THREE.ConeGeometry(.06,.16,10), goldL, sx,2.72,cz);                                      // ชฎา
-    for(const s of [-1,1]) bar(p, goldL, V(sx+s*.08,2.45,cz), V(sx+s*.2,2.35,cz+.08), .025);            // พระกร
-    // ไฟในตัวศาล: หลอด LED ขอบเพดานสี่ด้าน และแสงที่ส่องลงแท่น โต๊ะบูชา และลาน
-    { const led=glow(std(0xffe9c0,.5,0),1.6); for(const s of [-1,1]){ span(p, led, sx-.33,sx+.33, 2.85,2.88, cz+s*.36-.02,cz+s*.36+.02); span(p, led, sx+s*.36-.02,sx+s*.36+.02, 2.85,2.88, cz-.33,cz+.33); }
-      lampAt(p, sx,2.8,cz+.5, 3.6, 2); }
-    // หลังคาทรงปราสาทซ้อนชั้น ยอดแหลมทอง ช่อฟ้ามุม
-    for(const [w,y,h] of [[1.08,2.88,.1],[.9,2.98,.1],[.72,3.08,.12],[.52,3.2,.14]]) span(p, gold, sx-w/2,sx+w/2, y,y+h, cz-w/2,cz+w/2);
-    for(const dx of [-.5,.5]) for(const dz of [-.5,.5]) mesh(p, new THREE.ConeGeometry(.05,.28,8), gold, sx+dx,3.08,cz+dz);
-    for(const [dx,dz] of [[0,.36],[0,-.36],[.36,0],[-.36,0]]){ const t=mesh(p, new THREE.ConeGeometry(.16,.34,4), gold, sx+dx,3.25,cz+dz); t.rotation.y=Math.PI/4; }   // ซุ้มหน้าบันสี่ทิศ
-    cyl(p, gold, .2,.18, sx,3.43,cz,'',.14); mesh(p, new THREE.ConeGeometry(.15,.95,12), gold, sx,3.99,cz);   // ยอดปราสาท
-    mesh(p, new THREE.ConeGeometry(.03,.35,8), gold, sx,4.6,cz);
-    // โต๊ะหมู่บูชาด้านหน้า: หน้าโต๊ะหินอ่อนขาว ขาทอง เครื่องบูชา พวงมาลัยดาวเรือง
-    span(p, gold, sx-.18,sx+.18, .43,1.0, sz+.18,sz+.5); span(p, mar, sx-.75,sx+.75, 1.0,1.1, sz+.05,sz+.65);
-    for(const [dx,c] of [[-.55,0xa06ad0],[.55,0xa06ad0],[-.2,0xf08a1c],[.2,0xf08a1c],[0,0xf2b21c]]) mesh(p, new THREE.SphereGeometry(.09,8,6), std(c,.8,0), sx+dx,1.2,sz+.35);
-    cyl(p, gold, .14,.08, sx,1.14,sz+.35);
-    // เทียนบูชา: เล่มแดงใหญ่ 2 เล่ม และเทียนเหลืองแถวหน้าโต๊ะ 6 เล่ม จุดไฟตอนกลางคืน
-    for(const dx of [-.35,.35]) candle(p, sx+dx,1.1,sz+.25, .03,.22, 1);
-    for(const [dx,h] of [[-.62,.15],[-.44,.12],[-.27,.14],[.27,.13],[.44,.15],[.62,.12]]) candle(p, sx+dx,1.1,sz+.56, .016,h);
-    // ป้ายประวัติศาลสีดำขอบทอง บนเสาสแตนเลส
-    const sp=std(0xdfe3e6,.15,.9);
-    for(const dx of [-.55,.55]) cyl(p, sp, .025,1.0, sx+dx,.71,sz+1.75);
-    { const pl=box(p, std(0x111214,.4,.2), 1.0,.62,.03, sx,.98,sz+1.75); pl.rotation.x=-.25;
-      const pg=box(p, gold, 1.05,.67,.02, sx,.98,sz+1.735); pg.rotation.x=-.25; }
+  { const sx=-55, sz=119.6, hedge=std(0x20361a,1,0);
+    { const g=spotAt(p, sx,0,sz); buildShrine({TF}, g); for(const [x,y,z] of SHR.cups) candle(p, sx+x,y-.01,sz+z, .008,.05); }   // ตัวศาล (shrine.js) + เทียน 7 เล่ม
+    lampAt(p, sx,2.8,sz+SHR.cz+.5, 3.6, 2);                                                              // แสงไฟในศาลส่องลงแท่น โต๊ะบูชา และลาน
     // พุ่มไม้ตัดแต่งทรงโค้งล้อมด้านหลังและด้านข้าง
     for(const [x,z,r,h] of [[sx-2.0,sz-3.0,1.3,1.5],[sx,sz-3.3,1.4,1.7],[sx+2.0,sz-3.0,1.3,1.5],[sx+3.2,sz-1.6,1.1,1.3],[sx-3.2,sz-1.6,1.1,1.3],[sx+3.3,sz+.4,.9,1.0],[sx-3.3,sz+.4,.9,1.0]]){
-      const b=mesh(p, new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI/2), hedge, x,0,z); b.scale.set(r*.82,h*.82,r*.7);   // แกนพุ่มทึบด้านใน
+      const b=mesh(p, new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI/2), hedge, x,0,z); b.scale.set(r*.76,h*.78,r*.64);   // แกนพุ่มทึบด้านใน
       SHRUB.push([x,z,r,h]); }                                                                         // ใบไม้คลุมผิวพุ่ม (สร้างใน trees())
   }
   // ลานปูนเหนือถนนแยก: ตั้งแต่แนวรั้วฝั่งถนนเข้าหมู่บ้านถึงกำแพงด้านข้าง มีที่จอดรถกลางแจ้งแถวเดียวชิดขอบเหนือ
@@ -6775,7 +6742,7 @@ function golfGo(){
   fly=null; goal.r=Math.min(Math.max(goal.r,9),16); goal.el=.32; touched=true;
   if(sg) sg.on=true; boomOpen=true; dirty=true;
 }
-const shrineHit = new THREE.Mesh(new THREE.BoxGeometry(1.15,.75,.3)); shrineHit.position.set(-55,.98,119.6+1.75); shrineHit.rotation.x=-.25; shrineHit.updateMatrixWorld(); shrineHit.userData.i = SHRINE_HIT;
+const shrineHit = new THREE.Mesh(new THREE.BoxGeometry(1.15,.75,.12)); shrineHit.position.set(-55+SHR.sign[0],SHR.sign[1],119.6+SHR.sign[2]); shrineHit.updateMatrixWorld(); shrineHit.userData.i = SHRINE_HIT;
 const kata = on => { $('kata').hidden = !on; if(on) $('kataX').focus(); };
 // ช่องป้าย Nameplate ข้างตู้ TR5 และ TR6 (ทั้งสองฝั่ง ตำแหน่งเดียวกับช่อง/ตู้ข้างใน trHouse) คลิกแล้วแสดงแผ่นป้ายหม้อแปลงของลูกนั้น
 const NP_HIT = TR.length+12;
