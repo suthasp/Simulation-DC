@@ -959,7 +959,7 @@ function site(p){
         decal(g, t5('#1d1f22'), .8,.25, .6,.78, sz*(q.side(.7,.78)[2]+.006), sz>0?0:Math.PI); }                       // โลโก้ดำที่ประตู
       decal(g, t5('#ffffff'), .9,.28, -2.731,1.7,0, -Math.PI/2); }
     { const ix=WCX-(VR.r1+VR.r2)/2+IR.o;                                                              // ขอบคันหินปลายลาน เว้นช่องถนนภายในไปคลอง
-      span(p, M.conc, x0,ix-IR.w/2, -.4,.16, zb,zb+.25); const ea=ix+IR.w/2+11.85, eb=ea+6.2, fa=x1-7.7, fb=x1-2.8; span(p, M.conc, ix+IR.w/2,ea, -.4,.16, zb,zb+.25); span(p, M.conc, eb,fa, -.4,.16, zb,zb+.25); span(p, M.conc, fb,x1, -.4,.16, zb,zb+.25);
+      span(p, M.conc, x0+10.9,ix-IR.w/2, -.4,.16, zb,zb+.25); const ea=ix+IR.w/2+11.85, eb=ea+6.2, fa=x1-7.7, fb=x1-2.8; span(p, M.conc, ix+IR.w/2,ea, -.4,.16, zb,zb+.25); span(p, M.conc, eb,fa, -.4,.16, zb,zb+.25); span(p, M.conc, fb,x1, -.4,.16, zb,zb+.25);
       for(const [a,b] of [[ea,eb],[fa,fb]]) span(p, M.road, a,b, -.4,.05, zb-.05,zb+.5);   // เว้นช่องทางเข้าลานจอดหินคลุก
       span(p, M.road, ix-IR.w/2,ix+IR.w/2, -.4,.012, zb,zb+.3); }
   }                                                   // ปลายถนนมน
@@ -5454,10 +5454,15 @@ function canal(p){
       // อาคารชั้นเดียวหลังคาแบนข้างจุดรวมพล (assembly.js): วางยาวตามแนวถนน เกาะทางเท้าโค้งเข้าลานด้านใต้
       { const rX=z=>{ let b=line[0]; for(const q of line) if(Math.abs(q[1]-z)<Math.abs(b[1]-z)) b=q; return b[0]; };
         const ka=rX(zb)-hw2-.24, kb=rX(d0)-hw2-.24, cx=ka-ASM.side-ASM.w, cz=d0-.24-ASM.north-ASM.l, g=spotAt(p, cx,0,cz);
-        buildAssembly({TF}, g, {k0:ka-cx, k1:kb-cx, zk:zb-cz, zn:d0-.24-cz, lamp:(x,y,z,R,low)=>lampAt(g,x,y,z,R,low)}); }
+        buildAssembly({TF}, g, {k0:ka-cx, k1:kb-cx, zk:zb-cz, zn:d0-.24-cz, lamp:(x,y,z,R,low)=>lampAt(g,x,y,z,R,low)});
+        // ลานปูนฝั่งตะวันออกของอาคารถึงแนวรั้ว: รอยต่อแผ่น คันหินชิดรั้ว ช่องจอดรถเส้นขาว
+        const xa=fen(zb)+.42, xb=cx-ASM.w-.9; span(p, M.road, xa-.25,xb+.02, -.3,.014, zb-.35,d1);
+        for(let x=xb-4;x>xa+.5;x-=4) span(p, M.joint, x-.012,x+.012, .014,.018, zb,d1); for(let z=zb+4;z<d1-1;z+=4) span(p, M.joint, xa,xb, .014,.018, z-.012,z+.012);
+        span(p, M.conc, xa-.25,xa, -.3,.16, zb-.3,d1+.2); span(p, M.conc, xa,xb, -.3,.16, d1,d1+.2);
+        for(let i=0;i<=5;i++){ const z=zb+1.2+i*2.6; span(p, M.paint, xa+.1,xa+5, .014,.021, z-.05,z+.05); } }
       // ทางรถแยกจากถนนภายในเข้าข้างอาคารชั้นเดียว: ตัดฟุตบาทฝั่งขอบแดง ขอบคันหินแดงขาวเลี้ยวเข้า และป้ายจุดรวมพลที่ต้นหลังคาทางเดิน
       { const rX=z=>{ let b=line[0]; for(const q of line) if(Math.abs(q[1]-z)<Math.abs(b[1]-z)) b=q; return b[0]; };
-        const dx0=fen(zb)+7.6, ex=rX((d0+d1)/2)-hw2;
+        const dx0=fen(zb)+10.86, ex=rX((d0+d1)/2)-hw2;
         span(p, M.road, dx0,ex+.05, -.3,.014, d0,d1);
         for(let x=ex-4;x>dx0+.5;x-=4) span(p, M.joint, x-.012,x+.012, .014,.018, d0,d1);
         for(const [z0,z1] of [[d0-.24,d0]]) for(let x=ex,k=0;x>dx0;x-=1,k++) span(p, k%2?M.white:M.red, Math.max(dx0,x-1),x, -.1,.16, z0,z1);
