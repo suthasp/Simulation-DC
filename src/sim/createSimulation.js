@@ -13,6 +13,7 @@ import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
 import { buildHoseCabinet, buildHoseStand, weaveCanvas, polishCanvas } from './hoseCabinet';
+import { buildFirePump, agedWall, doorSigns } from './firePump';
 import { buildExtinguisher, buildGasRow, labelCanvas, gaugeCanvas, cardCanvas, signCanvas, gasCanvas } from './extinguisher';
 import { buildGen8, cladding } from './gen8';
 import { buildCummins, buildFan, buildSkid } from './cummins';
@@ -494,6 +495,11 @@ Object.assign(TFM, {mt:std(0x2c67ab,.36,.18), mtD:std(0x23538c,.42,.18), cu:std(
   Object.assign(TFM, {fhR:std(0x9e0f15,.27,.12), fhI:std(0x4c0a0d,.45,.1), fhG:gl, hoseW:wv('#c4c5c0','#94968f'), hoseB:wv('#8a3a26','#642616'), cuff:std(0xe0d6b4,.7,0), brassP:pol(0xcf9c4a,'#6b4712','#f3cf6e','#fff0b4','#b98427','#5a3a0c','#d9a63c','#f8dc88','#8a5f1a','#6b4712'), silvP:pol(0xc4c8cb,'#5e6468','#dfe3e5','#ffffff','#8f969a','#4c5256','#c3c9cc','#eef0f1','#767d81','#5e6468')}); }
 // ถังดับเพลิง (extinguisher.js)
 Object.assign(TFM, {exL:std(0xffffff,.38,0,tex(labelCanvas(cv))), exG:std(0xffffff,.2,0,tex(gaugeCanvas(cv))), exC:std(0xffffff,.7,0,tex(cardCanvas(cv)),0,{side:THREE.DoubleSide}), exS:std(0xffffff,.4,0,tex(signCanvas(cv))), exN:std(0xffffff,.45,0,tex(gasCanvas(cv)))});
+// ห้อง Fire Pump (firePump.js)
+{ const wall=(...q)=>std(0xffffff,.86,0,tex(agedWall(cv,...q)));
+  Object.assign(TFM, {fpW:std(0xa6aaa9,.86,0), fpT:std(0x7f888c,.92,0), fpR:std(0x6d6f6c,.95,0,gHard,3), fpC:std(0x8f8a7b,.95,0,gHard,2.2), fpD:std(0x8b877c,.55,.15), fpV:std(0xc3c9ca,.8,0), fpX:std(0x5a2a20,.75,.2,gRain,1.2), fpB:std(0x2465b4,.45,.05), fpL:std(0xd9dcd6,.35,0), fpG:std(0xffffff,.5,0,tex(doorSigns(cv))),
+    fpF:wall(1400,1228,77,[[[0.05,.93],[.045,.62],[.05,.4],[.16,.375],[.3,.36],[.36,.305],[.46,.31],[.52,.335]],[[.3,.38],[.42,.375],[.5,.385]],[[.27,.15],[.45,.145],[.62,.15]],[[.72,.15],[.86,.145],[.95,.15],[.97,.09]],[[.3,.09],[.285,.14]],[[.97,.16],[.985,.27]],[[.45,.585],[.52,.59]],[[.66,.315],[.76,.305],[.82,.315]]],[[.42,.3,.22,.03],[.72,.0,.28,.3]]),
+    fpS:wall(1024,1220,4211,[[[.06,.2],[.18,.215],[.3,.2]],[[.9,.5],[.84,.56],[.86,.66]],[[.55,.09],[.72,.1]]],[[.5,0,.3,.6]])}); }
 const TF = createTransformerParts(TFM);
 // ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
@@ -919,29 +925,9 @@ function site(p){
   for(const x of [-21.5,-15.5,-9,-3]) cyl(p, M.red, .165,.07, x,1.15,WZ+.5,'x');
 
   // ห้องเครื่องสูบน้ำดับเพลิง (Fire Pump): ตั้งบนฐานยกสูง ประตูและบันไดด้านปลายถนน
-  const a=-27.1, b=-22.4, c=-3.3, d=FZ, P=.85, H=5.4, F=M.house;      // ด้านติดถนนเสมอแนวรั้วหน้าลาน
-  span(p, M.conc, a-.2,b+.2, 0,P, c-.2,d+.2);
-  span(p, F, a,b, P,H, c,d);
-  for(const q of [[a-.08,b+.08,c-.08,c+.12],[a-.08,b+.08,d-.12,d+.08],[a-.08,a+.12,c,d],[b-.12,b+.08,c,d]]) span(p, F, q[0],q[1], H,H+.3, q[2],q[3]);
-  span(p, M.tank, a+.12,b-.12, H-.1,H+.05, c+.12,d-.12);
-  for(let y=P+1.2;y<H;y+=1.2){ span(p, M.houseR, a,b, y-.01,y+.01, d,d+.008); span(p, M.houseR, a-.008,a, y-.01,y+.01, c,d); }
-  // ด้านปลายถนน: ประตูเหล็กมีเกล็ดล่าง ป้าย โคมกลม บันได 5 ขั้น และท่อระบายอากาศ
-  const dz0=d-2.3, dz1=d-1.2;
-  span(p, M.gap, a-.02,a, P,P+2.25, dz0-.05,dz1+.05); span(p, M.cabD, a-.05,a, P,P+2.2, dz0,dz1);
-  span(p, M.louv, a-.07,a-.05, P+.15,P+.75, dz0+.15,dz1-.15); handle(p, a-.06,P+1.1,dz1-.15);
-  span(p, M.white, a-.03,a, P+2.35,P+2.75, dz0+.25,dz1-.25); span(p, M.blue, a-.035,a-.03, P+2.6,P+2.7, dz0+.3,dz1-.3);
-  for(const z of [c+1.6,d-.5]) cyl(p, M.galv, .1,.08, a-.04,P+2.55,z,'x');
-  for(let k=0;k<5;k++) span(p, M.conc, a-.32*(k+1),a, 0,P-.17*k, dz0-.2,dz1+.25);
-  span(p, M.conc, a-1.7,a, 0,P+.15, dz0-.35,dz0-.2);
-  tube(p, M.black, [V(a+.3,H+.35,c+1.1),V(a-.18,H+.3,c+1.1),V(a-.2,H-.2,c+1.1),V(a-.2,H-1.5,c+1.1),V(a-.05,H-1.62,c+1.1)], .07, 20);
-  // ด้านติดถนน: ช่องบานสูง 2 ช่อง ตู้สายฉีดน้ำดับเพลิง ตู้ควบคุม ท่อ
-  for(const [x0,x1] of [[a+1.2,a+2.3],[a+2.5,a+3.6]]){
-    span(p, M.houseR, x0-.05,x1+.05, P+.35,H-.45, d,d+.008); span(p, F, x0,x1, P+.4,H-.5, d,d+.03);
-  }
-  hoseCab(p, b-.525,P+.3,d, 0, {w:.65,h:.9,d:.22,hose:'hoseB'});
-  span(p, M.galv, b-1.5,b-1.1, P+1.0,P+1.5, d,d+.16); cyl(p, M.black, .035,P+1.0, b-1.3,(P+1.0)/2,d+.1);
-  cyl(p, M.blue, .06,b-a+.2, (a+b)/2,.4,d+.28,'x'); cyl(p, M.blue, .06,.5, b+.05,.4,d+.05,'z');
-  for(const x of [a+.6,a+1.4]){ cyl(p, M.red, .09,.4, x,.55,d+.35,'z'); cyl(p, M.galv, .11,.06, x,.55,d+.56,'z'); }
+  const a=-27.1, b=-22.4, c=-3.3, d=FZ;      // ด้านติดถนนเสมอแนวรั้วหน้าลาน  ตัวห้องอยู่ใน firePump.js
+  buildFirePump({TF}, p, {a,b,c,d,g0:.07,P:1.25,T:5.7,dz0:d-1.7,dz1:d-.72});
+  hoseCab(p, b-.525,1.15,d, 0, {w:.65,h:.9,d:.22,hose:'hoseB'});
   // ห้องปั๊มน้ำโครงเหล็กผนังตะแกรง หลังคาแบน ชิดกำแพงหน้า ข้างเสาไฟริมกำแพง
   { const x0=-35.1, x1=-32.3, z0=WZ+.25, z1=WZ+1.9, hh=2.25, fr=std(0x8a8f92,.5,.6);
     const gm=new THREE.MeshStandardMaterial({map:tex(cv(64,64,g=>{ g.strokeStyle='#a9aeb0'; g.lineWidth=4; g.strokeRect(2,2,60,60); }),true), transparent:true, side:THREE.DoubleSide, roughness:.5, metalness:.5, depthWrite:false}); gm.userData={uv:.08, noCast:true};
