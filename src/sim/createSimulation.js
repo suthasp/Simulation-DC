@@ -13,6 +13,7 @@ import { CB, buildCanteenSouth, buildCanteenEast, buildCanteenYard, buildPadGate
 import { SHR, buildShrine, gableCanvas, petalCanvas, cellCanvas, scaleCanvas, terrazzoCanvas, pebbleCanvas, tileCanvas, ruffCanvas, mantraCanvas } from './shrine';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
+import { buildCcPond } from './ccPond';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
 import { buildGdb, GDB, buildGb17, GB17, panel17Canvas, buildGb18, GB18, panel18Canvas, hexVentCanvas, haloCanvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
@@ -1318,7 +1319,7 @@ const ccW = u => { const {x0,cx,R,a0,fm,oi,xm}=CCP, L1=cx-x0, u1=L1/(L1+R*fm), w
 function ccPt(u,o,clip){ const {x0,cx,cz,R,ze,a0,fm}=CCP, L1=cx-x0, u1=L1/(L1+R*fm); let x,z;
   if(u<u1){ x=x0+L1*u/u1; z=ze+o; } else { const f=a0+(fm-a0)*(u-u1)/(1-u1); x=cx+(R+o)*Math.sin(f); z=cz+(R+o)*Math.cos(f); }
   return [clip!==undefined?Math.min(x,CCP.xm+clip):x, z]; }
-const ponds=createPonds(std), ccPond=new THREE.Group(); scene.add(ccPond); let ccKoi, yardKoi;          // บัว ปลาคาร์ป และผิวน้ำของบ่อหน้าตึก Call Center กับบ่อในสวน (pond.js)
+const ponds=createPonds(std), ccPond=new THREE.Group(); scene.add(ccPond); let ccKoi, yardKoi, ccBasin;          // บัว ปลาคาร์ป และผิวน้ำของบ่อหน้าตึก Call Center กับบ่อในสวน (pond.js)
 const PIT={z:27.6, d:1.3}, RS={x0:16.3, x1:19, z0:60.4, z1:65.6};   // RS: ช่องบันไดลงจากดาดฟ้าไปชั้น 4 ชิดขอบกันตกทิศตะวันตก
 function roofTop(p){
   const {x0,z0,z1,h} = BLD, y=h+.05, H=h+1.1;
@@ -2525,11 +2526,9 @@ function buildingBack(p){
       const o=mesh(p, new THREE.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false}), m, 0,y0,0); o.rotation.x=-Math.PI/2; return o; };
     const x0=CCP.x0-3.5, zE=CCP.ze;
     flat(poly(u=>.05,u=>oi+ccW(u)+.6+2.6*Math.sqrt(1-u),.3), M.grass, .05);                       // สนามหญ้า
-    const wPts=poly(u=>oi,u=>oi+ccW(u),-.2);
-    solid(poly(u=>oi-.35,u=>oi+ccW(u)+.35,.15), ponds.soak(std(0xc9c3b6,.6,0,gSoft,2,{side:THREE.DoubleSide}),'body',.7), 0,.42, wPts);                                      // ขอบบ่อหินขัด
-    flat(wPts, ponds.soak(std(0x1f3a3c,.9,0),'body',2.2), .06);                                                                                       // ก้นบ่อ
+    ccBasin=buildCcPond({std,tex,cv,ponds, put:(g,m)=>mesh(p,g,m,0,0,0), live:ccPond, inner:u=>ccPt(u,oi,-.2), outer:u=>ccPt(u,oi+ccW(u),-.2), off:[DX,DZ]}); const wPts=ccBasin.pts;   // ตัวบ่อ ผนังกรวดล้าง ก้นกรวด และของรอบบ่อ (ccPond.js)
     const JU=[.12,.26,.4,.54,.68,.82], jetTo=u=>ccPt(u,oi+.3+Math.min(2.2,ccW(u)*.65)), W3=([x,z])=>[x+DX,z+DZ];
-    flat(wPts, ponds.water(0x2c7f88, JU.map(u=>W3(jetTo(u)))), .33);
+    flat(wPts, ponds.water(0x35594c, JU.map(u=>W3(jetTo(u))), [CCP.cx+DX,CCP.cz+DZ,CCP.R,16.5]), .33);
     // บัวสายและปลาคาร์ป (pond.js) พิกัดโลก
     { const clr=(x,z)=>Math.min(insideBy(wPts,x-DX,z-DZ), ...JU.map(u=>{ const [a,b]=W3(jetTo(u)); return Math.hypot(x-a,z-b)-.22; })), red=[.66,.012,.075], pk=[.86,.27,.45];
       const at=(u,k)=>W3(ccPt(u,oi+.45+(ccW(u)-.9)*k));
@@ -7034,6 +7033,8 @@ const walker = (() => {
           const z0=A[i0*3+2],z1=A[i1*3+2],z2=A[i2*3+2]; if(z0<z-NR&&z1<z-NR&&z2<z-NR || z0>z+NR&&z1>z+NR&&z2>z+NR) continue; P.push(x0,A[i0*3+1],z0,x1,A[i1*3+1],z1,x2,A[i2*3+1],z2); }
         else { a.fromBufferAttribute(p,i0).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(p,i1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(p,i2).applyMatrix4(o.matrixWorld);
           if(Math.max(a.x,b.x,c.x)<x-NR || Math.min(a.x,b.x,c.x)>x+NR || Math.max(a.z,b.z,c.z)<z-NR || Math.min(a.z,b.z,c.z)>z+NR) continue; P.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z); } } }
+    if(bldG.visible && insideBy(ccBasin.pts,x-DX,z-DZ)<0) ccBasin.pts.forEach(([ax,az],i,q)=>{ const [bx,bz]=q[(i+1)%q.length].map((v,k)=>v+(k?DZ:DX)); ax+=DX; az+=DZ;   // กันคนเดินข้ามขอบลงบ่อน้ำหน้าตึก Call Center
+      if(Math.hypot(ax-x,az-z)<NR) P.push(ax,0,az,bx,0,bz,bx,1.3,bz, ax,0,az,bx,1.3,bz,ax,1.3,az); });
     near?.geometry.dispose(); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
     near=new THREE.Mesh(g,nearM); nx=x; nz=z; };
   const nearM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
@@ -7754,7 +7755,7 @@ function frame(now){
   if(golf.off && !golf.off.done){ golfPaxStep(now); dirty=true; }   // ผู้โดยสารรถกอล์ฟเดินเข้าตึก Call Center
   if(!still){ roadDrive.step(now/1000); ccStep(now/1000); sevenCust.step(now/1000); hwyDrive.step(now/1000); heli.step(now/1000); dirty=true; } else if(sv.on){ ccDoors(); sevenCust.doors(clamp((now-crowdT)/1000,0,.1)); }   // พนักงานหญิงเดินเข้าตึก Call Center + ประตูอัตโนมัติ
   if(!still && shared.exc){ shared.exc.step(now/1000); dirty=true; }   // รถแมคโคขุดดิน (เป้ากล้องถูกจำกัด z≤84 จึงไม่ใช้เงื่อนไขระยะ)
-  ponds.tick(still?0:now/1000, Math.min(1,lampU.lmA.value/1.5)); if(ccPond.visible!==bldG.visible){ ccPond.visible=bldG.visible; dirty=true; }
+  ponds.tick(still?0:now/1000, Math.min(1,lampU.lmA.value/1.5)); ccBasin?.tick(Math.min(1,lampU.lmA.value/1.5)); if(ccPond.visible!==bldG.visible){ ccPond.visible=bldG.visible; dirty=true; }
   if(Math.hypot(cam.x-POND.x, cam.z-POND.z) < 90){                    // ขยับปลาเฉพาะเมื่ออยู่ในระยะมองเห็น
     const t=now/1000;
     if(!still) yardKoi.step(t);

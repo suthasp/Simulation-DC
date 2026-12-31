@@ -11,7 +11,7 @@ const curve = (P) => (x) => { let i = 0; while(i < P.length - 2 && x > P[i + 1][
   return (1 + 2 * t) * (1 - t) ** 2 * y0 + t * (1 - t) ** 2 * h * m0 + t * t * (3 - 2 * t) * y1 + t * t * (t - 1) * h * m1; };
 
 // ── รูปทรงจากตาราง: f(u, v) → [x, y, z], uv, สี, ค่ากระพือครีบ ──
-class Mesh {
+export class Mesh {
   constructor(){ this.P = []; this.U = []; this.C = []; this.F = []; this.I = []; }
   grid(nu, nv, f, uv, col, flap = () => 0){ const b = this.P.length / 3, w = nv + 1; for(let i = 0; i <= nu; i++) for(let j = 0; j <= nv; j++){ const u = i / nu, v = j / nv; this.P.push(...f(u, v)); this.U.push(...uv(u, v)); this.C.push(...(typeof col === 'function' ? col(u, v) : col)); this.F.push(flap(u, v)); }
     for(let i = 0; i < nu; i++) for(let j = 0; j < nv; j++){ const q = b + i * w + j; this.I.push(q, q + 1, q + w, q + 1, q + w + 1, q + w); } }
@@ -127,19 +127,24 @@ export function createPonds(std){
           vPw=(modelMatrix*w).xyz; }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', 'varying vec3 vPw; uniform float pN, pT; uniform vec4 pL[12];\n#include <common>').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float pA=0.; if(pN>0.){ vec3 e=vec3(0.), wn=(vec4(normal,0.)*viewMatrix).xyz; ${add} totalEmissiveRadiance+=e*vec3(.5,.88,1.)*pN*${k.toFixed(2)}; }`).replace('#include <opaque_fragment>', 'diffuseColor.a=min(1.,diffuseColor.a+pA);\n#include <opaque_fragment>'); };
-    f.key = kind + k + (old || ''); m.onBeforeCompile = f; return m;
+    f.key = kind + k + (old ? old.key || old : ''); m.onBeforeCompile = f; return m;
   }
-  /** ผิวน้ำ: ใสเมื่อมองตรงลง สะท้อนฟ้าเมื่อมองเฉียง มีระลอกลม และวงน้ำรอบจุดที่น้ำพุตก (jets = [x, z] พิกัดโลก) */
-  function water(color, jets = []){
+  /** เงาสะท้อนตึกกระจก: ยิงแนวสะท้อนจากผิวน้ำไปชนทรงกระบอก แล้ววาดกระจก กรอบตั้ง และแนวพื้นแต่ละชั้น */
+  const mirror = ([x, z, R, H]) => `vec3 wR=reflect(normalize(vWt-cameraPosition),wNn); vec2 o=vWt.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); float a=dot(wR.xz,wR.xz), b=dot(o,wR.xz), ds=b*b-a*(dot(o,o)-${(R * R).toFixed(2)});
+        if(ds>0.&&b<0.){ float s=(-b-sqrt(ds))/a, y=vWt.y+max(wR.y,.02)*s; vec2 h=o+wR.xz*s; float u=atan(h.x,h.y)*${(14 / Math.PI).toFixed(3)}, e=smoothstep(.0,.04,ds/(a*${(R * R).toFixed(2)})), wd=.03+.02*s, v=smoothstep(wd+.05,wd,abs(fract(u+.5)-.5)), fl=smoothstep(.34,.24,abs(fract(y/4.2+.5)-.5)*4.2);
+          vec3 day=mix(vec3(.07,.2,.36),vec3(.3,.5,.68),clamp(y/${H.toFixed(1)},0.,1.)*.7+.2*sin(floor(u+.5)*2.3)*.5+.1), nite=vec3(.16,.24,.32); day=mix(day,vec3(.68,.72,.75),max(v,fl)*.85); nite=mix(nite,vec3(.1,.11,.13),max(v,fl)*.8);
+          float k=e*step(y,${H.toFixed(1)})*(.12+.75*f*f); outgoingLight=mix(outgoingLight,mix(day,nite,pN)*.8,k); diffuseColor.a=max(diffuseColor.a,k); }`;
+  /** ผิวน้ำ: ใสเมื่อมองตรงลง สะท้อนฟ้าเมื่อมองเฉียง มีระลอกลม และวงน้ำรอบจุดที่น้ำพุตก (jets = [x, z] พิกัดโลก)  tower = [x, z, รัศมี, สูง] ตึกกระจกทรงกระบอกที่สะท้อนในน้ำ */
+  function water(color, jets = [], tower){
     const m = std(color, .07, .12); m.transparent = true; m.opacity = 1; m.depthWrite = false; m.userData.noCast = true; const J = { value: Array.from({ length: 6 }, (_, i) => new THREE.Vector3(...(jets[i] || [0, 0]), jets[i] ? 1 : 0)) };
     m.onBeforeCompile = (s) => { s.uniforms.wT = T; s.uniforms.wJ = J; s.vertexShader = s.vertexShader.replace('#include <common>', 'varying vec3 vWt;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWt=(modelMatrix*vec4(position,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', 'varying vec3 vWt; uniform float wT; uniform vec3 wJ[6];\n#include <common>').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', 'varying vec3 vWt; uniform float wT; uniform vec3 wJ[6]; vec3 wNn;\n#include <common>').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec2 p=vWt.xz, g=vec2(0.); float t=wT;
           g+=vec2(.8,.6)*cos(dot(p,vec2(.8,.6))*5.3+t*1.7+sin(p.y*1.9+t*.4)*1.3)*.016; g+=vec2(-.5,.87)*cos(dot(p,vec2(-.5,.87))*8.1+t*2.3+sin(p.x*2.3-t*.5)*1.2)*.013; g+=vec2(.96,-.28)*cos(dot(p,vec2(.96,-.28))*14.7-t*3.1+sin(p.y*3.7)*1.1)*.008;
           for(int i=0;i<6;i++){ vec2 d=p-wJ[i].xy; float r=length(d)+.001; g+=wJ[i].z*d/r*cos(r*21.-t*9.)*.2*exp(-r*1.9)*smoothstep(.02,.2,r); }
-          g*=1./(1.+max(0.,distance(cameraPosition,vWt)-8.)*.06); normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz); }`)
-        .replace('#include <opaque_fragment>', `{ float f=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); diffuseColor.a=mix(.2,.9,f*f*f); }\n#include <opaque_fragment>`); };
-    return soak(m, 'water');
+          g*=1./(1.+max(0.,distance(cameraPosition,vWt)-8.)*.06); wNn=normalize(vec3(-g.x,1.,-g.y)); normal=normalize((viewMatrix*vec4(wNn,0.)).xyz); }`)
+        .replace('#include <opaque_fragment>', `{ float f=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); diffuseColor.a=mix(.2,.9,f*f*f); ${tower ? mirror(tower) : ''} }\n#include <opaque_fragment>`); };
+    if(tower) m.onBeforeCompile.key = 'tower' + tower; return soak(m, 'water');
   }
   /** กอบัว: spots = [x, z, จำนวนใบ, ดอก, โทน], clear(x, z) = ระยะจากจุดนั้นถึงขอบบ่อหรือสิ่งกีดขวาง */
   function lilies(spots, y, floor, clear, sd){
