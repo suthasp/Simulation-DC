@@ -1262,7 +1262,7 @@ function rackSite(p){
 // สะพานรางไฟ: จากลาน TR1–TR6 ข้ามถนน แล้วเดินรางหลัง TR7/TR8 เข้าอาคาร
 function cableBridge(p){
   const xa=17.4, xb=18.8, za=2.5-DZ, zb=27.2, yb=5.6, yt=7.1, T=M.truss;
-  buildBridge({TF}, p, {xa,xb,za,zb,yb,yt,yg:.15});   // โครงท่อ พื้นรางเจาะรู หลังคา เสาโครง (mscCorner.js)
+  buildBridge({TF}, p, {xa,xb,za,zb,yb,yt,yg:.15,wx:WW.sx});   // โครงท่อ พื้นรางเจาะรู หลังคา เสาโครง (mscCorner.js)
   const tray = (x0,x1,y,z0,z1) => {
     span(p, M.galv, x0,x1, y,y+.03, z0,z1);
     for(const x of [x0,x1]) span(p, M.galv, x-.02,x+.02, y,y+.16, z0,z1);
@@ -1275,12 +1275,9 @@ function cableBridge(p){
   for(const [x,z] of [[xa,za],[xb,za],[xa,za+1.3],[xb,za+1.3]]) for(const y of [.5,1.5,2.6]) cyl(p, M.bandO, .065,.35, x,y,z);
   for(let x=xa+.32;x<xb-.3;x+=.12) span(p, M.black, x,x+.08, 0,yb+.1, za+.08,za+.15);
 
-  // ฝั่งอาคาร: ลดระดับลงแล้วเดินเกาะผนังเว้าหลัง TR7/TR8 ปลายเลี้ยวเข้าช่องผนัง
+  // สายของ TR1–TR6 เลี้ยวเข้าผนังที่ปลายสะพาน (buildBridge)  รางนี้เป็นของ TR7/TR8 คนละชุด: เกาะผนังเว้า ปลายเลี้ยวเข้าช่องผนังของตัวเอง
   const tx0=17.55, tx1=18.35, ty=4.3, zs=zb+1.5, ze=37.6, wx=WW.sx, ux0=18.95, ux1=19.4, uz=RACK.z(6)-.55;
-  const sl = box(p, M.galv, tx1-tx0,.06,Math.hypot(1.5,yb+.1-ty), (tx0+tx1)/2,(yb+.1+ty)/2,zb+.75); sl.rotation.x=Math.atan2(yb+.1-ty,1.5);
-  for(const x of [tx0,tx1]) bar(p, T, V(x,yb+.15,zb), V(x,ty+.1,zs), .06);
-  for(let x=tx0+.1;x<tx1-.05;x+=.12) bar(p, M.black, V(x,yb+.2,zb-.1), V(x,ty+.08,zs), .038);
-  tray(tx0,tx1,ty,zs,ze);
+  tray(tx0,tx1,ty,zs,ze); span(p, M.galv, tx0,tx1, ty,ty+.16, zs-.02,zs);
   for(let z=zs+.2;z<ze;z+=1.5){ span(p, T, wx,tx1+.05, ty-.09,ty, z-.04,z+.04); bar(p, T, V(wx,ty-.8,z), V(tx0+.3,ty-.06,z), .03); }   // แขนยึดผนัง
   span(p, M.galv, wx,tx0, ty,ty+.03, ze-.8,ze); for(const z of [ze-.8,ze]) span(p, M.galv, wx,z===ze?tx1:tx0, ty,ty+.16, z-.02,z+.02);
   for(let k=0;k<6;k++) span(p, M.black, wx,tx0+.1, ty+.03,ty+.1, ze-.7+k*.11,ze-.63+k*.11);
