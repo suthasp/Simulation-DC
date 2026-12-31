@@ -3,13 +3,14 @@
 //   แต่ละแบบมีรุ่นละเอียด (ใกล้กล้อง) และรุ่นเบา (ไกล)  รถจอดวางซ้ำด้วย InstancedMesh, รถวิ่งใช้ body()
 //   แกนของรถ: +x = หน้ารถ, +y = บน, +z = ขวาของรถ  จุดศูนย์กลางอยู่กลางคันที่พื้น
 import * as THREE from 'three';
+import { VW, vwKit } from './vw';   // รถโฟล์คคลาสสิก
 
 const BLK = 0x101113, DRK = 0x1d1f22, GRY = 0x55595d, ALU = 0xc3c8cc, CHR = 0xe6eaed, LENS = 0xf2f6fa, RED = 0xa80d14, ORG = 0xe07a14, C = new THREE.Color();
 export const mix = (a, b, t) => a + (b - a) * t, sat = (t) => Math.min(1, Math.max(0, t)), PI = Math.PI;
 export const uniq = (l, d) => l.sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > d);   // เรียงและตัดค่าที่ชิดกันเกิน d
 
 // เส้นโค้งผ่านจุด ไม่แกว่งเกินจุด (monotone cubic)
-function curve(P){
+export function curve(P){
   if(typeof P === 'number') return () => P;
   const n = P.length, d = [], m = []; for(let i = 0; i < n - 1; i++) d[i] = (P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]);
   for(let i = 0; i < n; i++) m[i] = !i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
@@ -190,7 +191,7 @@ function kit(type, hi){
 
 const NEAR = 24, TYPES = Object.keys(SPEC);
 /** ตำแหน่งบนผิวรถ [x, y, z] เช่น ป้ายทะเบียนหน้า/ท้าย โลโก้ข้างประตู */
-export const carInfo = (type) => { const T = kind(type), { s, body: B } = skins(T), py = { sedan: [.38, .66], hatch: [.38, .62], suv: [.48, .7], jeep: [.52, .54], pickup: [.5, .8] }[T]; return { h: s.h, w: s.w, front: [B.p(0, py[0], T === 'jeep' ? .045 : .024)[0], py[0]], rear: [B.p(B.A, py[1], T === 'jeep' ? .045 : .02)[0], py[1]], side: (x, y) => B.p(B.at(x), y, .008) }; };
+export const carInfo = (type) => { if(VW[type]) return VW[type]; const T = kind(type), { s, body: B } = skins(T), py = { sedan: [.38, .66], hatch: [.38, .62], suv: [.48, .7], jeep: [.52, .54], pickup: [.5, .8] }[T]; return { h: s.h, w: s.w, front: [B.p(0, py[0], T === 'jeep' ? .045 : .024)[0], py[0]], rear: [B.p(B.A, py[1], T === 'jeep' ? .045 : .02)[0], py[1]], side: (x, y) => B.p(B.at(x), y, .008) }; };
 /** โคมไฟตอนกลางคืน: แผ่นเรืองแสงโค้งตามโคมจริง + จุดเรืองแสง [x,y,z, ขนาด, ทิศx, ทิศz, 0=ขาว 1=แดง] */
 export function carLamps(type, group, white, red){
   const T = kind(type), { body: B } = skins(T), pts = [];
@@ -210,16 +211,16 @@ function doorOf(type, x0, x1){
 export function createCars(std){
   const vc = (m, e) => { m.vertexColors = true; m.envMapIntensity = e; return m; }, white = vc(std(0xffffff, .28, .3), .75), glass = vc(std(0x0c1013, .05, .55), 1), trim = vc(std(0xffffff, .62, .05), .5), shine = vc(std(0xffffff, .18, .55), .9); trim.side = THREE.DoubleSide;
   const mats = { paint: white, glass, trim, shine }, paints = {}, geos = {}, spots = [], live = []; let sets = [], last = new THREE.Vector3(1e9, 0, 0);
-  const geoOf = (type, hi) => geos[type + hi] ||= (() => { const k = kit(type, !!hi), o = {}; for(const n in mats){ o[n] = k[n].geometry(); } return o; })();
+  const geoOf = (type, hi) => geos[type + hi] ||= (() => { const k = (VW[type] ? vwKit : kit)(type, !!hi), o = {}; for(const n in mats){ o[n] = k[n].geometry(); } return o; })();
   const paintOf = (col) => paints[col] ||= (() => { const m = vc(std(col, .28, .3), .75); return m; })();
-  const at = (node, type, col, tag) => { spots.push({ node, type, col, tag }); };
+  const at = (node, type, col, tag) => { spots.push({ node, type, col: VW[type] ? 0xffffff : col, tag }); };   // รถโฟล์ค: สีอยู่ในตัวโมเดลแล้ว
   function body(type, col, shadow){
     const g = new THREE.Group(), lod = [1, 0].map((hi) => { const q = new THREE.Group(), G = geoOf(type, hi); for(const n in mats){ const o = new THREE.Mesh(G[n], n === 'paint' ? paintOf(col) : mats[n]); o.castShadow = !!shadow; o.receiveShadow = true; o.userData.noHit = true; q.add(o); } q.visible = !hi; g.add(q); return q; }); live.push({ g, lod, near: false }); return g;
   }
   function build(){
     const out = {}, by = {}, solid = {}, v = new THREE.Vector3();
     for(const { node, type, col, tag } of spots){ node.updateWorldMatrix(true, false); const m = node.matrixWorld.clone(), c = new THREE.Color(col).convertSRGBToLinear(); (by[tag + '|' + type] ||= []).push({ m, c, p: v.setFromMatrixPosition(m).clone() });
-      const { s } = skins(kind(type)), hh = s.h, bx = (x0, x1, y0, y1, w) => { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, w).toNonIndexed(); g.translate((x0 + x1) / 2, (y0 + y1) / 2, 0); g.applyMatrix4(m); (solid[tag] ||= []).push(g); }; bx(-hh, hh, .12, .98, 2 * s.w); bx(type === 'canopy' ? -hh : s.g.R, s.g.F - .4, .9, 1.45, 1.6); }
+      const s = VW[type] || skins(kind(type)).s, hh = s.h, bx = (x0, x1, y0, y1, w) => { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, w).toNonIndexed(); g.translate((x0 + x1) / 2, (y0 + y1) / 2, 0); g.applyMatrix4(m); (solid[tag] ||= []).push(g); }; bx(-hh, hh, .12, .98, 2 * s.w); bx(type === 'canopy' ? -hh : s.g.R, s.g.F - .4, .9, 1.45, 1.6); }
     for(const key in by){ const [tag, type] = key.split('|'), list = by[key], G = out[tag] ||= Object.assign(new THREE.Group(), { name: 'cars-' + tag });
       sets.push({ list, key: '', lod: [1, 0].map((hi) => { const g = geoOf(type, hi); return Object.keys(mats).map((n) => { const o = new THREE.InstancedMesh(g[n], mats[n], list.length); o.castShadow = n !== 'shine'; o.receiveShadow = true; o.userData.noHit = true; if(n === 'paint') list.forEach((s, j) => o.setColorAt(j, s.c)); G.add(o); return o; }); }) }); }
     const im = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // กล่องมองไม่เห็น: กันคนเดินทะลุรถ (mesh เดียวในพิกัดโลก)

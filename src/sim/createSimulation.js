@@ -1717,6 +1717,7 @@ function buildingBack(p){
     let pli=0; const nextPl=()=>PLT[pli++%PLT.length];
     const park=(za,zb,list)=>{ const zc=(za+zb)/2; for(const [k,s,t,c,pl] of list) car(st(-15,k), s<0?(za+zc)/2:(zc+zb)/2, nose(s), t, c, null, pl||nextPl()); };
     park(99.5,111.5, [[1,-1,'pickup',0xf4f4f1],[2,-1,'pickup',0xf4f4f1],[5,-1,'sedan',0x15171a],[3,1,'suv',0x4a4f55],[7,1,'sedan',0xb9bdc2]]);
+    park(99.5,111.5, [[0,-1,'vw-t2',0xf2c200,'ฮต 2517'],[3,-1,'vw-t1',0x3f6f9a,'ฮว 1961'],[4,-1,'vw-beetle',0xf0b400,'ฮบ 6830'],[0,1,'vw-beetle-rack',0xe9e7df,'ฮษ 4096'],[5,1,'vw-t2-green',0x3f8a5c,'ฮจ 7345']]);   // โฟล์คตู้แตงโม ตู้หน้าวี และโฟล์คเต่า (vw.js) ทะเบียนสมมติ
     park(119.5,130, [[2,-1,'suv',0xeeeeea],[6,1,'hatch',0x9c2a2a],[8,-1,'pickup',0xf4f4f1,'3ฒฉ 5868']]);   // ตัวที่ 5 = เลขทะเบียน
     // ลานจอดรถยนต์ระหว่างตึก ห้อง Gen และตู้ Generator (แบบรูปถ่าย): แถวใต้ชิดตึก และแถวเหนือหน้าแท่น Generator ต่อยาวถึงหน้าห้อง Gen
     // ทุกคันถอยเข้าซอง หัวรถหันออกหาทางวิ่งกลางลาน  (z0r/z1r: ขอบแถวใต้/เหนือ, sx: กึ่งกลางช่อง)
