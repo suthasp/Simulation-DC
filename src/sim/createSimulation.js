@@ -12,6 +12,7 @@ import { createPonds, insideBy } from './pond';
 import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
+import { buildHoseCabinet, buildHoseStand, weaveCanvas, polishCanvas } from './hoseCabinet';
 import { buildGen8, cladding } from './gen8';
 import { buildCummins, buildFan, buildSkid } from './cummins';
 import { buildMobileGen, perfCanvas, filmCanvas } from './mobileGen';
@@ -486,7 +487,13 @@ const TFM = {tank:std(0x403e3e,.48,.2,gRain,1.6), finD:std(0x484342,.46,.25,gRai
 // เครื่อง Cummins GEN No.5–7 (cummins.js)
 Object.assign(TFM, {mt:std(0x2c67ab,.36,.18), mtD:std(0x23538c,.42,.18), cu:std(0x149a86,.36,.18), cuD:std(0x107a6b,.42,.18), rad:std(0x191b1d,.46,.25), core:std(0x0d0e0f,.85,.2), wireB:std(0x232628,.45,.4), blade:std(0x2f3336,.45,.35), hoseR:std(0xb8322a,.55,0), gold:std(0xb9a57c,.34,.65), chrome:std(0xd3d6d6,.2,.85), alum:std(0xb9bdbd,.42,.6),
   foil:std(0xc3c6c5,.44,.55,gHard,.35), rust:std(0x7d4f37,.7,.35), ivory:std(0xdcd8c6,.5,.05), filt:std(0x1d1f20,.5,.1), rubber:std(0x17181a,.75,0), bowl:std(0xc9b878,.12,.05,null,0,{transparent:true,opacity:.6})});
+// ตู้สายฉีดน้ำดับเพลิง (hoseCabinet.js)
+{ const wv=(b,d)=>std(0xffffff,.82,0,tex(weaveCanvas(cv,b,d),true)), gl=std(0xdfe8ea,.06,.1,null,0,{transparent:true,opacity:.1,depthWrite:false}); gl.userData.noCast=true;
+  const pol=(k,...c)=>std(k,.3,.35,tex(polishCanvas(cv,c),true));
+  Object.assign(TFM, {fhR:std(0x9e0f15,.27,.12), fhI:std(0x4c0a0d,.45,.1), fhG:gl, hoseW:wv('#c4c5c0','#94968f'), hoseB:wv('#8a3a26','#642616'), cuff:std(0xe0d6b4,.7,0), brassP:pol(0xcf9c4a,'#6b4712','#f3cf6e','#fff0b4','#b98427','#5a3a0c','#d9a63c','#f8dc88','#8a5f1a','#6b4712'), silvP:pol(0xc4c8cb,'#5e6468','#dfe3e5','#ffffff','#8f969a','#4c5256','#c3c9cc','#eef0f1','#767d81','#5e6468')}); }
 const TF = createTransformerParts(TFM);
+// ตู้สายฉีดน้ำดับเพลิง: หลังตู้ที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
+const hoseCab = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildHoseCabinet({TF}, g, o); return g; };
 // แผ่นป้ายพิกัดสเตนเลสข้างถัง
 const cRate = (kva, br) => cv(320,240,(g,w,h)=>{ const l=g.createLinearGradient(0,0,w,h); l.addColorStop(0,'#c9ccce'); l.addColorStop(.5,'#e4e6e7'); l.addColorStop(1,'#b9bdc0'); g.fillStyle=l; g.fillRect(0,0,w,h); g.strokeStyle='#33383c'; g.lineWidth=3; g.strokeRect(9,9,w-18,h-18); g.fillStyle='#22262a'; g.textAlign='center';
   g.font='700 23px Tahoma,"Noto Sans Thai",sans-serif'; g.fillText(br,w/2,40); g.font='700 15px Arial'; g.fillText('OIL IMMERSED TRANSFORMER',w/2,62); g.textAlign='left'; g.font='13px Arial';
@@ -926,7 +933,7 @@ function site(p){
   for(const [x0,x1] of [[a+1.2,a+2.3],[a+2.5,a+3.6]]){
     span(p, M.houseR, x0-.05,x1+.05, P+.35,H-.45, d,d+.008); span(p, F, x0,x1, P+.4,H-.5, d,d+.03);
   }
-  span(p, M.red, b-.85,b-.2, P+.3,P+1.2, d,d+.22); span(p, M.white, b-.78,b-.27, P+.6,P+1.05, d+.22,d+.23);
+  hoseCab(p, b-.525,P+.3,d, 0, {w:.65,h:.9,d:.22,hose:'hoseB'});
   span(p, M.galv, b-1.5,b-1.1, P+1.0,P+1.5, d,d+.16); cyl(p, M.black, .035,P+1.0, b-1.3,(P+1.0)/2,d+.1);
   cyl(p, M.blue, .06,b-a+.2, (a+b)/2,.4,d+.28,'x'); cyl(p, M.blue, .06,.5, b+.05,.4,d+.05,'z');
   for(const x of [a+.6,a+1.4]){ cyl(p, M.red, .09,.4, x,.55,d+.35,'z'); cyl(p, M.galv, .11,.06, x,.55,d+.56,'z'); }
@@ -1674,14 +1681,8 @@ function buildingBack(p){
       const b=box(p, k%2?M.white:M.red, Math.PI*R/n+.02,.23,.1, cx+(R-.01)*Math.cos(a),.125,cz+(R-.01)*Math.sin(a)); b.rotation.y=-(a+Math.PI/2);
       const c=box(p, k%2?M.white:M.red, Math.PI*R/n+.02,.23,.1, cx+(R-.01)*Math.cos(a),.125,cz0-(R-.01)*Math.sin(a)); c.rotation.y=a-Math.PI/2; } }
   { // ตู้สายฉีดน้ำดับเพลิง (fire hose cabinet) สีแดงบนขาเหล็ก ปลายเกาะด้านตึก พร้อมท่อน้ำดับเพลิงสีแดงลงดิน
-    const fr=std(0xa3252e,.55,.25), fz=iz0+7.6, fx=(ia+ib)/2-.2, y0=.18;
-    span(p, fr, fx-.55,fx+.55, y0+.45,y0+1.75, fz-.13,fz+.13);
-    span(p, std(0x8c1e26,.6,.2), fx-.5,fx+.5, y0+.5,y0+1.7, fz-.15,fz-.13);
-    span(p, M.galv, fx+.3,fx+.38, y0+1.0,y0+1.15, fz-.18,fz-.15);
-    for(const x of [fx-.5,fx+.5]) span(p, fr, x-.03,x+.03, y0,y0+.5, fz-.03,fz+.03);
-    span(p, fr, fx-.55,fx+.55, y0+.02,y0+.06, fz-.03,fz+.03);
-    tube(p, fr, [V(fx+.55,y0+.9,fz),V(fx+.9,y0+.9,fz),V(fx+1.0,y0+.8,fz),V(fx+1.0,y0,fz)], .045, 16);
-    cyl(p, fr, .07,.12, fx+1.0,y0+.06,fz);
+    const fz=iz0+7.6, fx=(ia+ib)/2-.2, y0=.18, g=hoseCab(p, fx,y0+.45,fz+.13, Math.PI, {w:1.1,h:1.3,d:.26});
+    buildHoseStand({TF}, g, {w:1.1,d:.26,y0:.45,side:-1,py:.45});
   }
   const lx=ib+.36, lz=Z+17+1.5, lh=11;   // นอกทางเท้า ฝั่งตะวันตก                                // เสาไฟกิ่งคู่
   lampPole(p, lx,lz, 0, true, lh);
@@ -1912,7 +1913,7 @@ function buildingBack(p){
       span(p, M.white, rx,xb-.02, ry-.02,ry, zp,rz0);                                                            // ฝ้าใต้ชายคา
       for(let z=zp+1.0;z+1.6<rz0-.3;z+=1.75){ span(p, M.louv, rx,rx+.03, .45,ry-.45, z,z+1.6); for(const zz of [z,z+1.56]) span(p, M.white, rx,rx+.05, .45,ry-.45, zz,zz+.04); }   // แผงเกล็ดระบายอากาศบนผนังที่ยุบเข้าไป
       const hz=rz0-.45, hr=std(0xb3242a,.5,.1);                                                                    // ตู้สายฉีดน้ำดับเพลิงแดงข้างประตู ท่อแดงลงพื้น
-      span(p, hr, rx+.05,rx+.35, .55,1.35, hz-.3,hz+.3); span(p, M.white, rx+.35,rx+.36, .75,1.15, hz-.2,hz+.2);
+      hoseCab(p, rx+.05,.55,hz, Math.PI/2, {w:.6,h:.8,d:.3});
       cyl(p, hr, .05,.55, rx+.2,.28,hz); bar(p, hr, V(rx+.2,.1,hz), V(rx+.6,.1,hz+.3), .05);
       for(const z of [zp+.6,(zp+rz0)/2]) span(p, M.white, rx+.6,rx+.9, ry-.03,ry-.02, z-.25,z+.25); }            // โคมไฟใต้ชายคา
     S2(B, xa,xb, ah-.55,ah, za,zp);
@@ -2533,7 +2534,7 @@ function buildingBack(p){
     bar(p, M.galv, V(nb1+.85,yp+.9,ze0+.95), V(nb1+2.2,.95,ze0+.95), .025);
     { const pl=std(0x3e7a34,.8,0); span(p, std(0xb5652f,.8,0), nb1+2.6,nb1+3.0, 0,.4, ze0-.9,ze0-.5); for(let i=0;i<6;i++){ const a=i*1.05; bar(p, pl, V(nb1+2.8,.4,ze0-.7), V(nb1+2.8+Math.cos(a)*.35,1.1,ze0-.7+Math.sin(a)*.35), .03); } }
     // ด้านหน้า ฝั่ง nb0: ตู้ดับเพลิงแดง ท่อระบายน้ำ
-    span(p, M.red, nb0+6.4,nb0+6.8, 1.25,1.75, cf-.08,cf); span(p, M.white, nb0+6.47,nb0+6.73, 1.4,1.6, cf-.09,cf-.08);
+    hoseCab(p, nb0+6.6,1.0,cf, Math.PI, {w:.6,h:.75,d:.2,hose:'hoseB'});
     for(const x of [nb0+.35,ex0-.25]) cyl(p, M.white, .05,h2, x,h2/2,cp-.08);                                    // ท่อน้ำฝน
     // ท่อลมใหญ่แนวตั้งที่มุม nb0 ด้านหน้า ขึ้นไปเลี้ยวเข้าดาดฟ้า
     { const dx=nb0-.55, dz=cf+.9, dm=std(0xd6dadd,.45,.6);
