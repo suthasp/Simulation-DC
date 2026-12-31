@@ -10,7 +10,7 @@ import { createTrees, tileUV, TILES } from './trees';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
-import { buildGdb, GDB, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
+import { buildGdb, GDB, buildGb17, GB17, panel17Canvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
 import { buildGenFront, lichenCanvas } from './genFront';
 import { buildWest, moldCanvas } from './westSide';
@@ -543,7 +543,8 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
 // ตู้ GDB ของ GEN No.5/No.6 (switchgear.js): สีครีม แผ่นเจาะรู กระจกสะท้อน หน้าปัด ไฟสถานะ รางสายสังกะสี
 { const gl=std(0xffffff,.08,.1,tex(glareCanvas(cv)),0,{transparent:true,depthWrite:false}), wr=std(0xffffff,.8,0,tex(stencilCanvas(cv)),0,{transparent:true,depthWrite:false}), lit=(b,k)=>std(b,.35,0,null,0,{emissive:k,emissiveIntensity:.6}); gl.userData.noCast=wr.userData.noCast=true;
   Object.assign(TFM, {gbC:std(0xb2af9d,.5,.05,gSoft,3), gbI:std(0x86867a,.65,.05), gbP:std(0xb2af9d,.55,.05,tex(holeCanvas(cv),true)), gbK:std(0x17191b,.6,.1), gbB:std(0x3b4247,.55,.1), gbG:gl, gbW:wr, gbA:std(0xffffff,.45,0,tex(panelCanvas(cv))), gbR:std(0x9e0f18,.5,0),
-    gbT:std(0xffffff,.42,.45,tex(trayCanvas(cv),true),0,{side:THREE.DoubleSide}), gbS:std(0x9ba1a4,.42,.55,null,0,{side:THREE.DoubleSide}), gbF:std(0x3f9e3c,.3,0,gSoft,2), gbg:std(0x1f7a3c,.3,0), gbr:std(0x9c1c22,.3,0), gby:std(0xc79a1e,.3,0), gbGL:lit(0x003008,0x00c81e), gbRL:lit(0x3c0000,0xf00004), gbYL:lit(0x3c2a00,0xd89000)}); }
+    gbT:std(0xffffff,.42,.45,tex(trayCanvas(cv),true),0,{side:THREE.DoubleSide}), gbS:std(0x9ba1a4,.42,.55,null,0,{side:THREE.DoubleSide}), gbF:std(0x3f9e3c,.3,0,gSoft,2), gbg:std(0x1f7a3c,.3,0), gbr:std(0x9c1c22,.3,0), gby:std(0xc79a1e,.3,0), gbGL:lit(0x003008,0x00c81e), gbRL:lit(0x3c0000,0xf00004), gbYL:lit(0x3c2a00,0xd89000),
+    gcC:std(0x8e907d,.5,.05,gSoft,3), gcK:std(0x1c1f23,.5,.1), gcP:std(0x83856f,.55,.05,tex(holeCanvas(cv),true)), gcQ:std(0x24282d,.55,.1,tex(holeCanvas(cv),true)), gcR:std(0x5e1712,.5,0), gcB:std(0x1d2a55,.3,0), gcD:std(0x83898b,.45,.5,gSoft,.7), gcA:std(0xffffff,.45,0,tex(panel17Canvas(cv)))}); }
 const TF = createTransformerParts(TFM);
 // ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
@@ -2052,11 +2053,13 @@ function buildingBack(p){
       // ท่อไอเสีย เครื่องละ 2 ท่อ (เทอร์โบซ้าย-ขวา): ท่ออ่อนแล้วขึ้นแนวเพดาน วิ่งออกผนังเกล็ดฝั่งลานจอด ไปต่อท่อด้านนอก (GX เรียงตาม z ใช้ต่อในส่วนท่อด้านนอก)
       for(const [x,z] of [[xt5,z5],[xt6,z6],[xt7,z7]]) for(const s of [-1,1]){ cyl(p, M.galv, .14,.3, x,2.66,z+s*.36); GX.push([x,z+s*.36]); }
       // ตู้ GB และกล่องแบตเตอรี่ BB
-      for(const [t,x0,x1,z0,z1] of [['GB.17',15.8,16.6,z7-1.85,z7-.95],['GB.16',15.8,16.6,z6-2.25,z6-1.45],['GB.15',ix1-3.7,ix1-2.5,iz0,iz0+.35]]){   // GB.15 ชิดผนังทิศใต้ ถัดจากชุดปั๊มน้ำมันถัง GEN No.5 (ix1-2.5 = ขอบตู้ด้านปั๊ม)
+      for(const [t,x0,x1,z0,z1] of [['GB.16',15.8,16.6,z6-2.25,z6-1.45],['GB.15',ix1-3.7,ix1-2.5,iz0,iz0+.35]]){   // GB.15 ชิดผนังทิศใต้ ถัดจากชุดปั๊มน้ำมันถัง GEN No.5 (ix1-2.5 = ขอบตู้ด้านปั๊ม)
         const gx0=x0, gx1=x1;
         span(p, M.cab, gx0,gx1, 0,2.1, z0,z1); span(p, M.cabD, gx0-.01,gx1+.01, 2.05,2.12, z0-.01,z1+.01);
         if(t==='GB.15') tag(t,'',.6,.19, (gx0+gx1)/2,1.75,z1+.005, 0); else { span(p, D, gx1,gx1+.01, .3,1.9, (z0+z1)/2-.01,(z0+z1)/2+.01); tag(t,'',.6,.19, gx1+.012,1.75,(z0+z1)/2, Math.PI/2); } }
       for(const [t,x0,z0] of [['BB.17',15.12,z7-1.85],['BB.16',13.9,z6-2.05]]){ span(p, D, x0,x0+.62, 0,.62, z0,z0+.55); span(p, lbl, x0+.62,x0+.63, .3,.52, z0+.1,z0+.4); }
+      // ตู้ GB17/GB.18 ของ GEN No.7 (switchgear.js): หลังตู้หันเข้าเครื่อง พ้นท่อน้ำมัน l6 และแท่นปูน GEN No.6/7  หน้าตู้หันทิศตะวันตก
+      { const up=.1, xf=15.86+GB17.D, zN=z7-.3, g=spotAt(p, xf,up,zN); g.rotation.y=Math.PI/2; span(p, TFM.gbF, 15.81,xf+.14, 0,up, zN-GB17.W-.05,zN+.06); buildGb17({TF}, g, {top:ah-.03-FL-up}); }
       // ตู้ไฟฟ้า 2 ตู้ชิดผนังปลายอาคาร
       // ตู้ GDB แถวเดียว 5 ช่อง (GB.15 / TIE GB.56 / GB.16) ตั้งระหว่าง GEN No.5 กับ No.6 หน้าตู้หันไปทาง No.5 (switchgear.js)
       { const zf=z6-2.625, xr=13.86, up=.1, g=spotAt(p, xr,up,zf); g.rotation.y=Math.PI;                       // zf = แนวหน้าตู้  xr = ปลายตู้ด้าน BB.16 (ทิศตะวันตก)

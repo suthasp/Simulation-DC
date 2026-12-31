@@ -49,27 +49,50 @@ export const panelCanvas = (cv) => cv(1024, 1024, (c) => {
   at('sw', (w, h) => { R('#eceeea', 0, 0, w, h); R('#8e9696', 14, 10, 24, 6); R('#8e9696', 82, 10, 24, 6); });
 });
 
+/** ลายเฉพาะตู้ GB17 / GB.18: เบรกเกอร์รุ่นใหม่จอเรืองแสง โลโก้ ป้าย สติกเกอร์ DANGER เอกสารในซองใส เทปเขียนมือ (ภาพ 1024×1024) */
+const ART17 = { mtz: [0, 0, 640, 620], sefa: [650, 0, 200, 170], danger: [860, 0, 150, 300], n17: [650, 180, 200, 76], n7: [650, 266, 200, 66], acbg: [650, 342, 200, 66], out: [650, 418, 200, 66], arrow: [650, 494, 200, 86], doc: [0, 630, 440, 350], tape: [450, 630, 440, 140], pouch: [450, 780, 220, 230], relay: [690, 780, 170, 180], tag: [870, 310, 140, 40] };
+export const panel17Canvas = (cv) => cv(1024, 1024, (c) => { const r = seq(1717), at = (k, f) => { const [x, y, w, h] = ART17[k]; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); f(w, h); c.restore(); }, R = (s, x, y, w, h) => { c.fillStyle = s; c.fillRect(x, y, w, h); }, T = (t, x, y, f, s, m) => { c.font = f; c.fillStyle = s; c.fillText(t, x, y, m); };
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  at('mtz', (w, h) => { R('#2b3336', 0, 0, w, h); R('#111618', 46, 26, 552, 460); R('#20282a', 58, 38, 528, 436); R('#1a2123', 172, 70, 250, 404); R('#10171a', 424, 60, 40, 414); R('#262f31', 470, 60, 112, 414);
+    R('#5c6864', 70, 158, 94, 312); R('#22292a', 76, 166, 82, 146); R('#c8f000', 104, 184, 30, 14); R('#7fbf12', 90, 188, 10, 8); R('#dce9f4', 92, 212, 50, 62); R('#39536b', 96, 222, 40, 4); R('#7c8d9b', 96, 236, 34, 4); R('#7c8d9b', 96, 250, 26, 4); c.fillStyle = '#0f1415'; for(const [x, y, q] of [[92, 334, 11], [142, 334, 11], [117, 322, 9], [117, 346, 9]]){ c.beginPath(); c.arc(x, y, q, 0, 7); c.fill(); } R('#87948f', 80, 420, 50, 6); R('#dfe6e2', 134, 418, 24, 7);
+    R('#0d1213', 196, 96, 56, 62); R('#0d1213', 276, 82, 14, 76); R('#0d1213', 306, 82, 14, 76); R('#c4382c', 262, 166, 62, 44); T('O', 293, 186, '700 26px Arial', '#ffece8'); R('#0b0f10', 344, 166, 44, 44); T('I', 366, 186, '700 26px Arial', '#e6ecea'); R('#c4ccc8', 262, 258, 44, 9); R('#e9eeec', 354, 256, 42, 11);
+    c.strokeStyle = 'rgba(130,170,146,.3)'; for(let i = 0; i < 16; i++){ c.lineWidth = 3 + r() * 8; let x = 186 + r() * 220, y = 280 + r() * 150; c.beginPath(); c.moveTo(x, y); for(let j = 0; j < 3; j++){ x += (r() - .5) * 44; y += r() * 34; c.lineTo(x, y); } c.stroke(); }   // แสงสะท้อนบนฝาพลาสติก
+    T('Schneider', 358, 424, '700 21px Arial', '#e2ebe6'); T('Electric', 368, 442, '12px Arial', '#b3c0ba'); R('#3f8f5a', 480, 412, 74, 26); R('#dfeee4', 482, 440, 70, 12); for(let i = 0; i < 6; i++) R('#66736f', 482, 236 + i * 15, 30 + r() * 50, 3);
+    R('#141a1b', 50, 520, 548, 74); R('#232b2d', 58, 527, 532, 60); c.fillStyle = '#dfe5e2'; c.beginPath(); c.ellipse(282, 552, 11, 15, .3, 0, 7); c.fill(); c.fillStyle = '#0a0d0e'; c.beginPath(); c.arc(330, 554, 17, 0, 7); c.fill(); R('#c9d1cd', 388, 540, 24, 8); R('#7f8b87', 410, 548, 30, 6); });
+  at('sefa', (w, h) => { R('#c9ccca', 0, 0, w, h); R('#15171b', 7, 7, w - 14, h - 14); c.fillStyle = '#1e3f86'; c.strokeStyle = '#dbe2ee'; c.lineWidth = 6; c.beginPath(); c.ellipse(w / 2, h / 2, 84, 66, 0, 0, 7); c.fill(); c.stroke(); T('SEFA', w / 2 + 8, h / 2 - 8, '900 48px Arial', '#ffffff', 120); R('#b5262b', 34, h / 2 - 14, 18, 5); R('#c5d0e6', 44, h / 2 + 24, 112, 5); });
+  at('danger', (w, h) => { R('#17181c', 0, 0, w, h); R('#c8202b', 4, 4, w - 8, 44); T('⚠ DANGER', w / 2, 28, '800 25px Arial', '#ffffff', w - 18); R('#f6f6f4', 6, 50, w - 12, 116); c.strokeStyle = c.fillStyle = '#101114'; c.lineCap = 'round'; c.beginPath(); c.arc(88, 72, 10, 0, 7); c.fill(); const L = (q, ...P) => { c.lineWidth = q; c.beginPath(); P.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.stroke(); }; L(17, [84, 92], [66, 122]); L(9, [84, 90], [112, 104], [124, 84]); L(9, [80, 92], [56, 88], [40, 98]); L(10, [66, 122], [96, 134], [86, 156]); L(10, [64, 124], [40, 154]); L(4, [16, 74], [30, 84], [26, 90], [42, 98]);
+    ['Hazardous Voltage.', 'Will shock, burn,', 'or cause death.', 'Do not touch', 'until ALL power', 'is disconnected.'].forEach((t, i) => T(t, w / 2, 184 + i * 20, '700 15px Arial', '#f1f1ef', w - 14)); });
+  const plate_ = (k, t, f) => at(k, (w, h) => { R('#eceeea', 0, 0, w, h); c.strokeStyle = '#a9aca8'; c.lineWidth = 3; c.strokeRect(1, 1, w - 2, h - 2); t.forEach((l, i) => T(l, w / 2, h * (i + .5) / t.length + 2, f, '#34393b', w - 62)); for(const x of [15, w - 15]){ c.fillStyle = '#17191a'; c.beginPath(); c.arc(x, h / 2, 7, 0, 7); c.fill(); } });
+  plate_('n17', ['GB17'], '700 40px "Arial Narrow",Arial'); plate_('n7', ['GEN-7'], '700 36px "Arial Narrow",Arial'); plate_('acbg', ['ACB-G5'], '700 36px "Arial Narrow",Arial'); plate_('out', ['TO GB.18'], '700 32px "Arial Narrow",Arial'); plate_('arrow', ['INCOMING', '(GB17)'], '700 28px "Arial Narrow",Arial');
+  at('doc', (w, h) => { R('#d3d2c6', 0, 0, w, h); c.save(); c.translate(48, 34); c.rotate(-.02); R('#cfc0cb', 0, 0, 358, 280); c.fillStyle = 'rgba(70,60,84,.75)'; for(let i = 0; i < 15; i++) for(let x = 14, y = 18 + i * 17; x < 330;){ const l = 12 + r() * 58; if(r() < .7) c.fillRect(x, y, Math.min(l, 344 - x), 3); x += l + 9; } c.strokeStyle = 'rgba(70,60,84,.6)'; c.lineWidth = 2; for(const y of [32, 118, 220]){ c.beginPath(); c.moveTo(8, y); c.lineTo(350, y); c.stroke(); } c.strokeRect(236, 118, 114, 60); c.restore();
+    for(let i = 0; i < 13; i++){ let x = 30 + r() * 390, y = r() * 120; c.strokeStyle = `rgba(255,255,255,${.35 + r() * .5})`; c.lineWidth = 1 + r() * 4; c.beginPath(); c.moveTo(x, y); for(let j = 0; j < 5; j++){ x += (r() - .45) * 14; y += 20 + r() * 36; c.lineTo(x, y); } c.stroke(); } });
+  at('tape', (w, h) => { R('#b9b596', 0, 0, w, h); for(let i = 0; i < 30; i++) R(`rgba(${r() < .5 ? '232,228,206' : '132,128,102'},${.1 + r() * .25})`, r() * w, 0, 2 + r() * 14, h); R('rgba(245,243,228,.7)', 0, 0, 22, h); R('rgba(245,243,228,.7)', w - 26, 0, 26, 74); c.save(); c.translate(w / 2, h / 2 + 4); c.rotate(-.03); T('GB.18', 0, 0, '84px "Segoe Print","Comic Sans MS",cursive', '#6d4a52'); c.restore(); });
+  at('pouch', (w, h) => { R('#b4b2a0', 0, 0, w, h); for(let i = 0; i < 60; i++){ c.strokeStyle = `rgba(${r() < .6 ? '240,240,228' : '110,106,88'},${.15 + r() * .4})`; c.lineWidth = 1 + r() * 3; const x = r() * w, y = r() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 90, y + (r() - .5) * 50); c.stroke(); } R('rgba(120,112,88,.55)', 0, 48, w, 26); });
+  at('relay', (w, h) => { R('#1a1c1f', 0, 0, w, h); R('#2c3034', 10, 10, w - 20, 52); R('#0e0f11', 18, 70, w - 36, 92); const g = c.createLinearGradient(0, 84, 0, 164); g.addColorStop(0, 'rgba(120,0,6,.25)'); g.addColorStop(1, '#ff2030'); c.fillStyle = g; c.fillRect(18, 84, w - 36, 80); R('#ff8c92', 24, 154, w - 48, 6); });
+  at('tag', (w, h) => { R('#e4e6e0', 0, 0, w, h); R('#7d8482', 20, 16, w - 40, 7); });
+});
+
 // ───────── เครื่องมือสร้าง ─────────
 /** สี่เหลี่ยมมุมมนใน Path/Shape */
 const rr = (S, x0, x1, y0, y1, r) => { S.moveTo(x0 + r, y0); S.lineTo(x1 - r, y0); S.absarc(x1 - r, y0 + r, r, -PI / 2, 0); S.lineTo(x1, y1 - r); S.absarc(x1 - r, y1 - r, r, 0, PI / 2); S.lineTo(x0 + r, y1); S.absarc(x0 + r, y1 - r, r, PI / 2, PI); S.lineTo(x0, y0 + r); S.absarc(x0 + r, y0 + r, r, PI, PI * 1.5); return S; };
 const plate = (S, t) => new THREE.ExtrudeGeometry(S, { depth: t, bevelEnabled: false, curveSegments: 5 });
 /** แผ่นลายจาก ART กว้าง w สูง h กลางที่ (x, y, z) หันไป +z */
-function art(q, k, w, h, x, y, z){ const [a, b, c, d] = ART[k], g = new THREE.PlaneGeometry(w, h), U = g.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, (a + c * U.getX(i)) / 1024, 1 - (b + d * (1 - U.getY(i))) / 1024); q.put('gbA', g, V(x, y, z)); }
+function art(q, k, w, h, x, y, z){ const o = ART17[k], [a, b, c, d] = o || ART[k], g = new THREE.PlaneGeometry(w, h), U = g.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, (a + c * U.getX(i)) / 1024, 1 - (b + d * (1 - U.getY(i))) / 1024); q.put(o ? 'gcA' : 'gbA', g, V(x, y, z)); }
 /** แถบเจาะรูระยะ p */
-function perf(q, x0, x1, y0, y1, z, p = .0255){ const n = Math.max(1, Math.round((x1 - x0) / p)), m = Math.max(1, Math.round((y1 - y0) / p)), g = new THREE.PlaneGeometry(x1 - x0, y1 - y0), U = g.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, U.getX(i) * n, U.getY(i) * m); q.put('gbP', g, V((x0 + x1) / 2, (y0 + y1) / 2, z)); }
+function perf(q, x0, x1, y0, y1, z, p = .0255, m17 = 'gbP'){ const n = Math.max(1, Math.round((x1 - x0) / p)), m = Math.max(1, Math.round((y1 - y0) / p)), g = new THREE.PlaneGeometry(x1 - x0, y1 - y0), U = g.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, U.getX(i) * n, U.getY(i) * m); q.put(m17, g, V((x0 + x1) / 2, (y0 + y1) / 2, z)); }
 /** ผิวตามแนวเส้น P = [z, y][] : จุดซ้าย-ขวาจาก f(i, จุด, ทิศตั้งฉาก) */
 function ribbon(P, f, u = 1, L = 1){ const A = [], U = [], I = []; let s = 0; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; if(i) s += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); const [c, d] = f(p, n); A.push(...c, ...d); U.push(0, s / L, u, s / L); if(i){ const k = i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }
 
 /** บานประตู: ช่องกระจก W = [x0, x1, y0, y1][] ขอบยางดำ กระจกสะท้อน มือจับฝังดำ */
-function door(q, x0, x1, y0, y1, W, hx, hy){
-  const S = new THREE.Shape(); rr(S, x0 + .003, x1 - .003, y0 + .003, y1 - .003, .004); for(const [a, b, c, d] of W) S.holes.push(rr(new THREE.Path(), a, b, c, d, .028)); q.put('gbC', plate(S, .02), V(0, 0, -.002));
+function door(q, x0, x1, y0, y1, W, hx, hy, m = 'gbC'){
+  const S = new THREE.Shape(); rr(S, x0 + .003, x1 - .003, y0 + .003, y1 - .003, .004); for(const [a, b, c, d] of W) S.holes.push(rr(new THREE.Path(), a, b, c, d, .028)); q.put(m, plate(S, .02), V(0, 0, -.002));
   for(const [a, b, c, d] of W){ const G = rr(new THREE.Shape(), a - .011, b + .011, c - .011, d + .011, .036); G.holes.push(rr(new THREE.Path(), a + .009, b - .009, c + .009, d - .009, .022)); q.put('gbK', plate(G, .03), V(0, 0, -.004)); q.put('gbG', new THREE.PlaneGeometry(b - a, d - c), V((a + b) / 2, (c + d) / 2, .006)); }
   q.rbox('gbK', hx - .017, hx + .017, hy - .078, hy + .078, .016, .026, .004); q.rbox('dark', hx - .011, hx + .011, hy - .04, hy + .05, .024, .036, .004); q.rod('zinc', V(hx, hy + .062, .025), V(hx, hy + .062, .029), .007, 12); q.rbox('chrome', hx - .01, hx + .01, hy - .07, hy - .043, .024, .032, .003);
 }
 /** เบรกเกอร์ในตู้ กลางที่ (x, y) */
-function breaker(q, x, y, w = .37, h = .4){
-  q.span('gbB', x - w / 2, x + w / 2, y - h / 2, y + h / 2, -.1, -.05); art(q, 'acb', w, h, x, y, -.049); const X = (u) => x + (u / 640 - .5) * w, Y = (v) => y + (.5 - v / 704) * h;
+function breaker(q, x, y, w = .37, h = .4, k = 'acb'){
+  q.span('gbB', x - w / 2, x + w / 2, y - h / 2, y + h / 2, -.1, -.05); art(q, k, w, h, x, y, -.049); const X = (u) => x + (u / 640 - .5) * w, Y = (v) => y + (.5 - v / 704) * h;
   for(const [a, b, c, d] of [[0, 640, 0, 18], [0, 640, 686, 704], [0, 18, 0, 704], [622, 640, 0, 704]]) q.span('gbB', X(a), X(b), Y(d), Y(c), -.05, -.041);   // ขอบกรอบ
   q.rbox('dark', X(424), X(454), Y(330), Y(130), -.05, -.036, .004); q.rod('dark', V(X(344), Y(580), -.05), V(X(344), Y(580), -.04), .009, 12);
 }
@@ -122,4 +145,37 @@ export function buildGdb({ TF }, root, { top, long }){
   q.span('white', 2.18, 2.25, H, top + .11, -.32, -.27); q.end(p);
   { const g = TF.begin(), z0 = .34, z1 = .86, L = long[1] - long[0], y = top - .02, f = new THREE.PlaneGeometry(z1 - z0, L), U = f.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, U.getX(i) * 2, U.getY(i) * Math.round(L / .2)); f.rotateX(PI / 2).rotateY(PI / 2); g.put('gbT', f, V((long[0] + long[1]) / 2, y, (z0 + z1) / 2));
     for(const z of [z0, z1]) g.span('gbS', long[0], long[1], y - .012, y + .08, z - .002, z + .002); for(let k = 0; k < 6; k++) g.span('gbK', long[0], long[1], y + .012, y + .055, z0 + .05 + k * .078, z0 + .095 + k * .078); for(let X = long[0] + .5; X < long[1]; X += 1.8) for(const z of [z0 - .02, z1 + .02]) g.rod('zinc', V(X, y - .03, z), V(X, top + .11, z), .006, 6), g.span('zinc', X - .02, X + .02, y - .035, y - .012, z0 - .03, z1 + .03); g.end(p); }
+}
+
+/** ตู้ GB17 / GB.18 ของ GEN No.7 แบบรูปถ่าย: 3 ช่อง (ประตูกระจก+เบรกเกอร์ 2 ตัว / ประตูทึบ GB17 / ประตูทึบขอบดำ) แกนเดียวกับ buildGdb  top = ระดับใต้ฝ้า (จากก้นตู้) */
+const C17 = [.825, .41, .4];
+export const GB17 = { W: C17.reduce((a, b) => a + b, 0), D: .7, H: 2.2 };
+export function buildGb17({ TF }, root, { top }){
+  const q = TF.begin(), { W, D, H } = GB17, yD = .16, yM = 1.658, yT = 2.089, C = 'gcC', K = 'gcK', a1 = C17[0], a2 = a1 + C17[1], X = (k) => a1 * k, z = .0183, Z = .0186;
+  // โครงตู้ ฐาน แผงด้านในหลังประตูกระจก
+  q.span(C, 0, W, .03, H, -D, -.125); q.span(C, a1, W, .03, H, -.125, -.004); q.span(C, 0, .02, .03, H, -.125, -.002); q.span(C, a1 - .02, a1, .03, H, -.125, -.002); for(const [y0, y1] of [[.03, yD], [yM - .02, yM + .02], [yT, H]]) q.span(C, 0, a1, y0, y1, -.125, -.004);
+  q.span('gbI', .02, a1 - .02, yD, yM - .02, -.125, -.1); q.span('gbI', .02, a1 - .02, yM + .02, yT, -.125, -.064); q.rbox(C, -.005, a2 - .002, H, H + .012, -D - .005, .017, .004); q.rbox(K, a2 + .002, W + .005, H, H + .012, -D - .005, .017, .004);
+  q.span(C, .025, W - .025, 0, .06, -D + .02, -.012); for(const x of [.05, .075, a1 - .05, a1 - .025, a1 + .03, a1 + .055, a2 - .055, a2 - .03, a2 + .03, a2 + .055, W - .075, W - .05]) q.nut(V(x, .03, -.012), V(0, 0, 1), .009);
+  // แผ่นเจาะรูบน-ล่างทีละช่อง และประตู
+  [[0, a1, C, 'gcP', .86], [a1, a2, C, 'gcP', .72], [a2, W, K, 'gcQ', .72]].forEach(([a, b, m, h, e]) => { q.span(m, a + .003, b - .003, yT + .006, H - .001, -.004, .016); perf(q, a + .01, a + (b - a) * e, yT + .012, H - .01, .0172, .0245, h); q.span(m, a + .003, b - .003, .058, yD - .005, -.004, .016); perf(q, a + .01, b - .01, .062, yD - .008, .0172, .0245, h); });
+  for(const x of [a1, a2]) q.span('dark', x - .003, x + .003, .06, H, -.004, .008); for(const [y, b] of [[yM, a1], [yT + .001, W], [yD - .002, W]]) q.span('dark', .003, b - .003, y - .003, y + .003, -.004, .004);
+  const U = [X(.155), X(.84), 1.732, 2.005], A = [X(.16), X(.845), 1.12, 1.59], B = [X(.17), X(.85), .351, .796]; door(q, 0, a1, yM, yT, [U], X(.085), 1.873, C); door(q, 0, a1, yD, yM, [A, B], X(.09), .88, C); door(q, a1, a2, yD, yT, [], a1 + C17[1] * .17, 1.09, C); door(q, a2, W, yD, yT, [], a2 + C17[2] * .19, 1.1, C);
+  // เบรกเกอร์ 2 ตัว ป้าย และพวงกุญแจที่ตัวบน
+  const ba = X(.55), bb = X(.56); breaker(q, ba, 1.343, .345, .35); breaker(q, bb, .622, .335, .33, 'mtz'); art(q, 'n7', .05, .0165, ba, 1.538, -.098); art(q, 'acbg', .05, .0165, ba + .01, 1.146, -.047); art(q, 'out', .05, .0165, bb, .436, -.098);
+  { const x = ba - .075, y = 1.37; q.rod('zinc', V(x, y, -.05), V(x, y, -.034), .008, 12); q.wire('dark', [V(x, y + .02, -.036), V(x - .006, y - .02, -.032), V(x + .002, y - .045, -.034)], .0022, 10); q.rod('chrome', V(x, y - .055, -.036), V(x, y - .055, -.033), .009, 14); q.span('chrome', x - .003, x + .003, y - .095, y - .06, -.036, -.033); }
+  // เส้นไดอะแกรม: แดงคล้ำบนช่องซ้าย แดงสดบนช่อง GB17 มีสะพานโค้งข้ามจุดแดง และลูกศรขึ้น
+  const red = (x0, x1, y0, y1, d = z, m = 'gcR') => q.span(m, x0, x1, y0, y1, d, d + .0012), v = X(.49), yh = .835, hx = X(.795), hr = .033, t = .005; red(v - t, v + t, B[3] + .012, A[2] - .012); red(v, hx - hr + t, yh - t, yh + t); red(hx + hr - t, a1 - .004, yh - t, yh + t); red(ba - t, ba + t, 1.548, A[3], -.099); red(bb - t, bb + t, B[2], .426, -.099);
+  { const S = new THREE.Shape(); S.absarc(0, 0, hr + t, 0, PI); S.absarc(0, 0, hr - t, PI, 0, true); q.put('gcR', new THREE.ShapeGeometry(S, 20), V(hx, yh, z + .001)); q.put('gbR', new THREE.CircleGeometry(.0125, 24), V(hx, yh + .008, z + .001)); }
+  { const x = a1 + C17[1] * .5; red(a1 + .004, x + t, yh - t, yh + t, z, 'gbR'); red(x - t, x + t, yh, 1.035, z, 'gbR'); q.put('gbR', new THREE.ShapeGeometry(new THREE.Shape([[-.021, 1.03], [.021, 1.03], [0, 1.072]].map(([a, b]) => new THREE.Vector2(a, b)))), V(x, 0, z + .0008)); art(q, 'arrow', .05, .0215, x, .985, z + .002); }
+  // ป้าย โลโก้ สติกเกอร์ เอกสาร เทปเขียนมือ
+  art(q, 'n17', .084, .032, a2 - .055, 2.062, Z); art(q, 'sefa', .088, .075, a2 - .058, 2.146, Z); art(q, 'danger', .048, .096, X(.09), .748, Z); art(q, 'danger', .048, .096, a1 + C17[1] * .17, .96, Z); art(q, 'blue', .05, .028, .03, 1.632, Z);
+  q.span('gbI', a2 + .076, a2 + .312, 1.366, 1.556, .018, .0195); art(q, 'doc', .236, .19, a2 + .194, 1.461, .0205); art(q, 'tape', .18, .055, X(.5), .272, Z); art(q, 'pouch', .088, .125, .05, 1.425, Z);
+  // แผงมิเตอร์หลังกระจกบน
+  const ly = 1.888, T = -.0635; [['white', .27], ['gby', .34], ['gbg', .407], ['gbGL', .476], ['gbr', .544], ['gby', .613], ['gbr', .68], ['gby', .75], ['gcB', .815]].forEach(([m, k]) => lamp(q, m, X(k), ly)); for(const k of [.34, .75]) art(q, 'tag', .04, .0095, X(k), 1.93, T); art(q, 'tag', .045, .01, X(.553), 1.752, T);
+  q.rbox('dark', X(.35) - .046, X(.35) + .046, 1.752, 1.844, -.064, -.045, .004); art(q, 'am', .086, .086, X(.35), 1.798, -.0445); for(const k of [.476, .615]){ art(q, 'sw', .042, .046, X(k), 1.806, T); q.rod('dark', V(X(k), 1.806, T), V(X(k), 1.806, T + .018), .0125, 14); q.put('dark', new THREE.BoxGeometry(.008, .032, .012), V(X(k), 1.812, T + .022), Q(0, 0, .5)); }
+  q.rbox('dark', X(.75) - .046, X(.75) + .046, 1.75, 1.852, -.064, -.036, .004); art(q, 'relay', .084, .094, X(.75), 1.801, -.0355); q.span('gbRL', X(.75) - .034, X(.75) + .034, 1.757, 1.762, -.036, -.0335);
+  // กล่องท่อสังกะสีครอบบัสบาร์ขึ้นฝ้า และท่อร้อยสายหลังตู้
+  { const x0 = X(.5), x1 = X(.965), z0 = -.55, z1 = -.2; q.span('gcD', x0, x1, H + .01, top, z0, z1); for(let y = H + .155; y < top; y += .62) q.rbox('gcD', x0 - .018, x1 + .018, y, y + .035, z0 - .018, z1 + .018, .003), q.span('dark', x0 - .012, x1 + .012, y + .015, y + .019, z0 - .019, z1 + .019); q.rbox('gcD', x0 - .02, x1 + .02, H + .01, H + .03, z0 - .02, z1 + .02, .003); for(const x of [x0 + .03, (x0 + x1) / 2, x1 - .03]) q.nut(V(x, H + .172, z1 + .018), V(0, 0, 1), .006); }
+  for(const [k, r] of [[.12, .045], [.32, .028], [.44, .028]]){ const x = a1 + .02 + k; q.rod('coV', V(x, H + .01, -.4), V(x, top, -.4), r, 14); q.rod('zinc', V(x, H + .012, -.4), V(x, H + .04, -.4), r + .012, 14); } for(const x of [a2 + .2, a2 + .27]) q.span('coT', x, x + .04, H + .012, top, -.46, -.42);
+  q.end(root);
 }
