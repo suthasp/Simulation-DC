@@ -14,7 +14,7 @@ import { buildGdb, GDB, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, pane
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
 import { buildGenFront, lichenCanvas } from './genFront';
 import { buildWest, moldCanvas } from './westSide';
-import { buildSouth, buildSouthRamp, rampCanvas, buildHump, humpCanvas, peelRedCanvas, oldFilmCanvas, wireCanvas } from './southSide';
+import { buildSouth, buildSouthRamp, rampCanvas, buildHump, buildDrain, humpCanvas, peelRedCanvas, oldFilmCanvas, wireCanvas } from './southSide';
 import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
@@ -2839,7 +2839,7 @@ function building(p){
   const c = box(p, M.bldgD, 6.5,.05,2.4, 5.26,4.85,z0-1.1); c.rotation.x=-.2;
   for(const x of [2.26,4.26,6.26,8.26]){ tube(p, M.rust, [V(x,4.2,z0),V(x,4.53,z0-2.1)], .04, 1); tube(p, M.rust, [V(x,5.0,z0),V(x,4.57,z0-2.1)], .04, 1); }
   const n1=p.children.length;   // ชิ้นส่วนมุมตึกแบบรูปถ่าย (mscCorner.js) สร้างตามระดับใหม่แล้ว จึงต่อเข้าอาคารหลัง raiseMsc
-  { const g=spotAt(p, 0,0,z0); g.rotation.y=Math.PI; buildSouth({TF}, g, {f,UP,H:H+UP, xl:-nx,xr:-x0, yb:1.15, bays:[-2.9,1.8,6.5], hw:1.6, dock:[-2.6,9.9], door:[-FD.b,-FD.a,FD.y1], lift:-LIFT.a+.12}); buildSouthRamp({TF}, g, {xt:10.6,xc:-x0,xw:9.9,w:1.5,yg:.15,yb:1.15,zk:z0-22,xe:-x0+7.15}); buildHump({TF}, g, {x:21.25,w:.95,z0:z0-22+.03,z1:z0+DZ-4.4-.02,h:.075}); }   // ด้านทิศใต้ (southSide.js)
+  { const g=spotAt(p, 0,0,z0); g.rotation.y=Math.PI; buildSouth({TF}, g, {f,UP,H:H+UP, xl:-nx,xr:-x0, yb:1.15, bays:[-2.9,1.8,6.5], hw:1.6, dock:[-2.6,9.9], door:[-FD.b,-FD.a,FD.y1], lift:-LIFT.a+.12}); buildSouthRamp({TF}, g, {xt:10.6,xc:-x0,xw:9.9,w:1.5,yg:.15,yb:1.15,zk:z0-22,xe:-x0+7.15}); buildHump({TF}, g, {x:21.25,w:.95,z0:z0-22+.03,z1:z0+DZ-4.4-.02,h:.075}); buildDrain({TF}, g, {x:20.44,w:.3,z0:z0-22+.03,z1:z0+DZ-4.4-.02}); }   // ด้านทิศใต้ (southSide.js)
   buildStairs({TF}, p, {bx,fx,lx,ox,oz,z0,t,f,UP,r:1.05}); buildCornerWall({TF}, p, {x1:WW.sx,z0,xl:13.9,zr:s0,H:H+UP,yg:.158}); buildWest({TF}, p, {xw,ex,sx:WW.sx,s0,ZN,d,nb,cp:1.1,f,UP,H:H+UP,yf:1.15,gate:RAMP,cz:30.4}); buildRamp({TF}, p, {x0:WW.sx,x1:WW.ex, z0:28.8,z1:38.1,z2:s0, y0:.15,y1:1.17, H:H+UP});
   const corner=p.children.splice(n1);
   raiseMsc(p, n0); mscHollow(p, n0); for(const o of corner) p.children.push(o); mscGround(p); mscHollow(p, n0, F4_IN.concat(F2_IN, F3_IN, STW_IN)); f4Hall(p); f2Hall(p); f3Hall(p); stairWell(p); f4Caps(p, F4, F4_IN); f4Caps(p, F2, F2_IN); f4Caps(p, F3, F3_IN);   // อาคาร MSC ชั้น 1 / ชั้น 4 (ห้อง Server)

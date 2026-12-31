@@ -158,3 +158,17 @@ export function buildHump({ TF }, root, { x, w, z0, z1, h }){
   for(let i = 0; i < 26; i++){ const a = .05 + r() * .13; for(let j = 0; j < 4; j++) q.put('mfP', new THREE.PlaneGeometry(.012, a), V(x - w * .7 + r() * w * 1.4, a / 2, z0 - .012 + r() * .03), Q(0, r() * PI, (r() - .5) * .9)); }   // หญ้าชิดคันหิน
   q.end(root);
 }
+
+/** รางระบายน้ำขวางถนน ฝาตะแกรงเหล็กเป็นท่อน ๆ ละ 1 ม.  x = กึ่งกลาง, w = กว้างช่องราง, z0..z1 = ช่วงขวางถนน (ผิวถนน y = 0 ฝาเสมอผิว) */
+export function buildDrain({ TF }, root, { x, w, z0, z1 }){
+  const q = TF.begin(), r = seq(733), a = x - w / 2, b = x + w / 2, n = Math.round(z1 - z0), L = (z1 - z0) / n, top = .016;
+  q.span('coC', a - .13, b + .2, .001, .0085, z0, z1); q.span('coD', a, b, .008, .0095, z0, z1);                                   // ปูนรอบราง และความมืดในราง
+  for(const s of [a, b]){ q.span('coR', s - .012, s + .012, .001, top + .001, z0, z1); q.span('rust', s - .02, s - .012, .001, .0092, z0, z1); q.span('rust', s + .012, s + .02, .001, .0092, z0, z1); }   // เหล็กฉากรับฝา คราบสนิม
+  for(let k = 0; k < n; k++){ const c = z0 + k * L + .008, e = z0 + (k + 1) * L - .008, dy = (r() - .5) * .003, m = 'coR', m2 = Math.round((e - c) / .042);
+    q.span(m, a + .014, b - .014, .009, top + dy, c, c + .012); q.span(m, a + .014, b - .014, .009, top + dy, e - .012, e);
+    for(let i = 1; i < m2; i++) q.put(m, new THREE.BoxGeometry(w - .03, .006, .009), V(x, top - .004 + dy, c + (e - c) * i / m2), Q(0, (r() - .5) * .03, 0));                 // ซี่ตะแกรง
+    for(const s of [-1, 1]) q.span(m, x + s * w * .2 - .004, x + s * w * .2 + .004, .009, top + dy - .002, c, e); }
+  for(let i = 0; i < 34; i++){ const z = z0 + r() * (z1 - z0), R = .02 + r() * .05; q.put(r() < .8 ? 'soK' : 'coH', new THREE.CircleGeometry(R * .8, 7), V(a + R + r() * (w - 2 * R), .0102, z), Q(-PI / 2, 0, r() * 6)); }   // ดินและใบไม้ค้างในราง
+  for(let i = 0; i < 46; i++){ const z = r() < .45 ? z0 + r() * .5 : z0 + r() * (z1 - z0), X = r() < .5 ? a + .03 : a + r() * w, h = .025 + r() * .06; for(let j = 0; j < 4; j++) q.put('mfP', new THREE.PlaneGeometry(.01, h), V(X + (r() - .5) * .05, .008 + h / 2, z + (r() - .5) * .05), Q(0, r() * PI, (r() - .5) * 1.1)); }   // หญ้าแทรก
+  q.end(root);
+}
