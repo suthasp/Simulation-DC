@@ -66,6 +66,7 @@ const MDB = {x0:10.3, x1:13.7, za:66+16+ANX, zb:66+21+ANX, y0:1.35, dz:66+19.65+
                                                      // ez: ประตูด้านนอก (ผนัง +x)   // ห้อง MDB ต่อปลายแท่น Generator (พิกัดในอาคาร)
 const ENT = {a:4.6, b:2.8, v:2.4, dh:2.3, e:.3};                      // ประตูทางเข้าบนผนังขวาของช่องเว้า: ช่วง z1-a ถึง z1-b โถงลึก v                                  // ห้อง รปภ. ยุบเข้าไปที่มุมชั้นล่างด้านหลังอาคาร
 const BLD = {x0:-20, x1:16, z0:24.2, z1:66, f:4.2, h:16.8, fin:32.2};
+const WW = {ex:19.5, xw:18.2, sx:17.3};   // ผนังตะวันตกของ MSC ที่ขยายออก: ex = ผิวนอกช่วงยาว เสมอผนังห้อง Generator, xw = ผนังในหลังบานเกล็ด, sx = ผนังข้างบันไดหนีไฟ ชิดรางไฟ TR7/TR8 (ภายในห้องยังจบที่ BLD.x1)
 const UP = 1;   // อาคาร MSC: พื้นชั้น 1 ยกขึ้น UP ม. ให้เสมอชานหน้าประตูตะแกรง (1.15) เพดานชั้น 1 และทุกชั้นด้านบนเลื่อนขึ้นเท่ากัน ความสูงห้องเท่าเดิม (BLD.f, BLD.h = ค่าก่อนยก ดู raiseMsc)
 const ZN = BLD.z1 + .6 + 5*.32;                                   // แนวผนังด้านลานจอด (ทิศเหนือ) ทุกชั้น ยื่นออกมาเสมอบันไดหน้าขั้นล่างสุด ยกเว้นมุมห้อง รปภ. (x0..-17) ที่คงแนว z1
 // อาคาร TR7/TR8 สะพานรางเคเบิล และถนนข้างอาคาร สร้างในพิกัดเดิมแล้วเลื่อนทั้งชุดไปทางแกน x ด้วย DX
@@ -1210,8 +1211,8 @@ function rackSite(p){
     const x=x1+6.1; cyl(p, M.black, .16,.08, x,.04,z);
     for(let k=0;k<5;k++) cyl(p, k%2?M.black:M.bollard, .055,.2, x,.17+k*.2,z);
   }
-  buildPavement({TF}, p, {A:[[14.15,x1+5.4,22.2,z0],[x1,x1+5.4,z0,ZN]], xe:x1+5.6, z0:22, z1:ZN, xs:12.6, yg:.15, lids:[[14.75,22.72,.8,.75],[15.7,22.72,.8,.75],[19.9,22.85,.9,.7]], inlets:[37.8,52]});
-  buildDrums({TF}, p, {x:x1+5.6, zd:42.6, xw:x1+1.3, yg:.158});
+  buildPavement({TF}, p, {A:[[14.15,x1+5.4,22.2,z0],[x1,x1+5.4,z0,ZN]], xe:x1+5.6, z0:22, z1:ZN, xs:12.6, yg:.15, lids:[[WW.sx-1.4,22.72,.8,.75],[WW.sx-.45,22.72,.8,.75],[19.9,22.85,.9,.7]], inlets:[37.8,52]});
+  buildDrums({TF}, p, {x:x1+5.6, zd:42.6, xw:WW.ex, yg:.158});
   // สายป้อน: เสาต้นทางฝั่งตรงข้าม → TR8 → TR7
   const sx=x1+15.2, top=11.4, a=RACK.z(7)-2.5, b=RACK.z(6)-2.5, zs=[46,74];
   // เสาไฟฟ้าเลียบกำแพงหมู่บ้าน ตั้งแต่เสาต้นทางถึงลานหลังอาคาร 6 ต้น ระยะเท่ากัน
@@ -1278,7 +1279,7 @@ function cableBridge(p){
   for(let x=tx0+.1;x<tx1-.05;x+=.12) bar(p, M.black, V(x,yb+.2,zb-.1), V(x,ty+.08,zs), .038);
   tray(tx0,tx1,ty,zs,ze);
   for(let z=zs+.2;z<ze;z+=1.5){                                 // แขนยึดผนัง
-    const w = z<BLD.fin ? BLD.x1 : wx;
+    const w = z<BLD.fin ? WW.sx : wx;
     span(p, T, w,tx1+.05, ty-.09,ty, z-.04,z+.04); bar(p, T, V(w,ty-.8,z), V(tx0+.3,ty-.06,z), .03);
   }
   // เลี้ยวเข้าช่องผนังหลัง TR8
@@ -2770,7 +2771,7 @@ function building(p){
     span(p, M.galv, a-.12,a, h,h+.15, c-.12,d-.9); span(p, M.galv, a-.12,b, h,h+.15, c-.12,c);                 // ขอบครอบช่อง
   }
   roofTop(p); buildingBack(p);
-  for(const q of [[x0,nx,z0,z0+.3],[x0,-17,z1-.3,z1],[-17,x1,ZN-.3,ZN],[x0,x0+.3,z0,z1],[x1-.3,x1,s0,ZN]]) span(p, B, q[0],q[1], h,H, q[2],q[3]);
+  for(const q of [[x0,nx,z0,z0+.3],[x0,-17,z1-.3,z1],[-17,x1,ZN-.3,ZN],[x0,x0+.3,z0,z1],[WW.ex-.3,WW.ex,s0,ZN],[x1,WW.ex-.3,ZN-.3,ZN],[rx,WW.ex-.3,s0,s0+.3]]) span(p, B, q[0],q[1], h,H, q[2],q[3]);
   { // ผนังหน้าตึกยื่นออกถึงแนว ZN ทุกชั้น: ชั้นล่างตั้งแต่ปลายบันไดหน้า ชั้นบนตั้งแต่ปลายโครงแขวน CDU (x=-17) เว้นช่องห้องทำงานชั้น 2 และ 4
     const xc=-17, oy0=f+.05, oy1=2*f-.3, q0=3*f+.05, q1=4*f-.3;
     span(p, B, x0+GR.w,x1, 0,f, z1,ZN);
@@ -2780,17 +2781,20 @@ function building(p){
   // ร่องแผ่นผนัง
   for(let y=2.1;y<H;y+=2.1){
     const g=[y-.014,y+.014];
-    span(p, M.bldgD, x1,x1+o, ...g, nz,fin); span(p, M.bldgD, rx,rx+o, ...g, fin,s0);
-    span(p, M.bldgD, 13.9-o,x1+o, ...g, z0-o,z0+.3+o);
+    span(p, M.bldgD, WW.sx,WW.sx+o, ...g, z0,fin); span(p, M.bldgD, rx,rx+o, ...g, fin,s0);
+    span(p, M.bldgD, 13.9-o,WW.sx+o, ...g, z0-o,z0+.3+o);
   }
-  for(const z of [nz+1.6,nz+3.2]) span(p, M.bldgD, x1,x1+o, 0,H, z-.014,z+.014);
+  for(const z of [z0+1.6,nz,nz+1.6,nz+3.2]) span(p, M.bldgD, WW.sx,WW.sx+o, 0,H, z-.014,z+.014);
   for(const z of [fin+2.4,fin+4.8]) span(p, M.bldgD, rx,rx+o, 0,H, z-.014,z+.014);
   // ผนังร่น: คานหัวอาคาร กันสาด และฐานเตี้ย
-  span(p, B, rx,x1+.5, h-.9,H, fin,s0); span(p, B, rx,x1+.5, 12.7,12.95, fin,s0); span(p, B, x1+.38,x1+.5, 12.7,13.5, fin,s0);
-  span(p, B, rx,x1, 0,1.3, fin,s0); span(p, B, x1-.4,x1+.25, 0,H+.5, fin-.25,fin+.1);
+  span(p, B, rx,WW.sx+.5, h-.9,H, fin,s0); span(p, B, rx,WW.sx+.5, 12.7,12.95, fin,s0); span(p, B, WW.sx+.38,WW.sx+.5, 12.7,13.5, fin,s0);
+  span(p, B, rx,WW.sx, 0,1.3, fin,s0); span(p, B, WW.sx-.4,WW.sx+.15, 0,H+.5, fin-.25,fin+.1);
+  // ผนังข้างบันไดหนีไฟที่ขยายออกไปชิดรางไฟ: ผนังนอก ผนังหัวท้าย พื้นแต่ละชั้น และฝาบน (บันไดอยู่ที่เดิม)
+  span(p, B, WW.sx-.25,WW.sx, 0,H, z0,fin); span(p, B, x1,WW.sx-.25, 0,H, z0,z0+.3); span(p, B, x1,WW.sx-.25, 0,H, fin-.25,fin);
+  span(p, M.conc, x1,WW.sx-.25, 0,1.15, z0+.3,fin-.25); for(let k=1;k<4;k++) span(p, M.conc, x1,WW.sx-.25, k*f-.25,k*f+.05, z0+.3,fin-.25); span(p, B, x1,WW.sx-.25, H-.1,H, z0+.3,fin-.25);
   // ท่อร้อยสายและตู้ข้างช่องบันได
-  for(let k=0;k<3;k++) cyl(p, M.white, .045,k===1?h:9, x1+.06,k===1?h/2:4.5,nz+.35+k*.2);
-  span(p, M.white, x1,x1+.3, 1.5,2.5, nz+.95,nz+1.75); for(let k=0;k<5;k++) cyl(p, M.galv, .03,1.4, x1+.12,.8,nz+1.05+k*.14);
+  for(let k=0;k<3;k++) cyl(p, M.white, .045,k===1?h:9, WW.sx+.06,k===1?h/2:4.5,nz+.35+k*.2);
+  span(p, M.white, WW.sx,WW.sx+.3, 1.5,2.5, nz+.95,nz+1.75); for(let k=0;k<5;k++) cyl(p, M.galv, .03,1.4, WW.sx+.12,.8,nz+1.05+k*.14);
 
   // ด้านถนน (หน้า TR1–TR6): แผ่นผนัง หน้าต่าง 3 ช่อง ช่องแสงใต้ขอบหลังคา
   span(p, M.bldg2, x0,-12.6, 0,H, z0-.006,z0);
@@ -2833,27 +2837,28 @@ function building(p){
   for(let k=1;k<4;k++) span(p, B, x0-.8,x0, k*f+.2,k*f+1.1, z0+2,z0+4);
 
   // ด้านข้างถัดจาก TR8: แนวเสา ชั้น 2–3 เป็นเกล็ด ชั้น 4 เป็นระเบียงเปิด
-  const m=7, d=(ZN-s0)/m, ex=x1+1.3;
-  span(p, B, x1,ex, h+.1,H, s0,ZN);
-  for(let i=0;i<=m;i++) span(p, B, x1,ex, 0,H, Math.max(s0,s0+i*d-.45),Math.min(ZN,s0+i*d+.45));
-  for(let k=1;k<=4;k++) span(p, B, x1,ex-.1, k*f-.4,k*f+(k<4?.45:.1), s0,ZN);
+  const m=7, d=(ZN-s0)/m, {ex,xw}=WW;
+  span(p, B, xw-.2,xw, 0,h, s0,ZN);                                                                // ผนังหลังบานเกล็ด
+  for(let i=0;i<=m;i++) span(p, B, i%m?xw:x1,ex, 0,h, Math.max(s0,s0+i*d-.45),Math.min(ZN,s0+i*d+.45));   // เสา (หัวท้ายเป็นผนังเต็มความลึก)
+  for(let k=1;k<4;k++){ span(p, B, xw,ex-.1, k*f-.4,k*f+.45, s0,ZN); span(p, M.conc, x1,xw-.2, k*f-.25,k*f+.05, s0+.45,ZN-.45); }   // คานหน้า และพื้นส่วนขยาย
+  span(p, M.conc, x1,xw-.2, 0,1.15, s0+.45,ZN-.45); span(p, B, x1,ex-.1, h-.4,h, s0,ZN); span(p, M.sheet, x1-.3,ex-.3, h,h+.05, s0+.3,ZN-.3);   // พื้นชั้นล่าง หลังคา
   for(let i=0;i<m;i++){
     const a=s0+i*d+.45, b=s0+(i+1)*d-.45;
     for(let k=0;k<4;k++){
       const y0=k*f+(k?.45:.9+UP), y1=(k+1)*f-.4;   // ชั้นล่าง: ขอบล่างตามพื้นที่ยก ขอบบนเลื่อนใน raiseMsc
       if(k===0 && i<2){                                         // ช่องประตูห้องไฟฟ้า
-        span(p, M.bldgD, x1,x1+.04, 0,y1, a,b);   // ผนังร่น ประตู และฐานปูน: buildSide
+        span(p, M.bldgD, xw,xw+.04, 0,y1, a,b);   // ผนังร่น ประตู และฐานปูน: buildSide
       } else if(k===3 && i<5){
-        span(p, M.gap, x1,x1+.03, y0,y1, a,b); span(p, M.bldgD, x1+.03,x1+.6, y0,y0+1.5, a+.5,a+1.6);
+        span(p, M.gap, xw,xw+.03, y0,y1, a,b); span(p, M.bldgD, xw+.03,xw+.6, y0,y0+1.5, a+.5,a+1.6);
         for(const y of [.35,.65,.95]) span(p, M.black, ex-.25,ex-.21, y0+y,y0+y+.035, a,b);
         for(let z=a+.15;z<b;z+=.3) span(p, M.black, ex-.24,ex-.22, y0,y0+.95, z,z+.02);
       } else {
-        if(!k) span(p, B, x1,ex-.1, 0,.9+UP, a,b);   // บานเกล็ด: buildSide
+        if(!k) span(p, B, xw,ex-.1, 0,.9+UP, a,b);   // บานเกล็ด: buildSide
       }
     }
   }
-  for(let k=1;k<4;k++) span(p, k<3?M.louv:M.gap, rx+.35,ex-.3, k*f+.6,k*f+3.6, s0-.05,s0);   // เกล็ดด้านหักมุม
-  span(p, B, rx,x1, 0,h, s0-.02,s0+.1);
+  for(let k=1;k<4;k++) span(p, k<3?M.louv:M.gap, ex-1.95,ex-.3, k*f+.6,k*f+3.6, s0-.05,s0);   // เกล็ดด้านหักมุม
+  span(p, B, rx,ex, 0,h, s0-.02,s0+.1);
 
   // บันไดภายนอกมุมอาคาร: ชานพักยื่นพ้นมุม ราวกันตกทึบ
   const sd=1.45, lx=15.4-sd, ox=x1-.3, fx=12.5-sd, oz=z0-1.6, t=.14, bx=fx-.6;   // เลื่อนบันไดเข้าจากมุมอาคาร ไม่ยื่นพ้นผนังข้าง
@@ -2894,7 +2899,7 @@ function building(p){
   for(const x of [2.26,4.26,6.26,8.26]){ tube(p, M.rust, [V(x,4.2,z0),V(x,4.53,z0-2.1)], .04, 1); tube(p, M.rust, [V(x,5.0,z0),V(x,4.57,z0-2.1)], .04, 1); }
   span(p, M.bldgD, x0,nx, 5.31,5.33, z0-o,z0).userData.up=1;   // ร่องแผ่นผนังช่วงที่ยืด
   const n1=p.children.length;   // ชิ้นส่วนมุมตึกแบบรูปถ่าย (mscCorner.js) สร้างตามระดับใหม่แล้ว จึงต่อเข้าอาคารหลัง raiseMsc
-  buildStairs({TF}, p, {bx,fx,lx,ox,oz,z0,t,f,UP,r:1.05}); buildCornerWall({TF}, p, {x1,z0,xl:13.9,zr:fin-.25,H:H+UP,yg:.158}); buildSide({TF}, p, {x1,ex,s0,d,m,f,UP,H:H+UP,yf:1.15,open:(i,k)=>k===0&&i<2 || k===3&&i<5});
+  buildStairs({TF}, p, {bx,fx,lx,ox,oz,z0,t,f,UP,r:1.05}); buildCornerWall({TF}, p, {x1:WW.sx,z0,xl:13.9,zr:fin-.25,H:H+UP,yg:.158}); buildSide({TF}, p, {x1:xw,ex,s0,d,m,f,UP,H:H+UP,yf:1.15,open:(i,k)=>k===0&&i<2 || k===3&&i<5});
   const corner=p.children.splice(n1);
   raiseMsc(p, n0); mscHollow(p, n0); for(const o of corner) p.children.push(o); mscGround(p); mscHollow(p, n0, F4_IN.concat(F2_IN, F3_IN, STW_IN)); f4Hall(p); f2Hall(p); f3Hall(p); stairWell(p); f4Caps(p, F4, F4_IN); f4Caps(p, F2, F2_IN); f4Caps(p, F3, F3_IN);   // อาคาร MSC ชั้น 1 / ชั้น 4 (ห้อง Server)
   // อาคาร MSC ชั้น 1: เจาะกล่องอาคารให้กลวง แล้วสร้างห้องตามแบบ
@@ -2915,7 +2920,7 @@ function raiseMsc(p, n0){
   const fix=(o)=>{ if(o.userData.up || o.isLight) return; bb.setFromObject(o); if(bb.isEmpty()) return;
     const x0=bb.min.x-O.x, x1=bb.max.x-O.x, y0=bb.min.y, y1=bb.max.y, z0=bb.min.z-O.z, z1=bb.max.z-O.z;
     const T = x0>BLD.x0-.3 && x1<BLD.x0+GR.w+ENT.v+.1 && z0>BLD.z1-GR.d-.1 && z1<BLD.z1+.02 ? GR.h+.01 : 3.79;   // ช่องเว้า/ห้อง รปภ. ฝ้าสูงกว่าส่วนอื่น
-    if(y1<=T || x0<-22 || x1>17.4 || z0<22 || z1>69) return;
+    if(y1<=T || x0<-22 || x1>WW.ex+.6 || z0<22 || z1>69) return;
     if(y0>=2.8 && y1<=3.96 || z1<=BLD.z0+.01 && y1<=4.36 || z0<BLD.z0-.3 && y1<5.2 && x1<9 && z1<BLD.z0+.1) return;
     const pipe = z0>ZN+.1 && x0>6.8 && x1<12.6 && (!o.isMesh || o.geometry!==UNIT || y1-y0<.1 && x1-x0<.5), g=pipe?ramp:y=>y>T?UP:0;   // ท่อตั้งและแหวนรัด
     if(g(y0)===UP && y0>=T){ o.position.y+=UP; return; }
@@ -3080,7 +3085,7 @@ function f4Hall(p){
   f4North(p, G, {lab,big}, hy1);
   // จุดลมเย็นลอยขึ้นจากแผ่นเจาะรู (แสดงเฉพาะตอนดูชั้น 4)
   F4.air=coldAir(air, top, rr);
-  F4.R={p, x0:BLD.x0-.6, x1:BLD.x1+1.5, z0:BLD.z0-.6, z1:ZN+.05, y:F4.cut};
+  F4.R={p, x0:BLD.x0-.6, x1:WW.ex+.2, z0:BLD.z0-.6, z1:ZN+.05, y:F4.cut};
 }
 // ── ชั้น 4 ฝั่งเหนือ ตามแบบ Information System ROOM LAYOUT (Floor 4): ห้องทำงาน 2/3, Installation Room, Control Room, Store 1–3, ทางลาด 1, โถงบันได, ห้องน้ำ 4/5 และห้องย่อย
 //    ระยะตามแนวตะวันออก-ตะวันตกใช้ f2x เดียวกับชั้น 2 (ให้ตรงช่องบันได)  แนวเหนือ-ใต้ของห้องที่ลึกเกินผนังอาคารย่อให้พอดี
@@ -3392,7 +3397,7 @@ function f2Hall(p){
     ['ห้องน้ำหญิง',3.6,6.2,64.4,67],['ห้องน้ำชาย',6.6,9.3,64.4,67],['ห้องพักผ่อน\nพนักงาน',9.8,12.3,63.4,67],['ห้องนอน\nพนักงาน',12.7,15.5,63.6,67.4],['เตรียมอาหาร',11,14.6,60,63],['ห้องไฟฟ้า',6.45,8.4,60,62.2],['สุขาภิบาล',4.6,6.3,60,62.2],['ทางเดิน',5.2,10,62.3,64.1],
     ['UPS 21 / RECTIFIER',10,11.6,28.5,34],['ที่วาง C.D.U.',-6,-1,24.5,26.4],['RAMP 2',h0+.2,h1-.2,26.5,28.2],['โถงลิฟต์',.8,5.4,26.5,28.2],['SW & OMC EQUIPMENT ROOM',-4.3,-2.7,36,52]]) big(t, a,b, c,d, cut-.04);
   F2.air=coldAir(air, top, rr);
-  F2.R={p, x0:BLD.x0-.6, x1:BLD.x1+1.5, z0:BLD.z0-.6, z1:ZN+.05, y:cut};
+  F2.R={p, x0:BLD.x0-.6, x1:WW.ex+.2, z0:BLD.z0-.6, z1:ZN+.05, y:cut};
 }
 // ── MSC_3F: อาคาร MSC ชั้น 3 ห้องเครื่อง ตามแบบ ELECTRICAL SYSTEM LAYOUT FOR 3rd FLOOR PLAN (EE-201, 05-04-2019)
 //    พิกัด pt บนหน้า PDF (คนละมาตราส่วนกับชั้น 2/4: 15.17 pt = 1 ม.)  ห้องเครื่องย่อราว 4% ให้พอดีผนังอาคารในโมเดล
@@ -3548,7 +3553,7 @@ function f3Hall(p){
   // ชื่อพื้นที่ (เฉพาะที่ระบุหรือมีสัญลักษณ์ชัดในแบบ)
   for(const [t,a,b,c,d] of [['โถงบันได',-1.2,2.6,60.6,62],['ทางลาด',-1.3,.1,56.8,59.6],['ห้องน้ำหญิง',3.9,6.2,63,66.4],['ห้องน้ำชาย',7,9.8,63,66.4],['ทางเดิน',4.6,9.6,60.6,62],['อ่างล้าง',12.4,15.4,59.2,60.6],['RAMP 4',h0+.4,h1-.2,26.5,28.2],['CONSTRUCTION\nLIFT',2.8,6,24.6,26.3],['โถงลิฟต์',2.2,5.7,26.6,28.2]]) big(t, a,b, c,d, cut-.04);
   F3.air=coldAir(air, top, rr);
-  F3.R={p, x0:BLD.x0-.6, x1:BLD.x1+1.5, z0:BLD.z0-.6, z1:ZN+.05, y:cut};
+  F3.R={p, x0:BLD.x0-.6, x1:WW.ex+.2, z0:BLD.z0-.6, z1:ZN+.05, y:cut};
 }
 // บันไดหลักชั้น 1–4: 2 ช่วงสวนกันต่อชั้น ช่องกลางเปิดโล่ง มองขึ้นไปเห็นหลังคาเมทัลชีทเหนือชั้น 4
 function stairWell(p){
@@ -4034,7 +4039,7 @@ function mscGround(p){
       ['MDB 11 / 12 / 13',3330,1545,3700,1660,fl],['BATTERY ROOM',2300,2135,2760,2200,fl],['BATT-RECT ROOM',3130,2470,3600,2540,fl],['LOBBY',1780,1250,1990,1540,fl],['STORE',1520,1050,1700,1500,fl],['ENTRANCE HALL',1770,920,1990,1180,fl],
       ['MTS',3790,600,3895,820,fl],['CORRIDOR',2700,1240,3700,1330,fl]]){ const [x0,x1,z0,z1]=R(a0,b0,a1,b1); lab(t, x0,x1,z0,z1, MSC.cut-.04, true); }
   LT.needsUpdate=true;
-  MSC.R={p, x0:BLD.x0-.6, x1:BLD.x1+1.5, z0:BLD.z0-.6, z1:ZN+.05, y:MSC.cut};
+  MSC.R={p, x0:BLD.x0-.6, x1:WW.ex+.2, z0:BLD.z0-.6, z1:ZN+.05, y:MSC.cut};
 }
 
 // หมู่บ้านจัดสรรหลังกำแพง: ถนน อาคารส่วนกลาง สนามหญ้า และบ้านสองชั้น
@@ -6772,7 +6777,7 @@ yield .39; laundry(); canalShops(); sevenStore(); yield .41; foodShops(); westRo
 const recessBox = new THREE.Box3(V(BLD.x0+DX,0,BLD.z1-GR.d+DZ), V(BLD.x0+GR.w+ENT.v+DX,GR.h,BLD.z1+DZ+.01));   // ช่องเว้าใต้อาคาร: กล้องเข้าไปได้โดยไม่ซ่อนอาคาร
 // ห้องทำงานชั้น 2 ด้านหลังอาคาร: กล้องอยู่ในห้องนี้ได้โดยไม่ซ่อนอาคาร (มุมมองจากหน้าต่าง)
 const officeBox = new THREE.Box3(V(OF.a+DX,BLD.f+UP,ZN-OF.d+DZ), V(OF.b+DX,2*BLD.f-.3+UP,ZN-.2+DZ));
-const bldBox = new THREE.Box3(V(BLD.x0+DX,0,BLD.z0+DZ), V(BLD.x1+DX,BLD.h+1.1+UP,BLD.z1+DZ));
+const bldBox = new THREE.Box3(V(BLD.x0+DX,0,BLD.z0+DZ), V(WW.ex+DX,BLD.h+1.1+UP,BLD.z1+DZ));
 const fenceSrc = new THREE.Group(); const linkMat = fence(fenceSrc);
 const fenceG = bake(fenceSrc);
 const gateSrc = new THREE.Group(); gateLeaf(gateSrc, linkMat);
@@ -7692,7 +7697,7 @@ const lampGlow = (() => {
           totalEmissiveRadiance+=diffuseColor.rgb*lmA*USE_GLOW;
         #endif
         #ifdef USE_WIN
-          if(vWin.x>0.){ float wy=vLm.y-(vLm.x>${(BLD.x0+DX-1).toFixed(1)}&&vLm.x<${(BLD.x1+DX+1).toFixed(1)}&&vLm.z>${(BLD.z0+DZ-1).toFixed(1)}&&vLm.z<${(ZN+DZ+.9).toFixed(1)}?${UP.toFixed(1)}:0.); vec2 ce=floor(vec2((vLm.x+vLm.z)/3.1,wy/4.2)); float hh=fract(sin(dot(ce,vec2(12.9898,78.233)))*43758.5453);       // บานใหญ่: แบ่งเป็นห้องๆ เปิดไฟไม่พร้อมกัน
+          if(vWin.x>0.){ float wy=vLm.y-(vLm.x>${(BLD.x0+DX-1).toFixed(1)}&&vLm.x<${(WW.ex+DX+.3).toFixed(1)}&&vLm.z>${(BLD.z0+DZ-1).toFixed(1)}&&vLm.z<${(ZN+DZ+.9).toFixed(1)}?${UP.toFixed(1)}:0.); vec2 ce=floor(vec2((vLm.x+vLm.z)/3.1,wy/4.2)); float hh=fract(sin(dot(ce,vec2(12.9898,78.233)))*43758.5453);       // บานใหญ่: แบ่งเป็นห้องๆ เปิดไฟไม่พร้อมกัน
             totalEmissiveRadiance+=mix(vec3(1.,.66,.32),vec3(.82,.93,1.),vWin.y)*vWin.x*lmA*mix(1.,step(.3,hh)*(.6+.6*hh)+.06,vWin.z); }
         #endif
       }`); };
