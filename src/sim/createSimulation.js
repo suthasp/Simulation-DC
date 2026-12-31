@@ -13,12 +13,13 @@ import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, c
 import { buildGdb, GDB, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
 import { buildGenFront, lichenCanvas } from './genFront';
+import { buildWest, moldCanvas } from './westSide';
 import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
 import { buildHoseCabinet, buildHoseStand, weaveCanvas, polishCanvas } from './hoseCabinet';
 import { buildPole, buildArm, buildSpan, buildStreetLines, poleCanvas, grimeCanvas, hvSign } from './utilityPole';
-import { buildBridge, buildStairs, buildCornerWall, buildPavement, buildSide, buildRamp, buildDrums, buildRackPole, wallStain, paveCanvas, deckCanvas, drumCanvas, tarpCanvas, heightSign, paperCanvas } from './mscCorner';
+import { buildBridge, buildStairs, buildCornerWall, buildPavement, buildRamp, buildDrums, buildRackPole, wallStain, paveCanvas, deckCanvas, drumCanvas, tarpCanvas, heightSign, paperCanvas } from './mscCorner';
 import { buildFirePump, buildPumpCage, agedWall, doorSigns, linkCanvas, blockStain, pumpSticker } from './firePump';
 import { buildExtinguisher, buildGasRow, labelCanvas, gaugeCanvas, cardCanvas, signCanvas, gasCanvas } from './extinguisher';
 import { buildGen8, cladding } from './gen8';
@@ -534,6 +535,8 @@ const SKYG = tex(skyGlassCanvas(cv));
 // ผนังหน้าห้อง Generator (genFront.js): เกล็ดขาว ปูนเก่ามีคราบ เมทัลชีท ประตูเหล็ก ปล่อง CDU สังกะสี
 Object.assign(TFM, {gfL:std(0xc6cac9,.55,.1), gfl:std(0xb0b6b6,.6,.1), gfP:std(0xffffff,.95,0,tex(lichenCanvas(cv),true)), gfS:std(0x9ea4a7,.5,.3,gSoft,3), gfC:std(0xb6b9b4,.92,0,gSoft,2), gfD:std(0x99a0a2,.5,.2,gSoft,2), gfd:std(0x848c90,.5,.25), gfZ:std(0xa9b0b1,.5,.3,gRain,2.4), gfz:std(0x868e91,.5,.35)});
 TFM.gfP.userData.noCast=true;
+// ด้านข้างอาคาร MSC ทิศตะวันตก (westSide.js): กรอบเกล็ด ครีบเกล็ด ร่องแผ่น ท่อลม
+Object.assign(TFM, {wsF:std(0x858b8b,.5,.2), wsL:std(0x6b7171,.55,.2), wsG:lit(std(0x68757a,.12,.25,SKYG),.5,.4,.3), wsM:std(0xffffff,.95,0,tex(moldCanvas(cv),true),0,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}), wsJ:std(0x76828a,.95,0), wsD:std(0x5c6468,.5,.35,gRain,2)}); TFM.wsM.userData.noCast=true;
 // ตู้ GDB ของ GEN No.5/No.6 (switchgear.js): สีครีม แผ่นเจาะรู กระจกสะท้อน หน้าปัด ไฟสถานะ รางสายสังกะสี
 { const gl=std(0xffffff,.08,.1,tex(glareCanvas(cv)),0,{transparent:true,depthWrite:false}), wr=std(0xffffff,.8,0,tex(stencilCanvas(cv)),0,{transparent:true,depthWrite:false}), lit=(b,k)=>std(b,.35,0,null,0,{emissive:k,emissiveIntensity:.6}); gl.userData.noCast=wr.userData.noCast=true;
   Object.assign(TFM, {gbC:std(0xb2af9d,.5,.05,gSoft,3), gbI:std(0x86867a,.65,.05), gbP:std(0xb2af9d,.55,.05,tex(holeCanvas(cv),true)), gbK:std(0x17191b,.6,.1), gbB:std(0x3b4247,.55,.1), gbG:gl, gbW:wr, gbA:std(0xffffff,.45,0,tex(panelCanvas(cv))), gbR:std(0x9e0f18,.5,0),
@@ -2726,7 +2729,7 @@ function building(p){
     span(p, M.bldgD, WW.sx,WW.sx+o, ...g, z0,s0);
     span(p, M.bldgD, 13.9-o,WW.sx+o, ...g, z0-o,z0+.3+o);
   }
-  for(const z of [z0+1.6,nz,29.8,32.2,34.6,37]) span(p, M.bldgD, WW.sx,WW.sx+o, 0,H, z-.014,z+.014);
+  for(const z of [nz,30.4]) span(p, M.bldgD, WW.sx,WW.sx+o, 0,H, z-.014,z+.014);
   // ผนังข้างบันไดหนีไฟต่อเนื่องถึงผนังเว้าหลัง TR7/TR8 (z0 ถึง s0): ผนังนอก ผนังหน้า พื้นแต่ละชั้น และฝาบน (บันไดอยู่ที่เดิม)
   { const {sx}=WW, a=x1, b=sx-.25;
     span(p, B, b,sx, 0,H, z0,s0); span(p, B, a,b, 0,H, z0,z0+.3); span(p, B, a,b, H-.1,H, z0+.3,s0);
@@ -2778,25 +2781,22 @@ function building(p){
   for(let k=1;k<4;k++) span(p, B, x0-.8,x0, k*f+.2,k*f+1.1, z0+2,z0+4);
 
   // ด้านข้างถัดจาก TR8: แนวเสา ชั้น 2–3 เป็นเกล็ด ชั้น 4 เป็นระเบียงเปิด
-  const m=7, d=(ZN-s0)/m, {ex,xw}=WW;
+  const m=7, nb=4, d=(ZN-s0)/m, zE=s0+nb*d, {ex,xw}=WW;                          // nb = จำนวนช่องเสา ถัดไป (zE..ZN) เป็นผนังทึบรับแผงเกล็ดยื่นและหน้าต่าง (westSide.js)
   span(p, B, xw-.2,xw, 0,h, s0,ZN);                                                                // ผนังหลังบานเกล็ด
   { const a=RAMP.a, b=RAMP.b, e=s0+.45; span(p, B, x1,a, 0,h, s0,e); span(p, B, b,ex, 0,h, s0,e); span(p, B, a,b, 0,1.17, s0,e); span(p, B, a,b, RAMP.h,h, s0,e); }   // ผนังหัวมุม เว้นช่องทางเดินจากทางลาดเข้าชานหน้าห้อง Battery
   { const c=s0+d-.45, e=s0+d+.45, b=RAMP.b; span(p, B, b,ex, 0,h, c,e); span(p, B, xw,b, 0,1.17, c,e); span(p, B, xw,b, RAMP.h,h, c,e); }   // เสาในชาน: เดินลอดหลังเสาไปถึงประตูห้อง Battery ได้
-  for(let i=2;i<=m;i++) span(p, B, i%m?xw:x1,ex, 0,h, Math.max(s0,s0+i*d-.45),Math.min(ZN,s0+i*d+.45));   // เสา (หัวท้ายเป็นผนังเต็มความลึก)
-  for(let k=1;k<4;k++){ span(p, B, xw,ex-.1, k*f-.4,k*f+.45, s0,ZN); span(p, M.conc, x1,xw-.2, k*f-.3,k*f+.05, s0+.3,ZN-.3); }   // คานหน้า และพื้นส่วนขยาย
+  for(let i=2;i<nb;i++) span(p, B, xw,ex, 0,h, s0+i*d-.45,s0+i*d+.45); span(p, B, xw,ex, 0,h, zE-.45,ZN); span(p, B, x1,xw, 0,h, ZN-.45,ZN);   // เสา (หัวท้ายเป็นผนังเต็มความลึก)
+  for(let k=1;k<4;k++){ span(p, B, xw,ex-.1, k*f-.4,k*f+.45, s0,zE); span(p, M.conc, x1,xw-.2, k*f-.3,k*f+.05, s0+.3,ZN-.3); }   // คานหน้า และพื้นส่วนขยาย
   span(p, M.conc, x1,xw-.2, 0,1.15, s0+.3,ZN-.3); span(p, B, x1,ex-.1, h-.4,h, s0,ZN); span(p, M.sheet, x1-.3,ex-.3, h,h+.05, s0+.3,ZN-.3);   // พื้นชั้นล่าง หลังคา
-  for(let i=0;i<m;i++){
+  for(let i=0;i<nb;i++){
     const a=s0+i*d+.45, b=s0+(i+1)*d-.45;
     for(let k=0;k<4;k++){
       const y0=k*f+(k?.45:.9+UP), y1=(k+1)*f-.4;   // ชั้นล่าง: ขอบล่างตามพื้นที่ยก ขอบบนเลื่อนใน raiseMsc
       if(k===0 && i<2){                                         // ช่องประตูห้องไฟฟ้า
         span(p, M.bldgD, xw,xw+.04, 0,y1, a,b);   // ผนังร่น ประตู และฐานปูน: buildSide
-      } else if(k===3 && i<5){
-        span(p, M.gap, xw,xw+.03, y0,y1, a,b); span(p, M.bldgD, xw+.03,xw+.6, y0,y0+1.5, a+.5,a+1.6);
-        for(const y of [.35,.65,.95]) span(p, M.black, ex-.25,ex-.21, y0+y,y0+y+.035, a,b);
-        for(let z=a+.15;z<b;z+=.3) span(p, M.black, ex-.24,ex-.22, y0,y0+.95, z,z+.02);
-      } else {
-        if(!k) span(p, B, xw,ex-.1, 0,.9+UP, a,b);   // บานเกล็ด: buildSide
+      } else if(k===3) span(p, M.gap, xw,xw+.03, y0,y1, a,b);   // ระเบียงเปิด ท่อลม และราว: westSide.js
+      else {
+        if(!k) span(p, B, xw,ex-.1, 0,1.27, a,b);   // บานเกล็ด: buildSide
       }
     }
   }
@@ -2864,7 +2864,7 @@ function building(p){
   for(const x of [2.26,4.26,6.26,8.26]){ tube(p, M.rust, [V(x,4.2,z0),V(x,4.53,z0-2.1)], .04, 1); tube(p, M.rust, [V(x,5.0,z0),V(x,4.57,z0-2.1)], .04, 1); }
   span(p, M.bldgD, x0,nx, 5.31,5.33, z0-o,z0).userData.up=1;   // ร่องแผ่นผนังช่วงที่ยืด
   const n1=p.children.length;   // ชิ้นส่วนมุมตึกแบบรูปถ่าย (mscCorner.js) สร้างตามระดับใหม่แล้ว จึงต่อเข้าอาคารหลัง raiseMsc
-  buildStairs({TF}, p, {bx,fx,lx,ox,oz,z0,t,f,UP,r:1.05}); buildCornerWall({TF}, p, {x1:WW.sx,z0,xl:13.9,zr:s0,H:H+UP,yg:.158}); buildSide({TF}, p, {x1:xw,ex,s0,d,m,f,UP,H:H+UP,yf:1.15,open:(i,k)=>k===0&&i<2 || k===3&&i<5, gate:RAMP}); buildRamp({TF}, p, {x0:WW.sx,x1:WW.ex, z0:28.8,z1:38.1,z2:s0, y0:.15,y1:1.17, H:H+UP});
+  buildStairs({TF}, p, {bx,fx,lx,ox,oz,z0,t,f,UP,r:1.05}); buildCornerWall({TF}, p, {x1:WW.sx,z0,xl:13.9,zr:s0,H:H+UP,yg:.158}); buildWest({TF}, p, {xw,ex,sx:WW.sx,s0,ZN,d,nb,cp:1.1,f,UP,H:H+UP,yf:1.15,gate:RAMP,cz:30.4}); buildRamp({TF}, p, {x0:WW.sx,x1:WW.ex, z0:28.8,z1:38.1,z2:s0, y0:.15,y1:1.17, H:H+UP});
   const corner=p.children.splice(n1);
   raiseMsc(p, n0); mscHollow(p, n0); for(const o of corner) p.children.push(o); mscGround(p); mscHollow(p, n0, F4_IN.concat(F2_IN, F3_IN, STW_IN)); f4Hall(p); f2Hall(p); f3Hall(p); stairWell(p); f4Caps(p, F4, F4_IN); f4Caps(p, F2, F2_IN); f4Caps(p, F3, F3_IN);   // อาคาร MSC ชั้น 1 / ชั้น 4 (ห้อง Server)
   // อาคาร MSC ชั้น 1: เจาะกล่องอาคารให้กลวง แล้วสร้างห้องตามแบบ
@@ -3062,7 +3062,7 @@ function f4Hall(p){
   f4North(p, G, {lab,big}, hy1);
   // จุดลมเย็นลอยขึ้นจากแผ่นเจาะรู (แสดงเฉพาะตอนดูชั้น 4)
   F4.air=coldAir(air, top, rr);
-  F4.R={p, x0:BLD.x0-1.95, x1:WW.ex+.2, z0:BLD.z0-.6, z1:ZN+.95, y:F4.cut};
+  F4.R={p, x0:BLD.x0-1.95, x1:WW.ex+.5, z0:BLD.z0-.6, z1:ZN+.95, y:F4.cut};
 }
 // ── ชั้น 4 ฝั่งเหนือ ตามแบบ Information System ROOM LAYOUT (Floor 4): ห้องทำงาน 2/3, Installation Room, Control Room, Store 1–3, ทางลาด 1, โถงบันได, ห้องน้ำ 4/5 และห้องย่อย
 //    ระยะตามแนวตะวันออก-ตะวันตกใช้ f2x เดียวกับชั้น 2 (ให้ตรงช่องบันได)  แนวเหนือ-ใต้ของห้องที่ลึกเกินผนังอาคารย่อให้พอดี
@@ -3376,7 +3376,7 @@ function f2Hall(p){
     ['ห้องน้ำหญิง',3.6,6.2,64.4,67],['ห้องน้ำชาย',6.6,9.3,64.4,67],['ห้องพักผ่อน\nพนักงาน',9.8,12.3,63.4,67],['ห้องนอน\nพนักงาน',12.7,15.5,63.6,67.4],['เตรียมอาหาร',11,14.6,60,63],['ห้องไฟฟ้า',6.45,8.4,60,62.2],['สุขาภิบาล',4.6,6.3,60,62.2],['ทางเดิน',5.2,10,62.3,64.1],
     ['UPS 21 / RECTIFIER',10,11.6,28.5,34],['ที่วาง C.D.U.',-6,-1,24.5,26.4],['RAMP 2',h0+.2,h1-.2,26.5,28.2],['โถงลิฟต์',.8,5.4,26.5,28.2],['SW & OMC EQUIPMENT ROOM',-4.3,-2.7,36,52]]) big(t, a,b, c,d, cut-.04);
   F2.air=coldAir(air, top, rr);
-  F2.R={p, x0:BLD.x0-1.95, x1:WW.ex+.2, z0:BLD.z0-.6, z1:ZN+.95, y:cut};
+  F2.R={p, x0:BLD.x0-1.95, x1:WW.ex+.5, z0:BLD.z0-.6, z1:ZN+.95, y:cut};
 }
 // ── MSC_3F: อาคาร MSC ชั้น 3 ห้องเครื่อง ตามแบบ ELECTRICAL SYSTEM LAYOUT FOR 3rd FLOOR PLAN (EE-201, 05-04-2019)
 //    พิกัด pt บนหน้า PDF (คนละมาตราส่วนกับชั้น 2/4: 15.17 pt = 1 ม.)  ห้องเครื่องย่อราว 4% ให้พอดีผนังอาคารในโมเดล
@@ -3533,7 +3533,7 @@ function f3Hall(p){
   // ชื่อพื้นที่ (เฉพาะที่ระบุหรือมีสัญลักษณ์ชัดในแบบ)
   for(const [t,a,b,c,d] of [['โถงบันได',-1.2,2.6,60.6,62],['ทางลาด',-1.3,.1,56.8,59.6],['ห้องน้ำหญิง',3.9,6.2,63,66.4],['ห้องน้ำชาย',7,9.8,63,66.4],['ทางเดิน',4.6,9.6,60.6,62],['อ่างล้าง',12.4,15.4,59.2,60.6],['RAMP 4',h0+.4,h1-.2,26.5,28.2],['CONSTRUCTION\nLIFT',2.8,6,24.6,26.3],['โถงลิฟต์',2.2,5.7,26.6,28.2]]) big(t, a,b, c,d, cut-.04);
   F3.air=coldAir(air, top, rr);
-  F3.R={p, x0:BLD.x0-1.95, x1:WW.ex+.2, z0:BLD.z0-.6, z1:ZN+.95, y:cut};
+  F3.R={p, x0:BLD.x0-1.95, x1:WW.ex+.5, z0:BLD.z0-.6, z1:ZN+.95, y:cut};
 }
 // บันไดหลักชั้น 1–4: 2 ช่วงสวนกันต่อชั้น ช่องกลางเปิดโล่ง มองขึ้นไปเห็นหลังคาเมทัลชีทเหนือชั้น 4
 function stairWell(p){
@@ -4021,7 +4021,7 @@ function mscGround(p){
       ['MDB 11 / 12 / 13',3330,1545,3700,1660,fl],['BATTERY ROOM',2300,2135,2760,2200,fl],['BATT-RECT ROOM',3130,2340,3600,2410,fl],['LOBBY',1780,1250,1990,1540,fl],['STORE',1520,1050,1700,1500,fl],['ENTRANCE HALL',1770,920,1990,1180,fl],
       ['MTS',3790,600,3895,820,fl],['CORRIDOR',2700,1240,3700,1330,fl]]){ const [x0,x1,z0,z1]=R(a0,b0,a1,b1); lab(t, x0,x1,z0,z1, MSC.cut-.04, true); }
   LT.needsUpdate=true;
-  MSC.R={p, x0:BLD.x0-1.95, x1:WW.ex+.2, z0:BLD.z0-.6, z1:ZN+.95, y:MSC.cut};
+  MSC.R={p, x0:BLD.x0-1.95, x1:WW.ex+.5, z0:BLD.z0-.6, z1:ZN+.95, y:MSC.cut};
 }
 
 // หมู่บ้านจัดสรรหลังกำแพง: ถนน อาคารส่วนกลาง สนามหญ้า และบ้านสองชั้น

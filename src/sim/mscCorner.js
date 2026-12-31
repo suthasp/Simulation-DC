@@ -125,37 +125,6 @@ export function buildPavement({ TF }, p, { A, xe, z0, z1, xs, yg, lids, inlets }
   q.end(p);
 }
 
-/** ด้านข้างอาคารหลัง TR8: เสาแผ่นกระเบื้องสีลอก บานเกล็ดอลูมิเนียม ช่องประตูห้องไฟฟ้า และฐานปูน */
-export function buildSide({ TF }, p, { x1, ex, s0, d, m, f, UP, H, open, yf, gate }){
-  const q = TF.begin();
-  for(let i = 0; i < m; i++){ const a = s0 + i * d + .45, b = s0 + (i + 1) * d - .45;
-    for(let k = 0; k < 4; k++){ if(open(i, k)) continue; const y0 = k ? k * f + .45 + UP : .9 + UP, y1 = (k + 1) * f - .4 + UP, x = ex - .36, ym = y0 + (y1 - y0) * .28, fr = (c0, c1, z0, z1, w = .1) => q.rbox('coA', x, x + w, c0, c1, z0, z1, .008);
-      q.span('coD', x - .06, x - .05, y0, y1, a, b); for(let y = y0 + .1; y < y1 - .05; y += .125) if(Math.abs(y - ym) > .06) q.put('coN', new THREE.BoxGeometry(.105, .008, b - a - .06), V(x + .035, y, (a + b) / 2), Q(0, 0, -.62));
-      for(const z of [a, a + (b - a) / 3, b - (b - a) / 3, b]) fr(y0, y1, z - .035, z + .035); for(const y of [y0 + .035, ym, y1 - .035]) fr(y - .035, y + .035, a, b, .104);
-      if(k) q.rbox('coW', ex - .11, ex - .02, y0 - .07, y0, a, b, .01);                                                      // ธรณีใต้บานเกล็ด
-      const sh = k ? .85 : 0; if(k) skin(q, 'coG', b - a, sh, V(ex - .094, y0 - .07 - sh / 2, (a + b) / 2), PI / 2, (i * .37 + k * .21) % 1, (i * .37 + k * .21) % 1 + .4, .84, 1); } }
-  for(let i = 0; i <= m; i++){ const a = Math.max(s0, s0 + i * d - .45), b = Math.min(s0 + m * d, s0 + i * d + .45), z = (a + b) / 2, u = (i * .29) % 1; skin(q, 'coG', b - a, H, V(ex + .007, H / 2, z), PI / 2, u, u + .2, 0, 1); for(let y = 1.5; y < H; y += 1.22) q.span('coJ', ex, ex + .004, y - .008, y + .008, a, b); if(b - a > .6) q.span('coJ', ex, ex + .004, 1.5, H, z - .007, z + .007); }
-  // ช่องล่าง 2 ช่องแรก: ฐานปูนยาวต่อเนื่อง ผนังเทาร่นเข้าไป (ช่องแรกผนังทึบ ช่องสองประตูเหล็กคู่)
-  const zA = s0 + .45, zB = s0 + 2 * d - .45; q.span('coW', x1, ex - .05, 0, yf, zA, zB); skin(q, 'coG', zB - zA, yf, V(ex - .044, yf / 2, (zA + zB) / 2), PI / 2, 0, .9, 0, .16); q.span('coC', x1, ex - .02, yf - .001, yf + .02, zA, zB);
-  for(let i = 0; i < 2; i++){ const a = s0 + i * d + .45, b = s0 + (i + 1) * d - .45, h = f - .4 + UP - yf; q.span('coQ', x1 + .04, x1 + .05, yf, yf + h, a, b); skin(q, 'coG', b - a, h, V(x1 + .056, yf + h / 2, (a + b) / 2), PI / 2, i * .4, i * .4 + .4, .2, .5); for(const z of [a, b]) for(const [u, v, c] of (i ? z === a : true) ? [[gate.b, ex - .35, yf], [x1 + .04, gate.a, yf], [gate.a, gate.b, gate.h]] : [[x1 + .04, ex - .35, yf]]) if(v > u) q.span('coQ', u, v, c, yf + h, z - (z === a ? 0 : .012), z + (z === a ? .012 : 0));   // เว้นช่องทางเดินจากทางลาด
-   q.rod('coT', V(x1 + .06, yf + h - .5, a + .5), V(ex - .5, yf + h - .35, a + .5), .03, 9); }
-  q.end(p);
-  // ประตูเหล็กคู่ในช่องที่สอง (แกน +z ของกลุ่ม = หันออกถนน, -x = ซ้ายมือคนมอง)
-  const g = new THREE.Group(), k = TF.begin(), h = 2.3, w = 1.06; g.position.set(x1 + .05, yf + .02, s0 + 1.5 * d - .1); g.rotation.y = PI / 2; p.add(g);
-  for(const s of [-1, 1]) k.rbox('coE', s * (w + .035) - .04, s * (w + .035) + .04, 0, h + .07, 0, .1, .008); k.rbox('coE', -w - .07, w + .07, h, h + .08, 0, .1, .008);
-  for(const s of [-1, 1]){ k.door('coE', s < 0 ? -w : .003, s < 0 ? -.003 : w, .01, h, .03, s, .045); const x = s * .27; k.rbox('coE', x - .09, x + .09, 1.33, 1.8, .07, .086, .006); k.span('dark', x - .062, x + .062, 1.36, 1.77, .084, .088);
-    k.rbox('zinc', s * .8 - .13, s * .8 + .13, h - .13, h - .07, .075, .125, .012); k.rod('zinc', V(s * .72, h - .1, .13), V(s * .5, h + .03, .16), .008, 7); k.rod('zinc', V(s * .5, h + .03, .16), V(s * .62, h + .05, .1), .008, 7);
-    k.rod('zinc', V(s * .05, .9, .11), V(s * .05, 1.28, .11), .011, 9); for(const y of [.92, 1.26]) k.rod('zinc', V(s * .05, y, .07), V(s * .05, y, .11), .009, 8); }
-  k.rod('zinc', V(.08, .78, .075), V(.08, .78, .1), .026, 14); k.span('fpX', -.78, -.44, 1.6, 1.84, .076, .081); k.put('coY', new THREE.PlaneGeometry(.36, .66), V(.68, 1.55, .0775));
-  for(const [x, y, a] of [[-.3, .82, .36], [-.42, .55, .28], [.5, .42, .2]]) k.span('coQ', x - a / 2, x + a / 2, y, y + .035, .0752, .0757);
-  k.rbox('coT', -.33, -.16, 2.72, 2.88, 0, .09, .012); k.rod('red', V(-.245, 2.8, .09), V(-.245, 2.8, .115), .055, 18); k.rbox('coT', .02, .17, 2.72, 2.88, 0, .06, .012); k.rod('red', V(.095, 2.8, .06), V(.095, 2.8, .14), .05, 18, .035);   // กระดิ่งและไฟเตือน
-  k.rbox('ivory', 1.28, 1.5, 1.2, 1.62, 0, .16, .012); k.rbox('dark', 1.31, 1.47, 1.4, 1.58, .158, .166, .006); for(let i = 0; i < 3; i++) k.rod(i ? 'dark' : 'red', V(1.33 + i * .06, 1.3, .16), V(1.33 + i * .06, 1.3, .18), .016, 12); k.rbox('dark', 1.17, 1.25, 1.36, 1.47, 0, .03, .006); k.rod('coT', V(1.39, 1.62, .06), V(1.39, 3.3, .06), .012, 8);
-  k.rbox('dark', -1.62, -1.48, 1.18, 1.25, 0, .02, .004);                                                                                 // ปลั๊กผนัง
-  k.rbox('coB', -1.42, -.72, 2.75, 3.45, .02, .62, .012); k.put('coD', new THREE.BoxGeometry(.56, .012, .5), V(-1.07, 2.745, .32));        // ปล่องลม
-  k.put('fpM', new THREE.PlaneGeometry(.88, 3.1), V(-1.56, 1.6, .5), Q(0, PI / 2, 0)); for(const y of [.06, 1.6, 3.15]) k.rod('coT', V(-1.56, y, .06), V(-1.56, y, .94), .02, 8); for(const z of [.06, .94]) k.rod('coT', V(-1.56, .02, z), V(-1.56, 3.18, z), .022, 9);
-  k.end(g);
-}
-
 /** ทางเดินลาดหลัง TR7/TR8 ขึ้นชานหน้าห้อง Battery: พื้นปูนลาด ชานพัก และกำแพงเตี้ยฝั่งถนน  x0 = ผนังเว้า, x1 = แนวผิวนอกกำแพงเตี้ย, z0..z1 = ช่วงลาด, z1..z2 = ชานพัก, y0,y1 = ระดับล่าง/บน, H = ความสูงผนัง */
 export function buildRamp({ TF }, p, { x0, x1, z0, z1, z2, y0, y1, H }){
   const q = TF.begin(), xi = x1 - .2, xm = (x0 + xi) / 2, w = xi - x0, at = (z) => z > z1 ? y1 : y0 + (y1 - y0) * (z - z0) / (z1 - z0), sh = new THREE.Shape([[z0, y0 - .1], [z0, y0 + .012], [z1, y1], [z2, y1], [z2, y0 - .1]].map(([a, b]) => new THREE.Vector2(a, b)));
