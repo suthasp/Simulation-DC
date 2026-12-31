@@ -47,7 +47,7 @@ function louvres(q, L, y0, y1, n){
  *  d = {x0,gx1,ox,Z,ZN,cw, ly,fz,lb,sx,st,sd, gz,gw,h, va,vb,ve, ys, cz}  gx1 = ผนังประตูทางเข้า, ox = ขอบซ้ายบันไดหน้า, gw = กว้างกระจกห้อง รปภ., h = ฝ้า, ys = ใต้พื้นยื่น, cz = แนวเสากันสาด */
 export function buildEntrance({ TF }, root, d){
   const p = new THREE.Group(); p.userData.up = 1; root.add(p);
-  const { x0, gx1, ox, Z, ZN, cw, ly, fz, lb, sx, st, sd, gz, gw, h, va, vb, ve, ys, cz } = d, r = seq(1291);
+  const { x0, gx1, ox, Z, ZN, cw, ly, fz, lb, sx, st, sd, gz, ge, gw, h, va, vb, ve, ys, cz } = d, r = seq(1291);
   { const q = TF.begin();
     // จมูกบันได: แผ่นหินยื่นพ้นลูกตั้ง
     for(let k = 0; k <= 5; k++){ const y = ly - k * st, e = fz + k * sd, a = k ? ox : sx - .022, s = sx - k * sd; q.rbox('enG', a, gx1, y - .03, y + .003, e - .2, e + .022, .006); q.rbox('enG', s - .022, s + .2, y - .03, y + .003, lb, fz + (k ? 0 : .022), .006); }
@@ -65,8 +65,8 @@ export function buildEntrance({ TF }, root, d){
     const box = (a, b, y0, y1, c, e, t = 0) => { q.put('enK', new THREE.BoxGeometry(b - a, y1 - y0, e - c), V((a + b) / 2, y0 + (y1 - y0) / 2, (c + e) / 2), Q(0, t, 0)); }, X = gx1 - .08;
     box(X - .4, X, ly, ly + .34, vb + .72, vb + 1.14, .06); box(X - .46, X - .02, ly, ly + .4, vb + 1.2, vb + 1.78); box(X - .42, X - .04, ly, ly + .38, vb + 1.84, vb + 2.22, -.08); box(X - .38, X - .03, ly + .34, ly + .6, vb + .78, vb + 1.12, -.1); box(X - .4, X - .04, ly + .4, ly + .7, vb + 1.28, vb + 1.72, .05);
     for(const [z, y, a] of [[vb + 1.27, ly + .74, .9], [vb + 1.73, ly + .75, -.8]]) q.put('enK', new THREE.BoxGeometry(.34, .006, .13), V(X - .22, y, z), Q(a, .05, 0));   // ฝากล่องเปิดอ้า
-    // เก้าอี้ไม้ซ้อนกันข้างห้อง รปภ.
-    { const x = x0 + .36, z = gz + .42; for(let k = 0; k < 3; k++) q.rbox('enW', x - .21, x + .21, ly + .43 + k * .05, ly + .455 + k * .05, z - .2, z + .2, .008); for(const a of [-.19, .19]){ for(const b of [-.18, .18]) q.rbox('enW', x + a - .018, x + a + .018, ly, ly + (b < 0 ? .95 : .43), z + b - .018, z + b + .018, .005); } for(const y of [.68, .86]) q.rbox('enW', x - .19, x + .19, ly + y, ly + y + .07, z - .19, z - .17, .006); }
+    // เก้าอี้ไม้ซ้อนกันในมุมเว้าข้างห้อง รปภ. พนักพิงชิดกระจกข้าง หันหน้าไปทางตะวันออก (-x)
+    { const x = x0 + ge - .3, z = (lb + gz) / 2 + .06; for(let k = 0; k < 3; k++) q.rbox('enW', x - .21, x + .21, ly + .43 + k * .05, ly + .455 + k * .05, z - .2, z + .2, .008); for(const a of [-.19, .19]){ for(const b of [-.18, .18]) q.rbox('enW', x + a - .018, x + a + .018, ly, ly + (a > 0 ? .95 : .43), z + b - .018, z + b + .018, .005); } for(const y of [.68, .86]) q.rbox('enW', x + .18, x + .2, ly + y, ly + y + .07, z - .18, z + .18, .006); }
     // ผนังหน้าอาคารถัดจากบันได: ร่องแผ่นผนัง คราบ ป้ายห้ามสูบบุหรี่ เต้ารับ ถังขยะ
     const W = ZN + .03; for(const y of [1.0, 2.1]) q.span('coJ', gx1, gx1 + 2.55, y - .007, y + .007, W, W + .004); for(const x of [gx1 + 1.0, gx1 + 2.0]) q.span('coJ', x - .007, x + .007, 0, 3, W, W + .004); pic(q, 'coG', 2.6, 3, V(gx1 + 1.3, 1.5, W + .006), Q(0, 0, 0), 0, .5, .05, .6);
     for(const y of [1.55, 2.65]) q.span('coJ', gx1 - .004, gx1, y - .007, y + .007, ve, ZN); pic(q, 'coG', ZN - ve, 4.6, V(gx1 - .006, 2.4, (ve + ZN) / 2), Q(0, -PI / 2, 0), .5, .9, .2, .8);
@@ -84,7 +84,7 @@ export function buildEntrance({ TF }, root, d){
 
   // ห้อง รปภ.: กรอบอะลูมิเนียม แผงทึบด้านล่าง กระจกเขียวใส ช่องติดต่อมีชั้นวาง ประกาศติดกระจก
   const frame = (q, L, n, H) => { for(let k = 0; k <= n; k++){ const x = k * L / n; q.rbox('coA', x - .032, x + .032, 0, H, -.045, .045, .006); } for(const y of [.03, .54, 1.83, 2.27, H - .035]) q.rbox('coA', 0, L, y - .03, y + .03, -.04, .04, .006); q.span('white', 0, L, .05, .52, -.012, .012); q.span('enT', 0, L, .56, H - .06, -.005, .005); };
-  { const g = face(p, x0, ly, gz, 0), q = TF.begin(), w = gw / 4, H = h - ly - .012; frame(q, gw, 4, H);
+  { const g = face(p, x0 + ge, ly, gz, 0), q = TF.begin(), w = gw / 4, H = h - ly - .012; frame(q, gw, 4, H);
     q.rbox('coA', w - .06, 3 * w + .06, 1.0, 1.035, -.16, .3, .008); for(const x of [w + .04, 2 * w, 3 * w - .04]) q.put('coA', new THREE.BoxGeometry(.02, .02, .34), V(x, .9, .14), Q(-.6, 0, 0));   // ชั้นวางหน้าช่องติดต่อ
     q.rbox('coA', w, 3 * w, 1.33, 1.375, -.04, .042, .006); for(const x of [1.5 * w, 2.5 * w]) q.rbox('coA', x - .02, x + .02, 1.035, 1.34, -.04, .042, .005);
     for(const [x, k] of [[1.62 * w, 4], [2.68 * w, 3]]){ q.rbox('dark', x + .06, x + .4, 1.04, 1.3, .05, .065, .004); note(q, k, x + .23, 1.17, .067, .3, .22); }
@@ -94,7 +94,7 @@ export function buildEntrance({ TF }, root, d){
     for(const k of [1, 2, 3]) q.rbox('dark', k * w - .02, k * w + .02, 2.14, 2.24, .045, .08, .006);
     for(const x of [1.1, 3.1]){ q.rbox('white', x - .62, x + .62, H - .05, H - .012, -1.6, -1.15, .006); q.span('coL', x - .57, x + .57, H - .054, H - .05, -1.55, -1.2); for(let k = -5; k < 6; k++) q.span('zinc', x + k * .1 - .003, x + k * .1 + .003, H - .066, H - .053, -1.55, -1.2); }   // โคมตะแกรงในห้อง
     q.end(g); }
-  { const g = face(p, x0 - .02, ly, lb + .02, -PI / 2), q = TF.begin(); frame(q, gz - lb - .02, 2, h - ly - .012); q.end(g); }
+  { const g = face(p, x0 + ge, ly, lb + .02, -PI / 2), q = TF.begin(); frame(q, gz - lb - .02, 2, h - ly - .012); q.end(g); }
   // กระจกข้างประตู: ม่านเขียวสองช่องขวา กระดานปิดเทปช่องแรก ป้ายบนผนัง
   { const g = face(p, gx1, ly, vb, -PI / 2), q = TF.begin(), L = ve - vb, w = L / 3, n = 90, H = 2.42, c = new THREE.PlaneGeometry(2 * w - .06, H, n, 1), A = c.attributes.position; for(let i = 0; i < A.count; i++) A.setZ(i, .035 * Math.sin(A.getX(i) * 34) + .012 * Math.sin(A.getX(i) * 11)); c.computeVertexNormals(); q.put('enV', c, V(2 * w, H / 2 + .05, -.3));
     for(const x of [w, 2 * w]) q.rod('coA', V(x, H + .08, -.3), V(x + w, H + .08, -.3), .012, 8);

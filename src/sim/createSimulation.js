@@ -58,7 +58,7 @@ let GC=0;   // เลข GEN ที่แสดงการ์ดอยู่ (�
 const GAP = 4.4, PLINTH = 0.8, PZ = -4.8;
 const trX = i => (i - 2.5) * GAP + (i > 3 ? 0.4 : 0);
 // อาคาร 4 ชั้นฝั่งตรงข้ามถนน และ TR7/TR8 บนนั่งร้านข้างอาคาร
-const GR = {w:5.8, r:3.6, d:7.4, g:4.6, h:4.03, s:1.2, ly:1.15};              // ช่องเว้ามุมอาคาร กว้าง w ลึก d / ห้อง รปภ. กว้าง r กระจกหน้าห้องลึก g / ly = พื้นชาน เสมอพื้นชั้น 1 (MSC.fl) h = ฝ้า
+const GR = {w:5.8, r:3.6, d:7.4, g:4.6, h:4.03, s:1.2, ly:1.15, e:.35};              // ช่องเว้ามุมอาคาร กว้าง w ลึก d / ห้อง รปภ. กว้าง r กระจกหน้าห้องลึก g / ly = พื้นชาน เสมอพื้นชั้น 1 (MSC.fl) h = ฝ้า
 const officeGlass = [];                                           // กระจกห้องทำงาน [วัสดุ, ความทึบเมื่อมองจากนอกอาคาร]
 const OF = {a:-16.8, b:3.4, d:4.5};                              // ห้องทำงานชั้น 2 หลังหน้าต่างด้านหลังอาคาร (x a..b ลึก d)
 const ANX = 5, AX = -2;   // AX: เลื่อนทั้งกลุ่ม Generator/MDB/Day Tank/ดาดฟ้า CDU ไปทางทิศตะวันออก 2 ม. (-x)
@@ -1455,11 +1455,11 @@ function buildingBack(p){
   tube(p, M.steel, [V(sx+.1,ly,hz),V(sx+.1,ly+.95,hz),V(sx-5*sd+.15,st+.95,hz),V(sx-5*sd+.15,st,hz)], .03, 16);
   // ห้อง รปภ. ยุบลึกเข้าไปในอาคาร: ช่องเว้าหน้าห้อง กระจกใสกรอบอะลูมิเนียม มองเห็นเจ้าหน้าที่ รปภ. นั่งประจำโต๊ะด้านใน
   const gz=Z-GR.g, gb=Z-GR.d, gx1=x0+GR.w, gr=x0+GR.r, gm=x0+GR.r/2;
-  span(p, B, x0-.2,x0, 0,GR.h, gb,lb); span(p, B, x0-.05,x0, 0,ly, lb,gz);                                                    // ผนังข้างห้อง
+  span(p, B, x0-.2,x0, 0,GR.h, gb,lb); span(p, B, x0,x0+GR.e, 0,GR.h, lb-.3,lb);                                                    // ผนังข้างห้อง
   span(p, TFM.enC, x0,gx1, GR.h-.01,GR.h, gb,Z);                                          // ฝ้าเพดานช่องเว้าและในห้อง
   ROOMS[1]=[p, x0+.02,gb,gx1,Z-.05];                                                      // เปิดไฟห้อง รปภ. และช่องเว้าหน้าห้อง
   { const posts=[]; for(let x=gx1+.12;x<=xg1+.35;x+=2.9) posts.push(x);                     // บันได ฝ้า ช่องเกล็ด กระจกห้อง รปภ. กันสาด และพื้นหน้าบันไดแบบรูปถ่าย (frontDoor.js)
-    buildEntrance({TF}, p, {x0,gx1,ox:x0-cw+.8,Z,ZN,cw, ly,fz,lb,sx,st,sd, gz,gw:GR.r+.9,h:GR.h, va:Z-ENT.a,vb:Z-ENT.b,ve:Z-ENT.e, ys,cz:ZN+2.4, posts,xb:xg1+.35}); }
+    buildEntrance({TF}, p, {x0,gx1,ox:x0-cw+.8,Z,ZN,cw, ly,fz,lb,sx,st,sd, gz,ge:GR.e,gw:GR.r+.9-GR.e,h:GR.h, va:Z-ENT.a,vb:Z-ENT.b,ve:Z-ENT.e, ys,cz:ZN+2.4, posts,xb:xg1+.35}); }
   // ผนังข้างห้อง รปภ. ด้านช่องว่าง มีประตูเข้าห้องอยู่ที่ผนังนี้ (บานทึบ ช่องกระจกมอง มือจับ) / หน้าห้องเป็นกระจกใสตลอดแนว
   const dw=.9, gd=gr+dw, wx=gd+.2, d0=gz-.25-dw, d1=gz-.25;
   span(p, B, gd,wx, 0,GR.h, gb,gz);
@@ -1545,7 +1545,7 @@ function buildingBack(p){
     span(p, M.white, gx1,vx, GR.h-.03,GR.h, va-.2,ve);
     span(p, M.paint, gx1-.03,gx1, ly+ENT.dh+.2,ly+ENT.dh+.45, (va+vb)/2-.4,(va+vb)/2+.4); }
   // ช่องเกล็ดระบายอากาศยาวต่อเนื่องเหนือหน้าร้าน ต่อเนื่องถึงด้านข้างใต้พื้นยื่น
-  span(p, M.louv, x0+GR.w,-1, 3.0,3.9, ZN,ZN+.05); span(p, M.louv, x0-.05,x0, 3.0,3.9, sz,lb-.3);
+  span(p, M.louv, x0+GR.w,-1, 3.0,3.9, ZN,ZN+.05); span(p, M.louv, x0-.05,x0, 3.0,3.9, sz,Z-GR.d);
   span(p, M.red, x0-cw+.3,x0-cw+.6, 1.9,2.2, Z+cw-.1,Z+cw-.07);                          // กริ่งเตือนไฟไหม้ที่เสามุม
   { const Z=ZN;                                                          // ผนังหน้าตึกทุกชั้น (ยกเว้นมุมห้อง รปภ.) อยู่ที่แนว ZN
   // ── ผนังกลาง: แถบคาดทุกชั้น ร่องแผ่นผนัง หน้าต่างชั้น 2 และ 4
