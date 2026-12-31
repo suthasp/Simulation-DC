@@ -96,3 +96,47 @@ export function buildSouth({ TF }, root, d){
     const r = seq(41); for(let i = 0; i < 70; i++){ const x = a + r() * (b - a + 6), h = .05 + r() * .14, zz = 1.5 + r() * .22; for(let j = 0; j < 3; j++) q.put('mfP', new THREE.PlaneGeometry(.012, h), V(x + (r() - .5) * .07, .15 + h / 2, zz), Q(0, r() * PI, (r() - .5) * .8)); } }
   q.end(root);
 }
+
+/** ผิวทางลาดปูนเก่า: ร่องก้างปลาชี้ขึ้นทางลาด ร่องกลาง คราบชื้นและดินตามขอบ  (ซ้าย = ปลายบน, ขวา = ตีนทางลาด) */
+export const rampCanvas = (cv) => cv(4096, 640, (c, w, h) => { const r = seq(6121); c.fillStyle = '#807b70'; c.fillRect(0, 0, w, h);
+  for(let i = 0; i < 260; i++){ const x = r() * w, y = r() * h, R = 40 + r() * 190, d = r() < .6, g = c.createRadialGradient(x, y, 0, x, y, R), a = .08 + r() * .18; g.addColorStop(0, d ? `rgba(48,45,39,${a})` : `rgba(182,176,160,${a})`); g.addColorStop(1, d ? 'rgba(48,45,39,0)' : 'rgba(182,176,160,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2); }
+  for(let i = 0; i < 52000; i++){ c.fillStyle = r() < .55 ? `rgba(46,40,32,${.08 + r() * .14})` : `rgba(206,194,166,${.06 + r() * .12})`; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 2); }
+  const m = h / 2, k = 190, groove = (P, a, t) => { for(const [o, s, lw] of [[2.5, `rgba(198,186,156,${a * .5})`, 2], [0, `rgba(44,38,30,${a})`, t]]){ c.strokeStyle = s; c.lineWidth = lw; c.beginPath(); P.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x + o, y + o * .4)); c.stroke(); } };
+  for(let x = -k; x < w + 10; x += 88) for(const s of [-1, 1]){ const P = [], j = (r() - .5) * 10; for(let i = 0; i <= 8; i++) P.push([x + j + k * i / 8 + (r() - .5) * 2.4, m + s * (m - 16) * i / 8]); groove(P, .28 + r() * .34, 2.4 + r() * 1.6); }   // ก้างปลา
+  { const P = []; for(let i = 0; i <= 60; i++) P.push([w * i / 60, m + (r() - .5) * 3]); groove(P, .85, 5); }
+  for(const s of [0, 1]){ const g = c.createLinearGradient(0, s ? h : 0, 0, s ? h - 90 : 90); g.addColorStop(0, 'rgba(36,32,24,.55)'); g.addColorStop(1, 'rgba(36,32,24,0)'); c.fillStyle = g; c.fillRect(0, s ? h - 90 : 0, w, 90); }
+  for(let i = 0; i < 500; i++){ const e = r() < .5, y = e ? r() * r() * 26 : h - r() * r() * 26; c.fillStyle = `rgba(${64 + r() * 34},${84 + r() * 34},38,${.2 + r() * .45})`; c.beginPath(); c.arc(w * (1 - r() * r()), y, 1 + r() * 5, 0, 7); c.fill(); }
+  c.strokeStyle = 'rgba(212,204,184,.55)'; c.lineWidth = 2; for(let i = 0; i < 5; i++){ const x = w * (.1 + r() * .7), y = h * (.55 + r() * .3); c.beginPath(); c.arc(x, y, 30 + r() * 60, r() * 3, 3 + r() * 2); c.stroke(); } });
+
+/** ทางลาดปลายตะวันออกขึ้นชานหน้าประตูตะแกรง: เริ่มที่มุมตึก ลาดยาวชิดผนัง กำแพงปูนกั้นฝั่งถนน แผ่นปูนตีนทางลาด ทางเท้าอิฐชมพู ฝาบ่อ คันหิน
+ *  แกนเดียวกับ buildSouth   xt = ปลายบน, xc = มุมตึก, xw = ต้นกำแพงฝั่งชาน, w = ความลึกรวมกำแพง, yg,yb = ระดับทางเท้า/ชาน, zk = แนวขอบถนน, xe = สุดทางเท้า */
+export function buildSouthRamp({ TF }, root, { xt, xc, xw, w, yg, yb, zk, xe }){
+  const q = TF.begin(), zi = w - .15, L = xc - xt, a = Math.atan2(yb - yg, L), at = (x) => yb - (yb - yg) * Math.max(0, x - xt) / L, yt = yb + .07, r = seq(2207);
+  // เนื้อทางลาด + ผิวร่องก้างปลา
+  { const s = new THREE.Shape([[xw, 0], [xc, 0], [xc, yg], [xt, yb], [xw, yb]].map(([x, y]) => new THREE.Vector2(x, y))); q.put('coC', new THREE.ExtrudeGeometry(s, { depth: zi, bevelEnabled: false }));
+    const g = new THREE.PlaneGeometry(Math.hypot(L, yb - yg), zi); q.put('soS', g, V((xt + xc) / 2, (yb + yg) / 2 + .005, zi / 2), Q(0, 0, -a).multiply(Q(-PI / 2, 0, 0))); }
+  // กำแพงกั้นฝั่งถนน บนเรียบเสมอกันตลอด หัวกำแพงปูนเปลือย
+  q.span('soB', xw, xc, 0, yt, zi, w); q.span('coW', xw, xc - .004, yt, yt + .008, zi - .004, w + .002); q.span('coC', xc, xc + .012, 0, yt + .006, zi - .002, w + .002);
+  { const g = new THREE.PlaneGeometry(xc - xw, yt), P = (m, z, u0, u1, v0, v1) => { const k = g.clone(), U = k.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, u0 + U.getX(i) * (u1 - u0), v0 + U.getY(i) * (v1 - v0)); q.put(m, k, V((xw + xc) / 2, yt / 2, z), Q(0, PI, 0)); }; P('coG', zi - .004, .2, .8, 0, .12); P('wsM', zi - .006, 0, 1.6, .3, .8); }
+  for(let i = 0; i < 16; i++){ const y = .1 + r() * (yt - .15); q.span('coK', xc + .011, xc + .0135, y, y + .006 + r() * .02, zi + .01 + r() * .1, zi + .02 + r() * .115); }                 // รูพรุนหัวกำแพง
+  // โคนผนังตึก: สีพองลอก คราบชื้นตามแนวลาด
+  q.span('wsJ', xt, xc, yb - .011, yb + .011, 0, .014); card(q, 'coG', xt, xc, yg, yb, .006, .1, .7, 0, .12);
+  for(let i = 0; i < 46; i++){ const x = xt + .3 + r() * (L - .5), y = at(x) + .04 + r() * r() * .42, s = .03 + r() * .1, S = new THREE.Shape(), n = 9; for(let k = 0; k < n; k++){ const t = k / n * 2 * PI, R = s * (.45 + r() * .6); S[k ? 'lineTo' : 'moveTo'](Math.cos(t) * R * 1.4, Math.sin(t) * R); } q.put(r() < .6 ? 'coC' : 'coJ', new THREE.ShapeGeometry(S), V(x, y, .015 + i * .0001)); }
+  for(let x = xt; x < xc - .6; x += 1.5){ const e = Math.min(xc, x + 1.5), g = new THREE.PlaneGeometry(e - x, .5), U = g.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, x / 5 + U.getX(i) * .3, .2 + U.getY(i) * .5); q.put('wsM', g, V((x + e) / 2, at((x + e) / 2) + .24, .0135), Q(0, 0, -a)); }
+
+  // แผ่นปูนตีนทางลาด และทางเท้าอิฐพิมพ์ลาย
+  const xa = xc + .85, y = yg + .008; q.rbox('coC', xc, xa, yg - .05, yg + .014, -.35, zk - .22, .006);
+  q.put('coF', new THREE.PlaneGeometry(xe - xa, zk - .2), V((xa + xe) / 2, y, (zk - .2) / 2), Q(-PI / 2, 0, 0));
+  // คันหินเป็นท่อน เว้นช่องทางลาดลงถนน
+  const cut = [xa + 1.25, xa + 2.75]; for(let x = xw - 21.9; x < xe - .1; x += 1){ const e = Math.min(xe, x + 1) - .012; if(e > cut[0] && x < cut[1]) continue; q.rbox('coC', x, e, -.05, yg + .024 + r() * .01, zk - .2, zk + .014 + r() * .008, .03); }
+  { const [b, c] = [Math.floor(cut[0] - xw - .1) + xw + .1, Math.ceil(cut[1] - xw - .1) + xw + .1], zo = zk + .75, P = [[b, yg + .012, zk - .2], [c, yg + .012, zk - .2], [c + .1, .006, zo], [b - .1, .006, zo], [b, -.02, zk - .2], [c, -.02, zk - .2]].map(p => V(...p)), g = new THREE.BufferGeometry();
+    const T = [0, 3, 2, 0, 2, 1, 0, 4, 3, 1, 2, 5], F = []; for(const i of T) F.push(P[i].x, P[i].y, P[i].z); g.setAttribute('position', new THREE.Float32BufferAttribute(F, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T.flatMap(i => [P[i].x / 1.8, P[i].z / 1.8]), 2)); g.computeVertexNormals(); q.put('soY', g);
+    const on = (x, z) => V(x, yg + .014 - (yg + .006) * (z - zk + .2) / (zo - zk + .2), z); for(let k = 0; k < 6; k++){ const x = b + .1 + k * (c - b) / 6; q.rod('coK', on(x, zo - .03), on(Math.min(c, x + .55), zk - .17), .006, 4); } }   // ทางลาดลงถนนสีเหลืองซีด ร่องเฉียง
+  // ฝาบ่อพักปูนมีกรอบ
+  for(const [x, z, a1, b1] of [[xa + .62, zk - .68, .85, .62], [xa + 1.5, .1, .95, .7], [xa + 3.6, zk - .85, 1.1, .8]]){ q.rbox('coC', x - a1 / 2 - .1, x + a1 / 2 + .1, yg - .04, y + .01, z - b1 / 2 - .1, z + b1 / 2 + .1, .006); q.span('dark', x - a1 / 2 - .012, x + a1 / 2 + .012, y + .009, y + .0125, z - b1 / 2 - .012, z + b1 / 2 + .012); q.rbox('soK', x - a1 / 2, x + a1 / 2, y, y + .02, z - b1 / 2, z + b1 / 2, .005); for(const s of [-1, 1]) q.span('dark', x - .06, x + .06, y + .0195, y + .0215, z + s * .09 - .012, z + s * .09 + .012); }
+  // หญ้าตามรอยต่อ และก้อนปูนหน้ากำแพง
+  const tuft = (x, z, h) => { for(let j = 0; j < 4; j++) q.put('mfP', new THREE.PlaneGeometry(.011, h), V(x + (r() - .5) * .06, yg + h / 2, z + (r() - .5) * .05), Q(0, r() * PI, (r() - .5) * .9)); };
+  for(let i = 0; i < 34; i++) tuft(xc + .02 + r() * .02, .1 + r() * zi, .015 + r() * .035); for(let i = 0; i < 60; i++) tuft(xc - 3 + r() * (xe - xc + 2), zk - .21 - r() * .03, .03 + r() * .09); for(let i = 0; i < 30; i++) tuft(xa + r() * .02, r() * (zk - .3), .02 + r() * .04);
+  q.rod('coC', V(xc + .13, yg + .075, zi - .04), V(xc + .15, yg + .075, w + .13), .065, 9);
+  q.end(root);
+}
