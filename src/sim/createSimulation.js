@@ -14,6 +14,7 @@ import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
 import { buildHoseCabinet, buildHoseStand, weaveCanvas, polishCanvas } from './hoseCabinet';
 import { buildPole, buildArm, buildSpan, buildStreetLines, poleCanvas, grimeCanvas, hvSign } from './utilityPole';
+import { buildBridge, buildStairs, buildCornerWall, buildPavement, buildSide, buildDrums, buildRackPole, wallStain, paveCanvas, deckCanvas, drumCanvas, tarpCanvas, heightSign, paperCanvas } from './mscCorner';
 import { buildFirePump, buildPumpCage, agedWall, doorSigns, linkCanvas, blockStain, pumpSticker } from './firePump';
 import { buildExtinguisher, buildGasRow, labelCanvas, gaugeCanvas, cardCanvas, signCanvas, gasCanvas } from './extinguisher';
 import { buildGen8, cladding } from './gen8';
@@ -503,6 +504,15 @@ Object.assign(TFM, {exL:std(0xffffff,.38,0,tex(labelCanvas(cv))), exG:std(0xffff
 // เสาไฟฟ้า คอน และสายไฟ (utilityPole.js)
 { const pt=tex(poleCanvas(cv),true), gr=std(0xffffff,.95,0,tex(grimeCanvas(cv),true),0,{transparent:true,depthWrite:false}); gr.userData.noCast=true;
   Object.assign(TFM, {wireA:std(0x55595c,.45,.5), poleC:std(0xb9b9b6,.94,0,pt,1.9), poleA:std(0xa3a29d,.94,0,pt,1.3), poleG:gr, poleS:std(0xffffff,.5,0,tex(hvSign(cv))), wireC:M.wire}); }
+// มุมอาคาร MSC ฝั่ง TR7/TR8 (mscCorner.js): คราบผนัง สะพานรางไฟ พื้นพิมพ์ลาย ม้วนสายไฟ
+{ const st=std(0xffffff,.95,0,tex(wallStain(cv,1024,2048,8123,{peel:20,runs:80,crack:7}),true),0,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}); st.userData.noCast=true;
+  const net=std(0x8a8f92,.55,.5,tex(cv(64,64,(g,w,h)=>{ g.strokeStyle='#fff'; g.lineWidth=7; g.beginPath(); g.moveTo(0,h/2); g.lineTo(w/2,0); g.lineTo(w,h/2); g.lineTo(w/2,h); g.closePath(); g.stroke(); }),true),.085,{transparent:true,side:THREE.DoubleSide,depthWrite:false}); net.userData.noCast=true;
+  const dr=(...q)=>std(0xffffff,.9,0,tex(drumCanvas(cv,...q)));
+  Object.assign(TFM, {coG:st, coM:net, coP:std(0xffffff,.55,.4,tex(deckCanvas(cv),true),.42,{alphaTest:.5,side:THREE.DoubleSide}), coF:std(0xffffff,.95,0,tex(paveCanvas(cv),true),2.6), coZ:std(0xffffff,.6,0,tex(tarpCanvas(cv),true),0,{side:THREE.DoubleSide}),
+    coT:std(0x969b9d,.5,.5,gSoft,1.2), coR:std(0x5f5550,.7,.35,gHard,1.2), coC:std(0x98948a,.95,0,gHard,1.8), coS:std(0xa3a49e,.55,.3,gSoft,3,{side:THREE.DoubleSide}), coW:std(0xb9c2c6,.9,0,gRain,8), coB:std(0xaeb8bc,.55,.15,gRain,1.6), coV:std(0xb7bfc2,.6,0,gRain,1.2),
+    coK:std(0x4a4f53,.6,.05), coO:std(0xd2491c,.6,0), coA:std(0xd9dddd,.45,.25), coN:std(0x7d8286,.5,.35), coD:std(0x101214,.95,0), coJ:std(0x8a9397,.95,0), coQ:std(0x7f8b93,.9,0,gRain,4), coE:std(0x8c8681,.5,.12,gRain,2.4), coH:std(0x86745a,.92,0,gHard,1), coZg:std(0x7f9a8a,.85,0),
+    coX:std(0xb32a2c,.5,0), coU:std(0x2a5fa8,.5,0), coI:std(0x7c8286,.6,.1), coL:glow(std(0xf4f6f2,.4,0),1), coY:std(0xffffff,.6,0,tex(paperCanvas(cv))), coHs:std(0xffffff,.55,0,tex(heightSign(cv))),
+    coD0:dr(31), coD1:dr(47,['NF04-03-26','78.0 M','1717 KG','1954 KG']), coD2:dr(63,['NF03-03-26','67.2 M','1479 KG','1716 KG']), coD3:dr(95,['NF02-03-26','82.3 M','1812 KG','2049 KG'])}); }
 const TF = createTransformerParts(TFM);
 // ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
@@ -1109,8 +1119,7 @@ function trRack(root, i){
     for(const s of [-1,1]) tube(g, M.galv, [V(x,4.9,s*1.15),V(x,4.55,s*.4)], .03, 1);
   }
   // ตู้มิเตอร์ที่เสาซ้าย
-  box(g, M.white, .42,.52,.22, -2.5,1.6,.27); box(g, M.glass, .22,.3,.02, -2.5,1.62,.385);
-  tube(g, M.black, [V(-2.5,1.35,.25),V(-2.48,.8,.24),V(-2.5,0,.24)], .025, 8);
+  buildRackPole({TF}, g, -2.5, i===7);
 
   // ตัวหม้อแปลง
   const t = new THREE.Group(); t.position.set(-.3,D,0); g.add(t);
@@ -1201,6 +1210,8 @@ function rackSite(p){
     const x=x1+6.1; cyl(p, M.black, .16,.08, x,.04,z);
     for(let k=0;k<5;k++) cyl(p, k%2?M.black:M.bollard, .055,.2, x,.17+k*.2,z);
   }
+  buildPavement({TF}, p, {A:[[14.15,x1+5.4,22.2,z0],[x1,x1+5.4,z0,ZN]], xe:x1+5.6, z0:22, z1:ZN, xs:12.6, yg:.15, lids:[[14.75,22.72,.8,.75],[15.7,22.72,.8,.75],[19.9,22.85,.9,.7]], inlets:[37.8,52]});
+  buildDrums({TF}, p, {x:x1+5.6, zd:42.6, xw:x1+1.3, yg:.158});
   // สายป้อน: เสาต้นทางฝั่งตรงข้าม → TR8 → TR7
   const sx=x1+15.2, top=11.4, a=RACK.z(7)-2.5, b=RACK.z(6)-2.5, zs=[46,74];
   // เสาไฟฟ้าเลียบกำแพงหมู่บ้าน ตั้งแต่เสาต้นทางถึงลานหลังอาคาร 6 ต้น ระยะเท่ากัน
@@ -1246,37 +1257,13 @@ function rackSite(p){
 
 // สะพานรางไฟ: จากลาน TR1–TR6 ข้ามถนน แล้วเดินรางหลัง TR7/TR8 เข้าอาคาร
 function cableBridge(p){
-  const xa=17.4, xb=18.8, xm=(xa+xb)/2, za=2.5-DZ, zb=27.2, yb=5.6, yt=7.1, T=M.truss;
-  function tower(z0,z1){
-    const n=6, dy=yb/n, c=[[xa,z0],[xb,z0],[xb,z1],[xa,z1]];
-    c.forEach(([x,z],k) => {
-      box(p, T, .1,yb,.1, x,yb/2,z); box(p, M.conc, .34,.3,.34, x,.1,z);
-      const [u,w] = c[(k+1)%4];
-      for(let i=0;i<n;i++){ bar(p,T,V(x,(i+1)*dy,z),V(u,(i+1)*dy,w),.028); bar(p,T,i%2?V(x,i*dy,z):V(u,i*dy,w),i%2?V(u,(i+1)*dy,w):V(x,(i+1)*dy,z),.028); }
-    });
-  }
-  tower(za,za+1.3); tower(zb-1.3,zb);
-  // โครงถักสองข้าง
-  const n=17, d=(zb-za)/n;
-  for(const x of [xa,xb]){
-    for(const y of [yb,yt]) span(p, T, x-.06,x+.06, y-.06,y+.06, za,zb);
-    for(let i=0;i<=n;i++){
-      const z=za+i*d; box(p, T, .07,yt-yb,.07, x,(yb+yt)/2,z);
-      if(i<n) bar(p, T, V(x,i%2?yt:yb,z), V(x,i%2?yb:yt,z+d), .035);
-    }
-  }
-  for(let i=0;i<=n;i++){ const z=za+i*d; box(p, T, xb-xa,.07,.07, xm,yb,z); box(p, T, xb-xa,.06,.06, xm,yt,z); }
-  // พื้นรางและสายไฟ
+  const xa=17.4, xb=18.8, za=2.5-DZ, zb=27.2, yb=5.6, yt=7.1, T=M.truss;
+  buildBridge({TF}, p, {xa,xb,za,zb,yb,yt,yg:.15});   // โครงท่อ พื้นรางเจาะรู หลังคา เสาโครง (mscCorner.js)
   const tray = (x0,x1,y,z0,z1) => {
     span(p, M.galv, x0,x1, y,y+.03, z0,z1);
     for(const x of [x0,x1]) span(p, M.galv, x-.02,x+.02, y,y+.16, z0,z1);
     for(let x=x0+.1;x<x1-.05;x+=.11) span(p, M.black, x,x+.07, y+.03,y+.1, z0,z1);
   };
-  tray(xa+.12,xb-.12,yb+.08,za,zb);
-  // หลังคาเมทัลชีทโค้ง
-  const R=1.5, A=.72, roof = new THREE.CylinderGeometry(R,R,zb-za+.8,14,1,true,-A,2*A);
-  roof.rotateX(-Math.PI/2);
-  mesh(p, roof, M.sheet, xm,yt+.42-R+.12,(za+zb)/2);
 
   // ลาน TR: รางเคเบิลแนวตั้งแบบปิดทึบ อยู่กลางเสาโครง ขึ้นไปต่อรางบนสะพาน
   span(p, M.duct, xa+.22,xb-.22, 0,yb+.3, za+.25,za+1.05);
@@ -2855,16 +2842,13 @@ function building(p){
     for(let k=0;k<4;k++){
       const y0=k*f+(k?.45:.9+UP), y1=(k+1)*f-.4;   // ชั้นล่าง: ขอบล่างตามพื้นที่ยก ขอบบนเลื่อนใน raiseMsc
       if(k===0 && i<2){                                         // ช่องประตูห้องไฟฟ้า
-        span(p, M.bldgD, x1,x1+.04, 0,y1, a,b); span(p, M.white, x1+.04,x1+.1, .15+UP,2.6+UP, a+.5,b-.7);
-        span(p, M.gap, x1+.1,x1+.11, .15+UP,2.6+UP, (a+b)/2-.11,(a+b)/2-.09);
-        for(let j=0;j<5;j++) span(p, M.conc, x1+.04,x1+2.02-j*.28, .15+j*.2,.35+j*.2, a+.3,b-.5);   // บันไดปูนขึ้นประตู 5 ขั้น
+        span(p, M.bldgD, x1,x1+.04, 0,y1, a,b);   // ผนังร่น ประตู และฐานปูน: buildSide
       } else if(k===3 && i<5){
         span(p, M.gap, x1,x1+.03, y0,y1, a,b); span(p, M.bldgD, x1+.03,x1+.6, y0,y0+1.5, a+.5,a+1.6);
         for(const y of [.35,.65,.95]) span(p, M.black, ex-.25,ex-.21, y0+y,y0+y+.035, a,b);
         for(let z=a+.15;z<b;z+=.3) span(p, M.black, ex-.24,ex-.22, y0,y0+.95, z,z+.02);
       } else {
-        span(p, M.louv, ex-.4,ex-.34, y0,y1, a,b); if(!k) span(p, B, x1,ex-.1, 0,.9+UP, a,b);
-        for(const t of [1/3,2/3]) span(p, B, ex-.34,ex-.28, y0,y1, a+(b-a)*t-.035,a+(b-a)*t+.035);
+        if(!k) span(p, B, x1,ex-.1, 0,.9+UP, a,b);   // บานเกล็ด: buildSide
       }
     }
   }
@@ -2909,7 +2893,10 @@ function building(p){
   const c = box(p, M.bldgD, 6.5,.05,2.4, 5.26,4.85,z0-1.1); c.rotation.x=-.2;
   for(const x of [2.26,4.26,6.26,8.26]){ tube(p, M.rust, [V(x,4.2,z0),V(x,4.53,z0-2.1)], .04, 1); tube(p, M.rust, [V(x,5.0,z0),V(x,4.57,z0-2.1)], .04, 1); }
   span(p, M.bldgD, x0,nx, 5.31,5.33, z0-o,z0).userData.up=1;   // ร่องแผ่นผนังช่วงที่ยืด
-  raiseMsc(p, n0); mscHollow(p, n0); mscGround(p); mscHollow(p, n0, F4_IN.concat(F2_IN, F3_IN, STW_IN)); f4Hall(p); f2Hall(p); f3Hall(p); stairWell(p); f4Caps(p, F4, F4_IN); f4Caps(p, F2, F2_IN); f4Caps(p, F3, F3_IN);   // อาคาร MSC ชั้น 1 / ชั้น 4 (ห้อง Server)
+  const n1=p.children.length;   // ชิ้นส่วนมุมตึกแบบรูปถ่าย (mscCorner.js) สร้างตามระดับใหม่แล้ว จึงต่อเข้าอาคารหลัง raiseMsc
+  buildStairs({TF}, p, {bx,fx,lx,ox,oz,z0,t,f,UP,r:1.05}); buildCornerWall({TF}, p, {x1,z0,xl:13.9,zr:fin-.25,H:H+UP,yg:.158}); buildSide({TF}, p, {x1,ex,s0,d,m,f,UP,H:H+UP,yf:1.15,open:(i,k)=>k===0&&i<2 || k===3&&i<5});
+  const corner=p.children.splice(n1);
+  raiseMsc(p, n0); mscHollow(p, n0); for(const o of corner) p.children.push(o); mscGround(p); mscHollow(p, n0, F4_IN.concat(F2_IN, F3_IN, STW_IN)); f4Hall(p); f2Hall(p); f3Hall(p); stairWell(p); f4Caps(p, F4, F4_IN); f4Caps(p, F2, F2_IN); f4Caps(p, F3, F3_IN);   // อาคาร MSC ชั้น 1 / ชั้น 4 (ห้อง Server)
   // อาคาร MSC ชั้น 1: เจาะกล่องอาคารให้กลวง แล้วสร้างห้องตามแบบ
 }
 
