@@ -13,6 +13,7 @@ import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
 import { buildHoseCabinet, buildHoseStand, weaveCanvas, polishCanvas } from './hoseCabinet';
+import { buildExtinguisher, buildGasRow, labelCanvas, gaugeCanvas, cardCanvas, signCanvas, gasCanvas } from './extinguisher';
 import { buildGen8, cladding } from './gen8';
 import { buildCummins, buildFan, buildSkid } from './cummins';
 import { buildMobileGen, perfCanvas, filmCanvas } from './mobileGen';
@@ -491,7 +492,11 @@ Object.assign(TFM, {mt:std(0x2c67ab,.36,.18), mtD:std(0x23538c,.42,.18), cu:std(
 { const wv=(b,d)=>std(0xffffff,.82,0,tex(weaveCanvas(cv,b,d),true)), gl=std(0xdfe8ea,.06,.1,null,0,{transparent:true,opacity:.1,depthWrite:false}); gl.userData.noCast=true;
   const pol=(k,...c)=>std(k,.3,.35,tex(polishCanvas(cv,c),true));
   Object.assign(TFM, {fhR:std(0x9e0f15,.27,.12), fhI:std(0x4c0a0d,.45,.1), fhG:gl, hoseW:wv('#c4c5c0','#94968f'), hoseB:wv('#8a3a26','#642616'), cuff:std(0xe0d6b4,.7,0), brassP:pol(0xcf9c4a,'#6b4712','#f3cf6e','#fff0b4','#b98427','#5a3a0c','#d9a63c','#f8dc88','#8a5f1a','#6b4712'), silvP:pol(0xc4c8cb,'#5e6468','#dfe3e5','#ffffff','#8f969a','#4c5256','#c3c9cc','#eef0f1','#767d81','#5e6468')}); }
+// ถังดับเพลิง (extinguisher.js)
+Object.assign(TFM, {exL:std(0xffffff,.38,0,tex(labelCanvas(cv))), exG:std(0xffffff,.2,0,tex(gaugeCanvas(cv))), exC:std(0xffffff,.7,0,tex(cardCanvas(cv)),0,{side:THREE.DoubleSide}), exS:std(0xffffff,.4,0,tex(signCanvas(cv))), exN:std(0xffffff,.45,0,tex(gasCanvas(cv)))});
 const TF = createTransformerParts(TFM);
+// ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
+const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
 // ตู้สายฉีดน้ำดับเพลิง: หลังตู้ที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const hoseCab = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildHoseCabinet({TF}, g, o); return g; };
 // แผ่นป้ายพิกัดสเตนเลสข้างถัง
@@ -1476,7 +1481,7 @@ function buildingBack(p){
   for(let k=1;k<=5;k++) span(p, M.tileG, sx-k*sd,sx, 0,ly-k*st, lb,fz);                   // บันไดด้านข้าง
   for(let k=0;k<=5;k++){ span(p, M.conc, x0-cw+.8,se, ly-k*st-.012,ly-k*st, fz+k*sd-.01,fz+k*sd+.01); span(p, M.conc, sx-k*sd-.01,sx-k*sd+.01, ly-k*st-.012,ly-k*st, lb,fz); }
   span(p, B, x0-cw,x0, 0,f-.42, lb-.3,lb);                                                // ผนังปลายชานด้านข้าง
-  cyl(p, M.red, .08,.5, x0-.2,ly+.25,lb+.12); span(p, M.red, x0-1.2,x0-.8, ly+1.1,ly+1.4, lb,lb+.03);   // ถังดับเพลิงและป้าย
+  extin(p, x0+.2,ly,lb+.815, 0, {sign:1.25});   // ถังดับเพลิงและป้าย
   const hz=lb+.22;                                                                       // ราวจับสแตนเลสชิดผนังปลายชาน (ด้านข้างบันได)
   tube(p, M.steel, [V(sx+.1,ly,hz),V(sx+.1,ly+.95,hz),V(sx-5*sd+.15,st+.95,hz),V(sx-5*sd+.15,st,hz)], .03, 16);
   // ห้อง รปภ. ยุบลึกเข้าไปในอาคาร: ช่องเว้าหน้าห้อง กระจกใสกรอบอะลูมิเนียม มองเห็นเจ้าหน้าที่ รปภ. นั่งประจำโต๊ะด้านใน
@@ -1864,7 +1869,7 @@ function buildingBack(p){
         for(const [k,c] of [[0,M.red],[1,std(0x3fbf4f,.4,0,null,0,{emissive:0x1f8f2f})],[2,std(0xf2c230,.4,0)]]) cyl(p, c, .03,.03, x0+.2+k*.15,y0+1.8,zf+.03,'z');
         span(p, M.black, x0+.2,x0+.5, y0+1.4,y0+1.65, zf+.02,zf+.04); }
       span(p, cab, a+t,a+t+.6, y0,y0+2.0, za+t+1.2,za+t+2.2);                                              // ตู้ ATS ข้างประตู
-      span(p, std(0xd23a2a,.5,.1), a+t+.02,a+t+.25, y0+1.2,y0+1.7, za+t+.02,za+t+.2); }                    // ถังดับเพลิงแขวนผนัง
+      extin(p, a+1.45,y0+.8,zb-t, Math.PI, {hang:true,sign:.95}); }                    // ถังดับเพลิงแขวนผนัง
     // ปล่องไอเสียบนหลังคาตู้ (รับท่อที่วิ่งมาจากโครงเหล็ก)
   }
   // ── ห้อง Day Tank (ติดผนัง +x ของห้อง MDB): ห้องปูนเล็กพื้นยกสูง หลังคาแบนมีขอบยื่น ประตูเหล็กบานคู่สีเทาหันออกลานจอด บันไดปูนพร้อมราวสแตนเลส เกล็ดระบายอากาศ ช่องลมฐาน
@@ -2454,7 +2459,7 @@ function buildingBack(p){
       for(const x of [-gdw,-.03]) span(gd, M.galv, x,x+.03, .08,fy-.02, -.025,.025);
       for(const y of [.35,fy-.3]) span(gd, M.galv, -gdw,0, y-.025,y+.025, -.03,-.01);
       span(gd, M.galv, -gdw+.04,-gdw+.1, 1.0,1.04, .01,.04);                                            // กลอนประตู
-      cyl(p, M.red, .085,.55, px-.45,.3,ez-.5); cyl(p, M.black, .03,.12, px-.45,.62,ez-.5); }            // ถังดับเพลิงด้านใน
+      extin(p, px-.45,.04,ez-.6, .3); }            // ถังดับเพลิงด้านใน
     span(p, tp, px-.004,px+.004, .98,1.04, Z-4.2-GR.s+.02,pz);
   }
   const nb0=x0-24, nb1=x0-10, nh=17.6;                              // ตึกข้างเคียง
@@ -3128,7 +3133,7 @@ function wcSigns(G, kw, km, z, y){
 }
 function f4North(p, G, {lab,big}, hy){
   const {fl,rf,cut}=F4, top=fl+rf, {RF,WL,PK,PG,PP}=F4.M, GV=M.galv, PA=M.white;
-  const WC=std(0xdfe4e6,.45,0), GL=M.glassB, WD=std(0xb08a5e,.65,0), CL=glow(std(0xf6f7f2,.4,0),1.0), SF=std(0x4a6076,.85,0), CY=std(0xb3202a,.45,.2);
+  const WC=std(0xdfe4e6,.45,0), GL=M.glassB, WD=std(0xb08a5e,.65,0), CL=glow(std(0xf6f7f2,.4,0),1.0), SF=std(0x4a6076,.85,0);
   const x0=BLD.x0+.3, x1=BLD.x1-.3, xr=F4_XR, zn=ZN-.3, zk=BLD.z1-.3, zj=f4z(354), zs=f4z(349), xj=4.5, zl=STW.z0, zv=f4z(319.2), zw=f4z(325.5), z3=f4z(300.5), zp=f4z(313.75);
   const xq=-15.62, xk=f2x(661), xc=f2x(618.3), xe=f2x(586.3), xd=f2x(524), xs=-5.42, zc=63.0, zi=64.4, zt=f4z(277.8), xw=6.4, xo=9.6, xp=10.65, xn=12.5, sx=STW.x1+.19;
   // พื้น: พื้นยก 60 ซม. (ACCESS FLOOR) / กระเบื้องระดับชั้น
@@ -3171,7 +3176,7 @@ function f4North(p, G, {lab,big}, hy){
   span(G, SF, 9.75,10.4, fl+.05,fl+.42, 65.4,67.4); span(G, SF, 9.75,9.95, fl+.42,fl+.85, 65.4,67.4); span(G, WD, 10.9,11.5, fl+.36,fl+.42, 65.8,67); for(const x of [10.95,11.42]) for(const z of [65.85,66.92]) span(G, WD, x,x+.05, fl,fl+.36, z,z+.05);
   for(const y of [.3,1.45]){ span(G, WD, 13.6,x1-.05, fl+y,fl+y+.08, 66.85,67.8); span(G, PA, 13.63,x1-.08, fl+y+.08,fl+y+.22, 66.88,67.77); span(G, SF, 13.65,15, fl+y+.2,fl+y+.25, 66.87,67.78); } for(const x of [13.6,x1-.11]) for(const z of [66.85,67.74]) span(G, GV, x,x+.06, fl,fl+2.0, z,z+.06);   // เตียงสองชั้น
   // ถังแก๊สดับเพลิงริมผนังห้อง Server (สัญลักษณ์วงกลมในแบบ)
-  for(const [Y,z] of [[474,zs-.2],[396.4,zj-.2],[342.3,zj-.2]]){ const a=f4x(Y); for(let i=0;i<7;i++){ cyl(G, CY, .12,1.35, a+i*.288,top,z); cyl(G, M.steel, .035,.14, a+i*.288,top+1.35,z); } for(const y of [.45,1.1]) span(G, GV, a-.15,a+1.88, top+y,top+y+.05, z+.09,z+.14); }
+  for(const [Y,z] of [[474,zs-.2],[396.4,zj-.2],[342.3,zj-.2]]){ const a=f4x(Y); buildGasRow({TF}, G, Array.from({length:7},(_,i)=>a+i*.288), top, z, 1); }
   for(const [t,a,b,c,d] of [['Installation\nRoom',-18.4,-16.9,60.7,63.9],['Store 1',-19,-18,64.5,65.7],['Control Room',-15.3,-13.9,60.5,62.8],['ห้องทำงาน 3',-14.2,-12.9,63.9,67.2],['ห้องทำงาน 2',-9,-7.7,63.4,66.6],['Store 2',-4.2,-2.8,66.2,67.8],['Store 3',-4.2,-2.8,63.2,65.6],['RAMP 1',-8.4,-6.9,60.5,62.5],
     ['โถงบันได',-1.2,2.6,60.4,62.2],['ห้องน้ำหญิง',3.8,6.2,64.4,67.4],['ห้องน้ำชาย',6.7,9.2,64.4,67.4],['ห้องพักผ่อน\nพนักงาน',10,12.4,63.2,66.6],['ห้องนอน\nพนักงาน',12.8,15.5,65.9,67.8],['เตรียมอาหาร',11,12.6,60,62.8],['แม่บ้าน',8.55,9.6,60,62.1],['ไฟฟ้า',6.6,8.2,60,62.1],['สุขาภิบาล',4.7,6.3,60,62.1],['ทางเดิน',5.2,10,62.3,64.1]]) big(t, a,b, c,d, cut-.04);
 }
@@ -3516,7 +3521,7 @@ function f3Hall(p){
   const G=new THREE.Group(); p.add(G); F3.G=G;
   const {fl,rf,rk,cut}=F3, top=fl+rf, hy=F3.top, {RF,PF,WL,PP}=F4.M, GV=M.galv, {lab,rlab,big}=labelKit(G,{rows:24,cols:12,cw:170,ch:85,bigs:20});
   let sd=3131; const rr=()=>((sd=(sd*16807)%2147483647)/2147483647);
-  const WC=std(0xdfe4e6,.45,0), GL=M.glassB, WD=std(0xb08a5e,.65,0), PA=M.white, CL=glow(std(0xf6f7f2,.4,0),1.0), TH=std(0x7f8b97,.5,.3), CY=std(0xb3202a,.45,.2);
+  const WC=std(0xdfe4e6,.45,0), GL=M.glassB, WD=std(0xb08a5e,.65,0), PA=M.white, CL=glow(std(0xf6f7f2,.4,0),1.0), TH=std(0x7f8b97,.5,.3);
   const x0=BLD.x0+.3, x1=BLD.x1-.3, zn=ZN-.3, zk=BLD.z1-.3, zc=26.45, hz=28.25, h0=f3x(444), h1=f3x(380), hx=f3x(303), xa=-1.5, xb=f3x(392), zr=f3z(328), zv=f3z(364), zg=n3z(280), zs=n3z(290), zd=n3z(262), zl=STW.z0, xq=n3x(218);
   // พื้น: พื้นยก 60 ซม. ในห้องเครื่อง / พื้นกระเบื้องระดับชั้นที่โถงบันได ทางเดิน ห้องย่อย / ปูนฝั่งใต้
   for(const q of [[x0,h0,zc,zr],[h0,hx,hz,zr],[hx,11.1,zc,zr],[11.1,14.7,27.7,zr],[14.7,x1,27.7,31.9],[14.7,x1,39.8,zr],[x0,xa,zr,zk],[OF.a,xa,zk,zn],[xb,x1,zr,zs]]) span(G, RF, q[0],q[1], fl,top, q[2],q[3]);
@@ -3557,10 +3562,10 @@ function f3Hall(p){
   for(const [Y,n,L] of [[653.5,9,[197,269.5,342.5,415.5]],[644.4,8,[497.5,560.5,633.5]],[526,6,[269.5,342.5,415.5]],[526,7,[497.5,560.5,633.5,706.5]],[371.6,5,[329,383.5]],[398.9,8,[442.5,506.5,570,706.5]],[280.4,8,[388,442.5,506.5,570]]]) for(const X of L){
     const a=f3x(Y), b=a+n*tx, z=f3z(X); span(G, GV, a,b, top+rk+.3,top+rk+.34, z-.15,z+.15); for(let x=a+.6;x<b;x+=1.8) span(G, GV, x,x+.03, top+rk+.34,hy, z-.01,z+.01); }
   // ถังแก๊สดับเพลิงเรียงติดผนัง (สัญลักษณ์วงกลมในแบบ) และผนังเตี้ยที่ยึดถัง
-  const gas=(X,Y)=>{ const x=f3x(Y), z=f3z(X); cyl(G, CY, .12,1.35, x,top,z); cyl(G, M.steel, .035,.14, x,top+1.35,z); };
+  const gas=(X,Y,n,s)=>buildGasRow({TF}, G, Array.from({length:n},(_,i)=>f3x(Y-i*(X>250?4.74:4.58))), top, f3z(X), s);
   span(G, WL, f3x(525.5),f3x(435.5), top,top+2.3, f3z(233.4)-.04,f3z(233.4)+.04);
-  for(let i=0;i<16;i++) for(const X of [230,236.8]) gas(X, 523.8-i*4.58);
-  for(const [Y,n] of [[378,5],[346.3,6],[314.6,5],[281.5,6]]){ for(let i=0;i<n;i++) gas(299.4, Y-i*4.74); const a=f3x(Y+2), b=f3x(Y-(n-1)*4.74-2); for(const y of [.45,1.1]) span(G, GV, a,b, top+y,top+y+.05, zs-.12,zs-.06); }
+  gas(230,523.8,16, Math.sign(f3z(233.4)-f3z(230))); gas(236.8,523.8,16, Math.sign(f3z(233.4)-f3z(236.8)));
+  for(const [Y,n] of [[378,5],[346.3,6],[314.6,5],[281.5,6]])gas(299.4,Y,n, Math.sign(zs-f3z(299.4)));
   // แผง ULP บนผนังกั้นห้อง Rectifier และข้างโถงประตู
   for(const [n,X] of [['ULP32B',184.7],['ULP32A',191.7],['ULP31B',201.3],['ULP31A',208.3]]){ const x=f3x(552.7)-.06, z=f3z(X); span(G, PP, x-.14,x, top+1.0,top+1.7, z-.17,z+.17); lab(n, x-.5,x-.16, z-.21,z+.21, top+.006); }
   for(const [n,X] of [['ULP33B',301.5],['ULP33A',308.5]]){ const z=f3z(X); span(G, PP, xa-.2,xa-.06, top+1.0,top+1.7, z-.17,z+.17); lab(n, xa-.6,xa-.26, z-.21,z+.21, top+.006); }
