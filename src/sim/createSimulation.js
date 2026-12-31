@@ -1320,7 +1320,7 @@ const ccW = u => { const {x0,cx,R,a0,fm,oi,xm}=CCP, L1=cx-x0, u1=L1/(L1+R*fm), w
 function ccPt(u,o,clip){ const {x0,cx,cz,R,ze,a0,fm}=CCP, L1=cx-x0, u1=L1/(L1+R*fm); let x,z;
   if(u<u1){ x=x0+L1*u/u1; z=ze+o; } else { const f=a0+(fm-a0)*(u-u1)/(1-u1); x=cx+(R+o)*Math.sin(f); z=cz+(R+o)*Math.cos(f); }
   return [clip!==undefined?Math.min(x,CCP.xm+clip):x, z]; }
-const ponds=createPonds(std), ccPond=new THREE.Group(); scene.add(ccPond); let ccKoi, yardKoi, ccBasin, lawnRim; const lawn=createLawn(std,tex,cv);          // บัว ปลาคาร์ป และผิวน้ำของบ่อหน้าตึก Call Center กับบ่อในสวน (pond.js)
+const ponds=createPonds(std), ccPond=new THREE.Group(); scene.add(ccPond); let ccKoi, yardKoi, ccBasin, lawnRim; const lawn=createLawn(std,tex,cv); lawn.dress(M.grass,0); lawn.dress(M.lawn,0); lawn.dress(M.field,1);   // หญ้าในรั้ว สนามในหมู่บ้าน ทุ่งหญ้า          // บัว ปลาคาร์ป และผิวน้ำของบ่อหน้าตึก Call Center กับบ่อในสวน (pond.js)
 const PIT={z:27.6, d:1.3}, RS={x0:16.3, x1:19, z0:60.4, z1:65.6};   // RS: ช่องบันไดลงจากดาดฟ้าไปชั้น 4 ชิดขอบกันตกทิศตะวันตก
 function roofTop(p){
   const {x0,z0,z1,h} = BLD, y=h+.05, H=h+1.1;
@@ -3967,7 +3967,7 @@ function village(p){
   // ทาวน์เฮาส์ 2 แถวหันหลังชนกัน แทนบ้านเดี่ยว 4 หลังในบล็อกระหว่างถนนซอย z=15 กับ z=37
   townRow(EW+1.6+10.25, 16.2, 0); townRow(EW+1.6+10.25, 35.8, Math.PI);   // ชิดแนวกำแพงเหมือนแถวเดิม
   // บ้านสวนแบบชนบท: เรือนไม้ยกใต้ถุนสูง หลังคาจั่วสังกะสี บันไดไม้ ในสวนผลไม้ชิดกำแพง
-  span(p, std(0x6f8a3c,.95,0), EW+1.4,EW+24, -.3,.035, 55,126);
+  span(p, lawn.dress(std(0x6f8a3c,.95,0),.4), EW+1.4,EW+24, -.3,.035, 55,126);
   { const woodW=lit(std(0x2a1d14,.8,0),.65,.55,0), wood=std(0x7b5236,.85,0), dark=std(0x4e3523,.85,0), zinc=std(0x9aa0a0,.5,.6), rust=std(0x8a5a3a,.7,.3);
     const bh=(x,z,ry,rf)=>{ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; p.add(g);
       for(const px of [-2.8,-.9,.9,2.8]) for(const pz of [-2,0,2]) span(g, dark, px-.12,px+.12, 0,2.3, pz-.12,pz+.12);   // เสาใต้ถุน
@@ -4662,7 +4662,7 @@ function foodShops(){
 // ── บ้านเรือนหลังร้านบุญมาและ 7-Eleven ถึงบ้านสวน ── ซอย 3 ซอยจากถนนเข้าหมู่บ้าน + ซอยต่อจากข้าง 7-Eleven
 function newHomes(){
   const R=new THREE.Group(), sv=seed; seed=8642;
-  const conc=std(0xa9a69d,.95,0,gHard,6), wht=std(0xe9e8e2,.6,0), dark=std(0x2d3033,.5,.4), gls=lit(std(0x1b262d,.15,.3),.6,.55,.12), door=std(0x6e4a32,.7,0), steel=std(0xc2c7c9,.3,.65), yard=std(0x66793c,1,0,gHard,3), accent=std(0x7d6a58,.8,0,gSoft,3),
+  const conc=std(0xa9a69d,.95,0,gHard,6), wht=std(0xe9e8e2,.6,0), dark=std(0x2d3033,.5,.4), gls=lit(std(0x1b262d,.15,.3),.6,.55,.12), door=std(0x6e4a32,.7,0), steel=std(0xc2c7c9,.3,.65), yard=lawn.dress(std(0x66793c,1,0,gHard,3),0), accent=std(0x7d6a58,.8,0,gSoft,3),
     walls=[0xd8cfb8,0xdcdcd6,0xcfc39a,0xb5c3c9,0xc4c4c0,0xd3b9a4].map(c=>std(c,.9,0,gSoft,5)), roofs=[0x5d5b60,0x6b4638,0x3a5274,0x7d4436,0x4a5a50].map(c=>std(c,.8,0,gSoft,3)), zinc=std(0x9aa0a0,.55,.4,gRib,.8);
   // ซอยคอนกรีต
   const X1=WB.x-WB.rw;
@@ -4825,7 +4825,7 @@ function temfah(){
 function morehair(){
   const R=new THREE.Group(), g=new THREE.Group(), SX=100.5, SZ=187.2, MW=5.2, MD=5.2, UW=2.2, UD=3.7; g.position.set(SX,0,SZ); R.add(g);
   const sv=seed; seed=9753;
-  const must=std(0xa98d55,.85,0,gSoft,4), joint=std(0x7d683f,.9,0), grav=std(0x6f6c66,1,0,gHard,1.5), slab=std(0x97948b,.95,0,gHard,4), grass=std(0x66793c,1,0,gHard,2), wood=std(0x8a5f3c,.75,0), woodD=std(0x4a3222,.85,0), roof=std(0x5f6366,.6,.3,gRib,.8), dark=std(0x2f3234,.6,.3), wht=std(0xeeede8,.5,.05), alu=std(0xd5d8d8,.4,.4), flo=std(0xb9b4a8,.6,0,gSoft,2), leaf=std(0x35602a,1,0), leaf2=std(0x5c8438,1,0), clay=std(0x8f5336,.85,0), pink=std(0xd23a78,.7,0), yel=std(0xe2b52c,.7,0), stone=std(0x77746c,1,0,gHard,1), red=std(0xb92b25,.7,0), org=std(0xe0541c,.6,0), grn=std(0x2f9a4c,.5,.05), can=std(0x47694a,.85,0), canR=std(0xc2463f,.85,0), skin=std(0xc08d68,.75,0), hair=std(0x1c1814,.9,0), pants=std(0x2e3440,.8,0),
+  const must=std(0xa98d55,.85,0,gSoft,4), joint=std(0x7d683f,.9,0), grav=std(0x6f6c66,1,0,gHard,1.5), slab=std(0x97948b,.95,0,gHard,4), grass=lawn.dress(std(0x66793c,1,0,gHard,2),.4), wood=std(0x8a5f3c,.75,0), woodD=std(0x4a3222,.85,0), roof=std(0x5f6366,.6,.3,gRib,.8), dark=std(0x2f3234,.6,.3), wht=std(0xeeede8,.5,.05), alu=std(0xd5d8d8,.4,.4), flo=std(0xb9b4a8,.6,0,gSoft,2), leaf=std(0x35602a,1,0), leaf2=std(0x5c8438,1,0), clay=std(0x8f5336,.85,0), pink=std(0xd23a78,.7,0), yel=std(0xe2b52c,.7,0), stone=std(0x77746c,1,0,gHard,1), red=std(0xb92b25,.7,0), org=std(0xe0541c,.6,0), grn=std(0x2f9a4c,.5,.05), can=std(0x47694a,.85,0), canR=std(0xc2463f,.85,0), skin=std(0xc08d68,.75,0), hair=std(0x1c1814,.9,0), pants=std(0x2e3440,.8,0),
     teal=std(0x5f9f92,.15,.25), lamp=std(0xffffff,.5,0,null,0,{emissive:0xffffff,emissiveIntensity:.9});
   const gl=std(0x8fb5ae,.08,.3); gl.transparent=true; gl.opacity=.3; gl.depthWrite=false; gl.userData.noCast=true; can.side=canR.side=THREE.DoubleSide;
   const th='"Noto Sans Thai",Tahoma,"Leelawadee UI",sans-serif', ez=x=>canalEdgeZ(x)+.05;
@@ -6637,8 +6637,9 @@ const gateSrc = new THREE.Group(); gateLeaf(gateSrc, linkMat);
 const gateG = bake(gateSrc); gateG.position.set(GATE.x,0,GATE.z+GATE.w); gateG.rotation.y = Math.PI; fenceG.add(gateG);   // บานพับอยู่ฝั่งมุมรั้ว ที่จับอยู่ฝั่งด้านใน
 trees();
 { const W3=([x,z])=>[x+DX,z+DZ], zb=96+DZ, R=[[WX,-35.5,zb,123.6],[WX,-49.1,41,zb]], sx=-55, sz=119.6;                       // สนามหญ้าหน้าตึก Call Center (lawn.js)
-  const T=treeKit.spots.filter(s=>!s.g && s.x>WX-1 && s.x<-34 && s.z>40 && s.z<125 && !['mok'].includes(s.kind)).map(s=>[s.x,s.z,s.kind==='fan'?.2:.24,s.kind==='fan'?.42:1.25]);
-  lawn.build(ccPond, {rects:R, apron:lawnRim.map(W3), pond:ccBasin.pts.map(W3), rim:.24, trees:T, round:[[CCP.cx+DX,CCP.cz+DZ,CCP.R+.25]],
+  const big=s=>s.h>5 && !['fan','palm','slim','pruned'].includes(s.kind), v=V(0,0,0), all=treeKit.spots.filter(s=>s.kind!=='mok').map(s=>{ v.set(s.x,s.y,s.z); if(s.g){ s.g.updateWorldMatrix(true,false); v.applyMatrix4(s.g.matrixWorld); } return {x:v.x,z:v.z,b:big(s),h:s.h}; });
+  const strips=[[EW-1.5,EW,40,126,.03],[EW+1.6,EW+23.8,55.2,125.8,.035]], inR=(s,[a,b,c,d])=>s.x>a-.5 && s.x<b+.5 && s.z>c && s.z<d, T=all.filter(s=>s.h>3 && [...R,...strips].some(q=>inR(s,q))).map(s=>[s.x,s.z,s.b?.24:.2,s.b?1.25:.42]);
+  lawn.build(ccPond, {rects:R, strips, bald:all.map(s=>[s.x,s.z,s.b?1.25:s.h>3?.45:.3]), apron:lawnRim.map(W3), pond:ccBasin.pts.map(W3), rim:.24, trees:T, round:[[POND.x,POND.z,5.2],[CCP.cx+DX,CCP.cz+DZ,CCP.R+.25]],
     solid:[[-49.1,-37,38,CCP.cz+DZ],[-53,-49,38,79],[sx-2.3,sx+2.3,sz-2.3,sz+2.4],...HEDGE.map(([a,b,c,d])=>[a+.12,b-.12,c+.12,d-.12])]}); }
 yield .5;
 
@@ -7791,7 +7792,7 @@ function frame(now){
   if(show !== bldG.visible){ bldG.visible = parked.yard.visible = show; genMov.forEach(m => m.o.visible = show); entDoors.forEach(d => d.g.visible = show); genDoor.g.visible = show; padGate.g.visible = show; mdbDoors.forEach(d => d.g.visible = show); fdDoors.forEach(d => d.g.visible = show); liftDoors.forEach(d => { if(d.g) d.g.visible = show; }); renderer.shadowMap.needsUpdate = true; }
   rain.visible = wxNow.rain>0 && !inOff && !camIn;                                       // ฝนไม่ตกในอาคาร
   if(lampGlow.visible){ lampGlow.material.uniforms.h.value=candleU.h.value=headU.h.value=renderer.domElement.height; candleU.t.value=still?0:now/1000%1000; }
-  treeKit.update(camera.position, still?0:now/1000%1000); lawn.update(camera, still?0:now/1000);                                 // ใบไม้ไหวลม (ไม่ต้องคำนวณเงาใหม่: ทรงพุ่มแบบละเอียด/เบาใกล้เคียงกัน)
+  treeKit.update(camera.position, still?0:now/1000%1000); lawn.update(renderer, scene, camera, still?0:now/1000, svMeshes, bldG.visible);                                 // ใบไม้ไหวลม (ไม่ต้องคำนวณเงาใหม่: ทรงพุ่มแบบละเอียด/เบาใกล้เคียงกัน)
   if(rain.visible){ rainU.t.value=still?0:now/1000%1000; rainU.c.value.copy(camera.position); }
   golfHead();
   renderer.render(scene,camera);
