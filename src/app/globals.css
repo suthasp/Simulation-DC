@@ -76,14 +76,14 @@ html[lang=en] .lbl{letter-spacing:.06em;text-transform:uppercase}
 /* จอกว้าง: สองแถว ย่อตัวอักษรและระยะตามความกว้างจอ ทุกกลุ่มยืดให้ขอบซ้ายขวาสองแถวตรงกัน / แคบกว่านั้น: เมนูแซนวิช */
 .row{display:contents}
 @media (min-width:1240px) and (pointer:fine){
-  .bar{flex-flow:column;align-items:stretch;gap:.7em;font-size:min(14px,(100vw - 48px)*.0091)}
-  .row{display:flex;gap:1.7em}
+  .bar{flex-flow:column;align-items:stretch;gap:5px;bottom:6px;border-width:7px 10px;border-image-width:14px;font-size:min(12px,(100vw - 48px)*.0094)}
+  .row{display:flex;gap:1.4em}
   .grp,.btns>*,.trs>*{flex:auto}.btns>.trs{flex-grow:9}
-  .btns,.trs{gap:.43em}
-  .lbl{margin-bottom:.35em;font-size:max(11px,.82em)}
-  .bar button{height:2.43em;padding:0 .93em;font-size:inherit}
-  .bar .tr{padding:0 1.07em}
-  .bar .gn{padding:0 .86em 0 1.14em}
+  .btns,.trs{gap:4px}
+  .lbl{margin-bottom:2px;gap:5px;font-size:10px;line-height:1.2}
+  .bar button{height:25px;padding:0 .8em;font-size:inherit}
+  .bar .tr{padding:0 1em}
+  .bar .gn{padding:0 .75em 0 1.1em}
 }
 
 /* เครื่องมือด้านซ้าย: ใช้สีและรูปตัดมุมชุดเดียวกับแถบปุ่ม */
