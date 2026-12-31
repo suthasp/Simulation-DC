@@ -10,7 +10,7 @@ import { createTrees, tileUV, TILES } from './trees';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
-import { buildGdb, GDB, buildGb17, GB17, panel17Canvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
+import { buildGdb, GDB, buildGb17, GB17, panel17Canvas, buildGb18, GB18, panel18Canvas, hexVentCanvas, haloCanvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
 import { buildGenFront, lichenCanvas } from './genFront';
 import { buildWest, moldCanvas } from './westSide';
@@ -544,7 +544,8 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
 { const gl=std(0xffffff,.08,.1,tex(glareCanvas(cv)),0,{transparent:true,depthWrite:false}), wr=std(0xffffff,.8,0,tex(stencilCanvas(cv)),0,{transparent:true,depthWrite:false}), lit=(b,k)=>std(b,.35,0,null,0,{emissive:k,emissiveIntensity:.6}); gl.userData.noCast=wr.userData.noCast=true;
   Object.assign(TFM, {gbC:std(0xb2af9d,.5,.05,gSoft,3), gbI:std(0x86867a,.65,.05), gbP:std(0xb2af9d,.55,.05,tex(holeCanvas(cv),true)), gbK:std(0x17191b,.6,.1), gbB:std(0x3b4247,.55,.1), gbG:gl, gbW:wr, gbA:std(0xffffff,.45,0,tex(panelCanvas(cv))), gbR:std(0x9e0f18,.5,0),
     gbT:std(0xffffff,.42,.45,tex(trayCanvas(cv),true),0,{side:THREE.DoubleSide}), gbS:std(0x9ba1a4,.42,.55,null,0,{side:THREE.DoubleSide}), gbF:std(0x3f9e3c,.3,0,gSoft,2), gbg:std(0x1f7a3c,.3,0), gbr:std(0x9c1c22,.3,0), gby:std(0xc79a1e,.3,0), gbGL:lit(0x003008,0x00c81e), gbRL:lit(0x3c0000,0xf00004), gbYL:lit(0x3c2a00,0xd89000),
-    gcC:std(0x8e907d,.5,.05,gSoft,3), gcK:std(0x1c1f23,.5,.1), gcP:std(0x83856f,.55,.05,tex(holeCanvas(cv),true)), gcQ:std(0x24282d,.55,.1,tex(holeCanvas(cv),true)), gcR:std(0x5e1712,.5,0), gcB:std(0x1d2a55,.3,0), gcD:std(0x83898b,.45,.5,gSoft,.7), gcA:std(0xffffff,.45,0,tex(panel17Canvas(cv)))}); }
+    gcC:std(0x8e907d,.5,.05,gSoft,3), gcK:std(0x1c1f23,.5,.1), gcP:std(0x83856f,.55,.05,tex(holeCanvas(cv),true)), gcQ:std(0x24282d,.55,.1,tex(holeCanvas(cv),true)), gcR:std(0x5e1712,.5,0), gcB:std(0x1d2a55,.3,0), gcD:std(0x83898b,.45,.5,gSoft,.7), gcA:std(0xffffff,.45,0,tex(panel17Canvas(cv))),
+    gdC:std(0xa7a294,.5,.05,gSoft,3), gdI:std(0x84877a,.65,.05), gdB:std(0xdfe1dc,.3,0,null,0,{transparent:true,opacity:.45,depthWrite:false}), gdL:new THREE.MeshBasicMaterial({map:tex(haloCanvas(cv)),transparent:true,depthWrite:false}), gdH:std(0xffffff,.55,.1,tex(hexVentCanvas(cv),true)), gdA:std(0xffffff,.45,0,tex(panel18Canvas(cv)),0,{emissive:0xffffff,emissiveMap:tex(panel18Canvas(cv,true)),emissiveIntensity:.55})}); }
 const TF = createTransformerParts(TFM);
 // ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
@@ -1815,6 +1816,8 @@ function buildingBack(p){
         for(const [k,c] of [[0,M.red],[1,std(0x3fbf4f,.4,0,null,0,{emissive:0x1f8f2f})],[2,std(0xf2c230,.4,0)]]) cyl(p, c, .03,.03, x0+.2+k*.15,y0+1.8,zf+.03,'z');
         span(p, M.black, x0+.2,x0+.5, y0+1.4,y0+1.65, zf+.02,zf+.04); }
       span(p, cab, a+t,a+t+.6, y0,y0+2.0, za+t+1.2,za+t+2.2);                                              // ตู้ ATS ข้างประตู
+      // ตู้ GB.18 ของ GEN No.8 (switchgear.js): กลางห้อง ใต้แนวทางเดินระหว่างประตูสองบาน หน้าตู้หันทิศตะวันตก (+x)
+      { const xf=(a+b)/2+GB18.D/2-.05, zN=ez-.08, yb=y0+.05, g=spotAt(p, xf,yb,zN); g.rotation.y=Math.PI/2; span(p, M.conc, xf-GB18.D-.05,xf+.14, y0+.02,yb, zN-GB18.W-.05,zN+.05); buildGb18({TF}, g, {top:H-.02-yb}); }
       extin(p, a+1.45,y0+.8,zb-t, Math.PI, {hang:true,sign:.95}); }                    // ถังดับเพลิงแขวนผนัง
     // ปล่องไอเสียบนหลังคาตู้ (รับท่อที่วิ่งมาจากโครงเหล็ก)
   }
@@ -7145,6 +7148,7 @@ const walker = (() => {
     third:()=>!!w.rig && sv.r>1,
     reset(){ held.clear(); to=null; sp=0; w.room=99; nx=1e9; floor=null; yaw=cam.az+Math.PI; },
     goTo(x,z){ to={x,z}; stuck=0; chk=0; },
+    stale(){ nx=1e9; },                                                            // ประตูขยับเสร็จ: คัดสามเหลี่ยมกันชนใหม่
     zoom(d){ if(sv.r<1){ if(d>0) sv.r=1.6; } else { sv.r=clamp(sv.r*Math.exp(d*.0012),1.4,9); if(sv.r<=1.4 && d<0) sv.r=.05; } goal.r=sv.r; limit(goal); dirty=true; },
     key(e,on){ const k=KEY[e.code]; if(!k) return false; if(on){ held.add(k); if(k!=='run') to=null; if(e.code.startsWith('Arrow')) e.preventDefault(); } else held.delete(k); return true; },
     set(rig){ if(w.rig){ w.rig.dispose(); w.rig.materials.forEach(m=>envMats.delete(m)); } w.rig=rig; if(!rig) return;
@@ -7824,7 +7828,7 @@ function frame(now){
   { const d=genDoor, gd=(d.open||d.near()?1.5:0)-d.g.rotation.y;            // ประตูห้อง Generator
     if(gd){ d.g.rotation.y += Math.abs(gd)<.003||still ? gd : gd*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
   for(const d of mdbDoors){ const md=(d.open?d.s*1.45:0)-d.g.rotation.y;   // ประตูห้อง MDB
-    if(md){ d.g.rotation.y += Math.abs(md)<.003||still ? md : md*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
+    if(md){ if(Math.abs(md)<.003||still) walker.stale(); d.g.rotation.y += Math.abs(md)<.003||still ? md : md*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
   for(const d of fdDoors){ const fd=(fdOpen?-d.s*1.6:0)-d.g.rotation.y;               // ประตูตะแกรงหน้าอาคาร เปิดออกด้านนอก
     if(fd){ d.g.rotation.y += Math.abs(fd)<.003||still ? fd : fd*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
   for(const d of liftDoors){ if(!d.g) continue; const ld=d.x0+(liftOpen?d.d:0)+DX-d.g.position.x;                   // ประตูลิฟต์ เลื่อนไปทางทิศตะวันตก
