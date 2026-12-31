@@ -4070,8 +4070,9 @@ function trees(){
     tree(x, z, rnd(6,10), rnd(4.5,6.5));
     const rr=Math.hypot(x-WCX,z-WCZ), road = x<WCX && (z<WCZ ? rr>VR.r1-2 && rr<VR.r2+2 : x>WCX-VR.r2-2 && x<WCX-VR.r1+2);
     if(x>EW || road){ spot.length=k0; } }   // เอาต้นไม้ในหมู่บ้านออก (คงลำดับสุ่มเดิม)
-  { const sv=seed;                                                   // ปาล์มรอบบ่อน้ำหน้าตึก Call Center (คงลำดับสุ่มเดิมของฉาก)
-    for(const [u,e,h] of [[.06,1.8,9.5],[.26,2.0,10.5],[.46,2.0,9],[.64,1.8,8.5]]){ const [x,z]=ccPt(u,CCP.oi+ccW(u)+e); palm(x+DX, z+DZ, h); }   // ปลูกนอกขอบบ่อ (ไม่บีบเข้าแนวทางรถ)
+  { const sv=seed;                                                   // ปาล์มใบพัดนอกขอบบ่อน้ำหน้าตึก Call Center (คงลำดับสุ่มเดิมของฉาก)
+    for(const [u,e,h] of [[.06,1.8,9.5],[.26,2.0,10.5],[.46,2.0,9],[.64,1.8,8.5]]){ const [x,z]=ccPt(u,CCP.oi+ccW(u)+e); palm(x+DX, z+DZ, h); const t=spot[spot.length-1]; t[0]='fan'; t[3]=h*.86; }
+    put('fan', -51,114.9,7.8);                                         // ต้นข้างศาลพระพรหม หลังแนวรั้วฝั่งตะวันตก (ตามรูปถ่าย)
     seed=sv; }
   { const k0=spot.length;
     for(const [x,z] of XTREE.slice(0,2)) tree(x, z, rnd(8,10), rnd(4,5));      // เดินลำดับสุ่มเดิมของฉากแล้วลบทิ้ง: ต้นจริงเป็นหูกระจงใหญ่ (ปลูกด้านล่าง)
