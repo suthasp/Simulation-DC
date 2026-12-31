@@ -2960,6 +2960,13 @@ function mscHollow(p, n0, CUT0){                                   // ตัด�
 //    fl = ระดับพื้นชั้น 4, rf = พื้นยก (raised floor) สูง, rk = ความสูงตู้ Rack, cut = ระดับที่ตัดอาคารออกตอนดูภายใน
 const F4 = {fl:3*BLD.f+.05+UP, rf:.6, rk:2.1, cut:15.9+UP, R:null, G:null, caps:null, air:null};
 const f4z = X => ZN-(X-250.9)/12.441, f4x = Y => BLD.x0+(704.8-Y)/12.472;
+// ตำแหน่งของในห้องเครื่องชั้น 2/3/4 ตามสัดส่วนในแบบ: ผนัง F ถึงผนัง A ในแบบ = ผนังตะวันออกถึงผนังตะวันตก (WW.n) ของห้อง
+//    ช่วงผนังเว้าหลัง TR8 (z 31.9–39.8) ห้องแคบกว่าแบบ: เลื่อนตู้แถบ A และตู้ไฟหน้าแถบ A เข้ามาทั้งกลุ่ม ให้เหลือทางเดินหน้า PAC   (X, Y = จุด pt ในแบบ)
+const roomX = (Y,Y0,Y1) => BLD.x0+.3+(Y0-Y)/(Y0-Y1)*(WW.n-BLD.x0-.3);
+const f2r = (Y,X=0) => roomX(Y,710,257.5) - (X>=589&&X<680 ? Y<=370?1.4:Y<=392?.7:0 : 0);
+const f4r = (Y,X=0) => roomX(Y,710,257.5) - (X>=610&&X<722 ? Y<=370?1.4:Y<=392?.7:0 : 0);
+const f3r = (Y,X=0) => roomX(Y,702,152) - (X>=600&&X<722 ? Y<=290?1.2:Y<=312?.6:0 : X>0&&X<212&&Y<548 ? .4 : X>240&&X<340&&Y>428&&Y<447 ? .75 : 0);   // สองช่วงหลัง: ชิดโถงบันได
+const f4rz = X => f4z(354)-(X-354)/(770-354)*(f4z(354)-27.9);                                 // ชั้น 4: ผนังใต้อยู่ที่บ่อ CDU จึงย่อแนวเหนือ-ใต้ให้พอดีห้อง
 const F4_XR = RS.x0-.06;                                                                    // ผิวผนังช่องบันไดเหล็กจากดาดฟ้า ห้องฝั่งตะวันตกจบที่แนวนี้
 // พื้นที่ที่เจาะกล่องอาคารให้กลวง [x0,x1,y0,y1,z0,z1]: [0] ห้อง Server (เลี่ยงผนังร่นปีกตะวันตก x>15 และบ่อ CDU z<27.6) ที่เหลือ = ห้องทำงาน โถงบันได ห้องน้ำฝั่งเหนือ
 const F4_IN = [[f4x(700),14.6,27.9,f4z(354)],[BLD.x0+.3,F4_XR,f4z(354),BLD.z1-.3],[OF.a,WW.n,BLD.z1-.3,ZN-.3],[14.6,WW.s,27.9,31.9],[14.6,WW.n,39.8,f4z(354)]].map(q=>[q[0],q[1],F4.fl,BLD.h-.3+UP,q[2],q[3]]);
@@ -2973,7 +2980,9 @@ const F4_UNITS = [
   ...[[410,389],[411,429],[412,467.5],[413,501],[414,527.5],[415,570],[416,630],[417,665],[418,696]].map(([n,X])=>['PAC '+n,X,479,1.6,.9]),
   ...[[401,371],[402,414],[403,490],[404,521],[405,555],[406,586],[407,627.5],[408,657.5],[409,699],[429,735]].map(([n,X])=>['PAC '+n,X,274,1.6,.9]), ['XDC 401',447.5,274,1.9,.9],
   ...[['42B',462.5],['42A',483.5],['44B',514],['44A',535],['40B',565],['43A',585],['41B',614],['41A',635]].map(([n,X])=>['PPC'+n,X,581.5,1,.6]),
-  ...[['45B',400],['45A',425],['46B',581],['46A',627.5]].map(([n,X])=>['PPC'+n,X,381.5,1,.6])];
+  ...[['45B',400],['45A',425],['46B',581],['46A',627.5]].map(([n,X])=>['PPC'+n,X,381.5,1,.6]),
+  ['EB41A',743.7,680,.77,1.5],['OUDB42A',745,662.4,.95,1.05],['OUDB42B',745,647.4,.95,1.05],['CCTV',744,627,.8,.58],['Access\nControl',744,619.8,.8,.58],['SCADA',744,612.6,.8,.58],
+  ['DC PDU41A',736.7,528.5,.77,.75],['DC PDU41B',736.7,518.7,.77,.75],['OUDB41A',737.8,445,.95,1],['OUDB41B',737.8,430.4,.95,1],['EB41B',736.7,412,.77,1.4],['TIE',736.7,398.7,.77,.75]];
 // ชื่อ Rack ตามแบบ (อ่านจากตัวอักษรในไฟล์ PDF แล้วจับคู่กับช่องตู้): 'แถบ,กลุ่ม k,ฝั่ง (1 = เหนือ, -1 = ใต้),ลำดับตู้จากทิศตะวันออก' → ชื่อ (\n = ขึ้นบรรทัดใหม่)
 const F4_RN = {
   "A,0,1,1":"IP-IVR-I","A,0,1,2":"IP-IVR-I","A,0,1,3":"IP-IVR-I","A,0,-1,0":"Network","A,0,-1,1":"SFA","A,0,-1,2":"SFA",
@@ -3068,8 +3077,8 @@ function f4Hall(p){
   span(G, RF, hx0,hx1, fl,top, hz0,hz1); span(G, RF, hx1,WW.s, fl,top, hz0,31.9); span(G, RF, hx1,WW.n, fl,top, 39.8,hz1);   // ส่วนขยายฝั่งตะวันตก
   for(const [a,b,c,d] of [[hx0,hx0+.02,hz0,hz1],[hx1-.02,hx1,31.9,39.8],[hx0,WW.s,hz0,hz0+.02],[WW.s-.02,WW.s,hz0,31.9],[hx1,WW.s,31.88,31.9],[hx1,WW.n,39.8,39.82],[WW.n-.02,WW.n,39.8,hz1]]) span(G, WL, a,b, top,hy1, c,d);   // ผนังทิศเหนืออยู่ใน f4North
   const air=[];                                                                                // จุดปล่อยลมเย็น (แผ่นพื้นเจาะรู)
-  F4_BANDS.forEach(([bn,ya,yb])=>{ const xa=f4x(yb), xb=f4x(ya), n=Math.round((xb-xa)/.6), w=(xb-xa)/n;
-    for(let k=0;k<F4_NG;k++){ const zc=f4z(F4_AX+k*F4_AP), chk=(bn==='B'||bn==='C')&&k>=3;     // แถบ B, C กลุ่ม 4–6 (Network): แผ่นเจาะรูสลับแผ่นทึบ
+  F4_BANDS.forEach(([bn,ya,yb])=>{ const n=Math.round((f4r(ya)-f4r(yb))/.6), w=(f4r(ya)-f4r(yb))/n;
+    for(let k=0;k<F4_NG;k++){ const Xk=F4_AX+k*F4_AP, xa=f4r(yb,Xk), xb=f4r(ya,Xk), zc=f4rz(Xk), chk=(bn==='B'||bn==='C')&&k>=3;     // แถบ B, C กลุ่ม 4–6 (Network): แผ่นเจาะรูสลับแผ่นทึบ
       for(let i=0;i<n;i++) for(const j of [0,1]){ if(chk && (i+j)%2) continue; const x=xa+i*w, z=zc-.6+j*.6;
         span(G, PF, x+.005,x+w-.005, top-.01,top+.004, z+.005,z+.595); for(let q=0;q<(chk?3:4);q++) air.push(x+rr()*w, z+rr()*.6, rr()); }
       for(const s of [-1,1]){ const zf=zc+s*.6, zr=zf+s*.45, nm=bn+String.fromCharCode(65+2*k+(s>0?0:1))+'1';   // แถวตู้: หน้าตู้หันเข้าทางเดินลมเย็น (s>0 = ฝั่งเหนือ)
@@ -3083,10 +3092,14 @@ function f4Hall(p){
         for(let x=xa+1.2;x<xb;x+=1.2) span(G, GV, x,x+.03, top+rk+.36,top+hy1-top, zt-.01,zt+.01);                                           // เหล็กแขวนรางจากเพดาน
         sign(nm, xa-.05, zr); }   // ชื่อแถวตู้ที่ปลายแถวด้านตะวันออก
       span(G, YL, xa,xb, top+rk+.5,top+rk+.6, zc-.12,zc+.12); } });                                   // รางสายไฟเบอร์สีเหลืองเหนือทางเดิน
-  for(const [n,X,Y,dz,dx] of F4_UNITS){ const z=f4z(X), x0=f4x(Y), x=x0+dx/2>hx1-.4?(z<31.9?WW.s:z>39.8?WW.n:hx1)-.06-dx/2:x0, pac=n[0]==='P'&&n[1]==='A'||n[0]==='X', h=pac?1.95:1.9;
+  for(const [n,X,Y,dz,dx] of F4_UNITS){ const z=f4rz(X), x=Math.min(f4r(Y,X), (z-dz/2<39.85&&z+dz/2>31.85?hx1:z<31.9?WW.s:WW.n)-.06-dx/2), pac=n[0]==='P'&&n[1]==='A'||n[0]==='X', h=pac?1.95:1.9;
     span(G, pac?PK:PP, x-dx/2,x+dx/2, top,top+h, z-dz/2,z+dz/2);
     if(pac){ const f=x<0?1:-1; for(let y=top+.25;y<top+h-.3;y+=.12) span(G, PG, x+f*dx/2-.005,x+f*dx/2+.005, y,y+.05, z-dz/2+.12,z+dz/2-.12); }   // ตะแกรงหน้าเครื่องแอร์
     lab(n, x-dx/2,x+dx/2, z-dz/2,z+dz/2, top+h+.005, !pac); }
+  { const xa=f4r(361), w=(f4r(302)-xa)/8, z0=f4rz(761), z1=f4rz(754), z2=f4rz(739);                    // แถว AM ริมผนังใต้: ตู้ 8 ใบ แผ่นเจาะรูแถวเดียว
+    for(let i=0;i<8;i++){ const x=xa+i*w; span(G, PF, x+.005,x+w-.005, top-.01,top+.004, z0,z1); for(let q=0;q<4;q++) air.push(x+rr()*w, z0+rr()*(z1-z0), rr());
+      span(G, RK[0], x+.01,x+w-.01, top,top+rk, z1,z2); span(G, DR, x+.04,x+w-.04, top+.05,top+rk-.05, z1-.012,z1); span(G, LED[i%3], x+.1,x+.24, top+1+(i*5%7)*.13,top+1.025+(i*5%7)*.13, z1-.02,z1); }
+    sign('AM', xa-.05, (z1+z2)/2); }
   f4North(p, G, {lab,big}, hy1);
   // จุดลมเย็นลอยขึ้นจากแผ่นเจาะรู (แสดงเฉพาะตอนดูชั้น 4)
   F4.air=coldAir(air, top, rr);
@@ -3150,7 +3163,7 @@ function f4North(p, G, {lab,big}, hy){
   span(G, SF, 9.75,10.4, fl+.05,fl+.42, 65.4,67.4); span(G, SF, 9.75,9.95, fl+.42,fl+.85, 65.4,67.4); span(G, WD, 10.9,11.5, fl+.36,fl+.42, 65.8,67); for(const x of [10.95,11.42]) for(const z of [65.85,66.92]) span(G, WD, x,x+.05, fl,fl+.36, z,z+.05);
   for(const y of [.3,1.45]){ span(G, WD, x1-2.1,x1-.05, fl+y,fl+y+.08, 66.85,67.8); span(G, PA, x1-2.07,x1-.08, fl+y+.08,fl+y+.22, 66.88,67.77); span(G, SF, x1-2.05,x1-.7, fl+y+.2,fl+y+.25, 66.87,67.78); } for(const x of [x1-2.1,x1-.11]) for(const z of [66.85,67.74]) span(G, GV, x,x+.06, fl,fl+2.0, z,z+.06);   // เตียงสองชั้น
   // ถังแก๊สดับเพลิงริมผนังห้อง Server (สัญลักษณ์วงกลมในแบบ)
-  for(const [Y,z] of [[474,zs-.2],[396.4,zj-.2],[342.3,zj-.2]]){ const a=f4x(Y); buildGasRow({TF}, G, Array.from({length:7},(_,i)=>a+i*.288), top, z, 1); }
+  for(const [Y,z] of [[474,zs-.2],[396.4,zj-.2],[342.3,zj-.2]]){ const a=f4r(Y); buildGasRow({TF}, G, Array.from({length:7},(_,i)=>a+i*.288), top, z, 1); }
   for(const [t,a,b,c,d] of [['Installation\nRoom',-18.4,-16.9,60.7,63.9],['Store 1',-19,-18,64.5,65.7],['Control Room',-15.3,-13.9,60.5,62.8],['ห้องทำงาน 3',-14.2,-12.9,63.9,67.2],['ห้องทำงาน 2',-9,-7.7,63.4,66.6],['Store 2',-4.2,-2.8,66.2,67.8],['Store 3',-4.2,-2.8,63.2,65.6],['RAMP 1',-8.4,-6.9,60.5,62.5],
     ['โถงบันได',-1.2,2.6,60.4,62.2],['ห้องน้ำหญิง',3.8,6.2,64.4,67.4],['ห้องน้ำชาย',6.7,9.2,64.4,67.4],['ห้องพักผ่อน\nพนักงาน',10,12.4,63.2,66.6],['ห้องนอน\nพนักงาน',12.8,15.5,65.9,67.8],['เตรียมอาหาร',11,12.6,60,62.8],['แม่บ้าน',8.55,9.6,60,62.1],['ไฟฟ้า',6.6,8.2,60,62.1],['สุขาภิบาล',4.7,6.3,60,62.1],['ทางเดิน',5.2,10,62.3,64.1]]) big(t, a,b, c,d, cut-.04);
 }
@@ -3304,8 +3317,10 @@ function wallKit(G, {fl,rf,cut,top:hy}, {GL,WD}){
 }
 function drawBoxes(G, BOX, {fl,rf,rk}, fx, fz, {lab,rlab,rr,x1,TH}){
   const top=fl+rf, {RK,DR,LED,PK,PG,PP}=F4.M;
-  for(const [X0,X1,k,f,...L] of BOX) for(let i=0;i<L.length;i+=3){ let a=fx(L[i]), b=fx(L[i+1]), c=fz(X1), d=fz(X0); const n=L[i+2];
-    { let s=0; if(b>WW.o-.05) s=b-WW.o+.05; if(k==='u'&&b-s>WW.o-.4 || a>13.8&&(k==='a'||k==='e'&&c>39.85)&&!(c<39.85&&d>31.85)) s-=westBy((c+d)/2); if(c<39.85&&d>31.85&&b>14.65) s=Math.max(s,b-14.65); a-=s; b-=s; if(b>11.05&&c<27.75){ d+=27.75-c; c=27.75; } }
+  for(const [X0,X1,k,f,...L] of BOX) for(let i=0;i<L.length;i+=3){ let a=fx(L[i],X0), b=fx(L[i+1],X0), c=fz(X1), d=fz(X0); const n=L[i+2];
+    if(k==='e' && b>14){ const o=fx===f2r&&X0>=690&&X1<=710?-.75:fx===f3r&&X0>=697&&X0<718?.25:0; c+=o; d+=o; }          // ตู้ที่คร่อมมุมผนังเว้า: UPS-21 (ชั้น 2) ขยับพ้นมุม / EB34 (ชั้น 3) เว้นจากแถว AP
+    if(k==='a' && a<-17 && d>BLD.z1-.4){ const o=d-BLD.z1+.4; c-=o; d-=o; }                                               // PAC-301: พ้นมุมผนังหน้าตึก
+    { const w=c<39.85&&d>31.85?14.7:d<=31.9?WW.s:WW.n, s=k==='u'?b-w:Math.max(0,b-w+.05); a-=s; b-=s; if(b>9.6&&c<27.75){ d+=27.75-c; c=27.75; } }   // ไม่ให้เลยผนังตะวันตก/ใต้  แผง UL ติดผนังพอดี
     if(k==='c'){ const h=rk-.1; span(G, PK, a+.01,b-.01, top,top+h, c+.005,d-.005); for(const z of [c,d]) for(let y=top+.25;y<top+h-.2;y+=.14) span(G, PG, a+.06,b-.06, y,y+.06, z-.006,z+.006);
       rlab(n, a+.01,b-.01, c,d, top+h+.005, true); continue; }                                                          // RAC: แอร์แทรกในแถวตู้ ตะแกรงลมหน้า-หลัง
     if(k==='u'){ span(G, PP, b-.12,b, top+1.1,top+1.7, c,d); continue; }
@@ -3322,7 +3337,7 @@ function drawBoxes(G, BOX, {fl,rf,rk}, fx, fz, {lab,rlab,rr,x1,TH}){
 function placeSigns(sign, ROWS, fx, fz){
   for(const [r,Y,...L] of ROWS){ const W=r==='C'?.9:1.06, zs=[]; for(let i=1;i<L.length;i+=2) zs.push(fz(L[i]));
     for(let k=0;k<30;k++) for(let i=1;i<zs.length;i++){ const e=W+.04-(zs[i-1]-zs[i]); if(e>0){ zs[i-1]+=e/2; zs[i]-=e/2; } }   // แถวที่ชิดกันเกินไป: เลื่อนป้ายออกจากกัน
-    zs.forEach((z,i)=>sign(L[i*2], fx(Y)-.05, z, W)); }
+    zs.forEach((z,i)=>sign(L[i*2], fx(Y,L[i*2+1])-.05, z, W)); }
 }
 // ทีมงาน 10 คน (team-01..10 ลำดับเดียวกับหน้าเลือกตัวละคร) ยืนทำงานในห้อง Control ชั้น 2: [คนที่, x, z, ทิศหน้า, ท่า, ของในมือ/มือ]
 //   แสดง (และโหลดโมเดล) เฉพาะตอนดูชั้น 2 หรือเดินมาใกล้ห้อง ดู TEAM ใน frame()
@@ -3367,21 +3382,21 @@ function f2Hall(p){
   const zp=f4z(313.75); wall(10.65,zw,10.65,z3,[],fl); wall(10.65,zp,x1,zp,[],fl); wall(12.5,zp,12.5,zn,[[f4z(294),.9,'d']],fl);                 // พักผ่อนพนักงาน / ห้องนอนพนักงาน
   wall(x0,zc,11.1,zc,[[-10.8,1.3,'o'],[-9.2,.85,'d'],[4.46,1.4,'o'],[6.95,1.2,'o']]); for(const x of [-18,-11.56,-10,2.6,6.2,7.68]) wall(x,BLD.z0+.3,x,zc,[],fl);   // แนวช่องท่อ ที่วาง C.D.U. ลิฟต์ ฝั่งใต้
   wall(h0,hz,hx,hz); wall(hx,zc,hx,hz); wall(f4x(458.8),zc,f4x(458.8),hz,[[(zc+hz)/2,1.4,'g']],fl);                       // โถงลิฟต์ปลายทางลาด 2
-  const xu=f4x(359), zu=f4z(654.5); wall(xu,zc,xu,zu,[[f4z(677),1.3,'g']]); wall(xu,zu,14.7,zu);                            // ห้อง UPS / Rectifier
+  const xu=f2r(359), zu=f4z(654.5); wall(xu,zc,xu,zu,[[f4z(677),1.3,'g']]); wall(xu,zu,14.7,zu);                            // ห้อง UPS / Rectifier
   // ผิวผนังนอกด้านใน ฝ้าเพดาน และโคมไฟ
   for(const [a,b,c,d] of [[x0,x0,BLD.z0+.3,BLD.z1-.3],[x0,OF.a,BLD.z1-.3,BLD.z1-.3],[OF.a,OF.a,BLD.z1-.3,zn],[x0,11.1,BLD.z0+.3,BLD.z0+.3],[11.1,11.1,BLD.z0+.3,27.7],[11.1,WW.s,27.7,27.7],[WW.s,WW.s,27.7,31.9],[14.7,WW.s,31.9,31.9],[14.7,14.7,31.9,39.8],[14.7,x1,39.8,39.8],[x1,x1,39.8,zn],[OF.b,x1,zn,zn]]) span(G, WL, a-.012,b+.012, fl,hy, c-.012,d+.012);
   for(const q of [...F2_IN.filter(q=>q[5]<=58.3).map(q=>[q[0],q[1],q[4],q[5]]), [x0,x1,58.3,STW.z0],[x0,STW.x0,STW.z0,BLD.z1-.3],[STW.x1,x1,STW.z0,zn],[OF.a,STW.x0,BLD.z1-.3,zn]]) span(G, M.white, q[0],q[1], hy-.02,hy, q[2],q[3]);   // เว้นช่องบันได
   for(let z=43.4;z<59;z+=3.6) span(G, CL, 16,17.2, hy-.06,hy-.02, z-.15,z+.15);
   for(let z=29;z<59;z+=3.6) for(let x=x0+2;x<14;x+=4) span(G, CL, x-.6,x+.6, hy-.06,hy-.02, z-.15,z+.15);
   for(const [x,z] of [[-16,62.4],[-15,66.9],[-9,65],[-4,64.4],[-6,61.5],[2,61.2],[5,66],[8,66],[7,63.2],[11,65.8],[14,65.5],[12.5,61.2],[16.7,61.2],[16.7,65.5]]) span(G, CL, x-.6,x+.6, hy-.06,hy-.02, z-.15,z+.15);
-  for(const X of [451,551,651,751]) for(const Y of [706,583,483,384,258.5]){ const z=f4z(X), x=Math.min(f4x(Y),15.45)+(Y<300?westBy(z):0); if(x>14.6&&z<39.8&&z>31.9 || x>11&&z<27.7) continue; span(G, M.conc, x-.25,x+.25, fl,cut-.012, z-.25,z+.25); span(G, M.conc, x-.25,x+.25, cut-.012,hy, z-.25,z+.25); }   // เสาตามกริด
+  for(const X of [451,551,651,751]) for(const Y of [706,583,483,384,258.5]){ const z=f4z(X), x=X===751||Y<300?Math.min(f4x(Y),15.45)+(Y<300?westBy(z):0):f2r(Y,X); if(x>14.6&&z<39.8&&z>31.9 || x>11&&z<27.7) continue; span(G, M.conc, x-.25,x+.25, fl,cut-.012, z-.25,z+.25); span(G, M.conc, x-.25,x+.25, cut-.012,hy, z-.25,z+.25); }   // เสาตามกริด
   // แผ่นพื้นเจาะรู + ลมเย็น
-  const air=[]; for(const [X,Y,n] of F2_PERF){ const z=f4z(X)-.6; for(let i=0;i<n;i++){ const x=f4x(Y)+i*.6; span(G, PF, x+.005,x+.595, top-.01,top+.004, z+.005,z+.595); for(let q=0;q<4;q++) air.push(x+rr()*.6, z+rr()*.6, rr()); } }
-  drawBoxes(G, F2_BOX, F2, f4x, f4z, {lab,rlab,rr,x1,TH});                                                              // ตู้ทุกใบตามแบบ
+  const air=[]; for(const [X,Y,n] of F2_PERF){ const z=f4z(X)-.6; for(let i=0;i<n;i++){ const w=.6*12.472/452.5*37.7, x=f2r(Y,X)+i*w; span(G, PF, x+.005,x+w-.005, top-.01,top+.004, z+.005,z+.595); for(let q=0;q<4;q++) air.push(x+rr()*.6, z+rr()*.6, rr()); } }
+  drawBoxes(G, F2_BOX, F2, f2r, f4z, {lab,rlab,rr,x1,TH});                                                              // ตู้ทุกใบตามแบบ
   const sign=rowSigns(G, top+rk+.38);
-  placeSigns(sign, F2_ROWS, f4x, f4z);
+  placeSigns(sign, F2_ROWS, f2r, f4z);
   // รางสายเหนือแถวตู้ ตามแนวแผ่นเจาะรูแต่ละแถบ
-  for(const [Y,n] of [[668.6,9],[571.3,8],[459.1,8],[361.7,8]]) for(const z of [58,54,50,46,42,38,34.4]){ const a=f4x(Y), b=a+n*.6; span(G, GV, a,b, top+rk+.3,top+rk+.34, z-.15,z+.15); for(let x=a+.6;x<b;x+=1.8) span(G, GV, x,x+.03, top+rk+.34,hy, z-.01,z+.01); }
+  for(const [Y,n] of [[668.6,9],[571.3,8],[459.1,8],[361.7,8]]) for(const z of [58,54,50,46,42,38,34.4]){ if(Y<370&&z<35) continue; const a=f2r(Y,z<39.8&&z>33?620:0), b=a+n*.623; span(G, GV, a,b, top+rk+.3,top+rk+.34, z-.15,z+.15); for(let x=a+.6;x<b;x+=1.8) span(G, GV, x,x+.03, top+rk+.34,hy, z-.01,z+.01); }
   // ขั้นบันไดลงจากพื้นยกไปทางเดินฝั่งใต้ ลิฟต์ และเครื่อง C.D.U.
   for(const [x,w] of [[-10.8,1.3],[6.95,1.2]]) for(let k=0;k<3;k++) span(G, M.conc, x-w/2,x+w/2, fl,top-(k+1)*.15, zc-.06-(k+1)*.28,zc-.06-k*.28);
   span(G, M.steel, 3.86,5.06, fl,fl+2.15, zc-.03,zc+.01); span(G, M.gap, 4.45,4.47, fl,fl+2.15, zc+.01,zc+.014);
@@ -3506,12 +3521,12 @@ function f3Hall(p){
   { const n=48, d=(zg-zr)/n, y=i=>top-rf*(i+.5)/n; for(let i=0;i<n;i++){ span(G, M.conc, xa+.06,xb-.06, fl,y(i), zr+i*d,zr+(i+1)*d); if(i%4===2) span(G, M.joint, xa+.16,xb-.16, y(i),y(i)+.003, zr+(i+.3)*d,zr+(i+.65)*d); } }
   { const at=x=>top-rf*(x-h0)/(h1-h0); prism(G, M.conc, [[h0,fl],[h1,fl],[h0,top]], zc+.06,hz-.06);
     for(let x=h0+.2;x<h1-.1;x+=.2) prism(G, M.joint, [[x,at(x)],[x+.02,at(x+.02)],[x+.02,at(x+.02)+.004],[x,at(x)+.004]], zc+.16,hz-.16); }
-  const wall=wallKit(G, F3, {GL,WD}), xe=f3x(463), xr=f3x(576), zp=f3z(460), z0=f3z(683), z9=f3z(739);
+  const wall=wallKit(G, F3, {GL,WD}), xe=f3r(463), xr=f3r(576), zp=f3z(460), z0=f3z(683), z9=f3z(739);
   // ห้องเครื่องฝั่งตะวันออกเฉียงเหนือ (แถว DA–DH, CC–CH) โถงประตู และห้อง PAC-311
   wall(xa,zv,xa,zl-.02,[[f3z(348),1.6,'d']]); wall(xe,zv,xa,zv); wall(xe,zp,xe,zv); wall(x0,zp,xe,zp);
   wall(xb,zv,xb,zd,[],fl); wall(xa,zv,xb,zv,[[(xa+xb)/2,1.6,'d']]);
   wall(x0,z0,xr,z0); wall(x0,z9,xr,z9); wall(xr,z9,xr,z0,[[f3z(719),1.6,'d']]);
-  wall(f3x(552.7),f3z(219),f3x(552.7),zn);                                                                                 // ผนังกั้นห้อง Rectifier (แผง ULP)
+  wall(f3r(552.7),f3z(219),f3r(552.7),zn);                                                                                 // ผนังกั้นห้อง Rectifier (แผง ULP)
   // ทางเดินหน้าบันได ห้องย่อยฝั่งใต้ของทางเดิน
   const zy=n3z(246); wall(xa,zd,xq,zd,[[(xa+xb)/2,1.5,'d',-1],[n3x(346.5),.9,'d',-1],[n3x(311.5),.9,'d',-1],[n3x(294),.9,'d',-1],[n3x(255),.85,'d',-1],[n3x(226),.9,'d',-1]],fl); wall(xb,zs,x1,zs,[],fl);
   for(const Y of [337.6,302,262,234]) wall(n3x(Y),zs,n3x(Y),zd,[],fl);
@@ -3528,22 +3543,22 @@ function f3Hall(p){
   for(let z=43.4;z<59;z+=3.6) span(G, CL, 16,17.2, hy-.06,hy-.02, z-.15,z+.15);
   for(let z=29;z<59;z+=3.6) for(let x=x0+2;x<14;x+=4) span(G, CL, x-.6,x+.6, hy-.06,hy-.02, z-.15,z+.15);
   for(const [x,z] of [[-15,62.4],[-11,62.4],[-6,62.4],[-13,66],[-8,66],[-4,66],[1,61.2],[5,61.2],[9,61.2],[-.6,59.9],[4.8,65],[8.6,65],[10.8,65],[13.5,62],[13.5,66],[4,59.7],[8.6,59.7],[13,59.7],[16.6,59.7],[16.6,62],[16.6,66]]) span(G, CL, x-.6,x+.6, hy-.06,hy-.02, z-.15,z+.15);
-  for(const k of [0,1,2,3,4,5]) for(const Y of [696,548.5,427,305.5]){ const x=f3x(Y), z=f3z(171.4+121.42*k); if(!k&&Y!==548.5) continue; for(const [a,b] of [[fl,cut-.012],[cut-.012,hy]]) span(G, M.conc, x-.24,x+.24, a,b, z-.24,z+.24); }
+  for(const k of [0,1,2,3,4,5]) for(const Y of [696,548.5,427,305.5]){ const x=k===5?f3x(Y):f3r(Y,171.4+121.42*k), z=f3z(171.4+121.42*k); if(!k&&Y!==548.5) continue; for(const [a,b] of [[fl,cut-.012],[cut-.012,hy]]) span(G, M.conc, x-.24,x+.24, a,b, z-.24,z+.24); }
   // แผ่นพื้นเจาะรู + ลมเย็น
-  const air=[], tz=9.12/15.8, tx=9.12/15.5; for(const [X,Y,n] of F3_PERF){ const z=f3z(X)-tz; for(let i=0;i<n;i++){ const x=f3x(Y)+i*tx; span(G, PF, x+.005,x+tx-.005, top-.01,top+.004, z+.005,z+tz-.005); for(let q=0;q<4;q++) air.push(x+rr()*tx, z+rr()*tz, rr()); } }
-  drawBoxes(G, F3_BOX, F3, f3x, f3z, {lab,rlab,rr,x1,TH});
-  placeSigns(rowSigns(G, top+rk+.38), F3_ROWS, f3x, f3z);
-  for(const [n,X,Y] of [['BD',400,373],['AG',491,281],['AL',636.7,281],['AM',654.8,281]]){ const x=f3x(Y), z=f3z(X); lab(n, x-.5,x-.1, z-.5,z+.5, top+.006); }   // แถวที่มีชื่อในแบบแต่ยังไม่มีตู้: ป้ายบนพื้น
+  const air=[], tz=9.12/15.8, tx=9.12/550*37.7; for(const [X,Y,n] of F3_PERF){ const z=f3z(X)-tz; for(let i=0;i<n;i++){ const x=f3r(Y,X)+i*tx; span(G, PF, x+.005,x+tx-.005, top-.01,top+.004, z+.005,z+tz-.005); for(let q=0;q<4;q++) air.push(x+rr()*tx, z+rr()*tz, rr()); } }
+  drawBoxes(G, F3_BOX, F3, f3r, f3z, {lab,rlab,rr,x1,TH});
+  placeSigns(rowSigns(G, top+rk+.38), F3_ROWS, f3r, f3z);
+  for(const [n,X,Y] of [['BD',400,373],['AG',491,281],['AL',636.7,281],['AM',654.8,281]]){ const x=f3r(Y,X), z=f3z(X); lab(n, x-.5,x-.1, z-.5,z+.5, top+.006); }   // แถวที่มีชื่อในแบบแต่ยังไม่มีตู้: ป้ายบนพื้น
   // รางสายเหนือแถวตู้ ตามแนวแผ่นเจาะรู
   for(const [Y,n,L] of [[653.5,9,[197,269.5,342.5,415.5]],[644.4,8,[497.5,560.5,633.5]],[526,6,[269.5,342.5,415.5]],[526,7,[497.5,560.5,633.5,706.5]],[371.6,5,[329,383.5]],[398.9,8,[442.5,506.5,570,706.5]],[280.4,8,[388,442.5,506.5,570]]]) for(const X of L){
-    const a=f3x(Y), b=a+n*tx, z=f3z(X); span(G, GV, a,b, top+rk+.3,top+rk+.34, z-.15,z+.15); for(let x=a+.6;x<b;x+=1.8) span(G, GV, x,x+.03, top+rk+.34,hy, z-.01,z+.01); }
+    const a=f3r(Y,X), b=a+n*tx, z=f3z(X); span(G, GV, a,b, top+rk+.3,top+rk+.34, z-.15,z+.15); for(let x=a+.6;x<b;x+=1.8) span(G, GV, x,x+.03, top+rk+.34,hy, z-.01,z+.01); }
   // ถังแก๊สดับเพลิงเรียงติดผนัง (สัญลักษณ์วงกลมในแบบ) และผนังเตี้ยที่ยึดถัง
-  const gas=(X,Y,n,s)=>buildGasRow({TF}, G, Array.from({length:n},(_,i)=>f3x(Y-i*(X>250?4.74:4.58))), top, f3z(X), s);
-  span(G, WL, f3x(525.5),f3x(435.5), top,top+2.3, f3z(233.4)-.04,f3z(233.4)+.04);
+  const gas=(X,Y,n,s)=>buildGasRow({TF}, G, Array.from({length:n},(_,i)=>f3r(Y-i*(X>250?4.74:4.58))), top, f3z(X), s);
+  span(G, WL, f3r(525.5),f3r(435.5), top,top+2.3, f3z(233.4)-.04,f3z(233.4)+.04);
   gas(230,523.8,16, Math.sign(f3z(233.4)-f3z(230))); gas(236.8,523.8,16, Math.sign(f3z(233.4)-f3z(236.8)));
   for(const [Y,n] of [[378,5],[346.3,6],[314.6,5],[281.5,6]])gas(299.4,Y,n, Math.sign(zs-f3z(299.4)));
   // แผง ULP บนผนังกั้นห้อง Rectifier และข้างโถงประตู
-  for(const [n,X] of [['ULP32B',184.7],['ULP32A',191.7],['ULP31B',201.3],['ULP31A',208.3]]){ const x=f3x(552.7)-.06, z=f3z(X); span(G, PP, x-.14,x, top+1.0,top+1.7, z-.17,z+.17); lab(n, x-.5,x-.16, z-.21,z+.21, top+.006); }
+  for(const [n,X] of [['ULP32B',184.7],['ULP32A',191.7],['ULP31B',201.3],['ULP31A',208.3]]){ const x=f3r(552.7)-.06, z=f3z(X); span(G, PP, x-.14,x, top+1.0,top+1.7, z-.17,z+.17); lab(n, x-.5,x-.16, z-.21,z+.21, top+.006); }
   for(const [n,X] of [['ULP33B',301.5],['ULP33A',308.5]]){ const z=f3z(X); span(G, PP, xa-.2,xa-.06, top+1.0,top+1.7, z-.17,z+.17); lab(n, xa-.6,xa-.26, z-.21,z+.21, top+.006); }
   // ขั้นบันไดลงจากพื้นยกไปฝั่งใต้ ลิฟต์ขนของ เครื่อง C.D.U. (ACC 317–320) และช่องเดินท่อ/สาย
   for(const [x,w] of [[-10.8,1.3],[6.95,1.2]]) for(let k=0;k<3;k++) span(G, M.conc, x-w/2,x+w/2, fl,top-(k+1)*.15, zc-.06-(k+1)*.28,zc-.06-k*.28);
@@ -6544,7 +6559,7 @@ const f4Crew = (() => {
   // ท่าเดิน: งอเข่าขาที่ก้าวไปข้างหน้า งอศอก และลดตัวลงตามช่วงก้าว (s = ระยะสะสม, mv = กำลังเดิน)
   const gait=(w,s,mv)=>{ const ph=s*Math.PI/.75, c=Math.cos(ph), k=mv?1:0; w.legs.forEach((l,i)=>{ l.rotation.x*=.93; w.knees[i].rotation.x=k*(.08+.85*Math.pow(Math.max(0,i?c:-c),1.4)); }); w.arms.forEach((a,i)=>{ a.rotation.x*=.85; w.elbows[i].rotation.x=-.15-.25*k; });
     let lo=9; w.legs.forEach((l,i)=>{ const h=l.rotation.x, f=h+w.knees[i].rotation.x; for(const z of [-.082,.187]) lo=Math.min(lo, -.37*Math.cos(h)-.5*Math.cos(f)-z*Math.sin(f)); }); return -.87-lo; };   // จุดต่ำสุดของพื้นรองเท้า (ส้น/ปลายเท้า) แตะพื้นพอดี
-  const {fl,rf}=F4, top=fl+rf, zc=k=>f4z(F4_AX+k*F4_AP), b=n=>F4_BANDS.find(q=>q[0]===n), xa=n=>f4x(b(n)[2]), xb=n=>f4x(b(n)[1]);
+  const {fl,rf}=F4, top=fl+rf, zc=k=>f4rz(F4_AX+k*F4_AP), b=n=>F4_BANDS.find(q=>q[0]===n), xa=n=>f4r(b(n)[2]), xb=n=>f4r(b(n)[1]);
   const L=(x,z)=>V(x+DX, 0, z+DZ);
   //   เดินไป-กลับ: [จุดเส้นทาง, เวลาเริ่ม (วินาที)]
   const W=[
