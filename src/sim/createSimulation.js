@@ -7,7 +7,7 @@ import { createGoods } from './sevenGoods';
 import { createMotorbikes } from './motorbikes';
 import { createCars, carInfo, carLamps } from './cars';
 import { createTrees, tileUV, TILES } from './trees';
-import { buildCallCenterEntrance, CCE, washCanvas, slateCanvas, oldCurbCanvas, glassArt } from './callCenter';
+import { buildCallCenterEntrance, buildSunScreen, rustPaintCanvas, CCE, washCanvas, slateCanvas, oldCurbCanvas, glassArt } from './callCenter';
 import { buildCanteen, CAN, canTile, canTape, canRamp, canRust, canSign, canGrate } from './canteen';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
@@ -544,7 +544,7 @@ const SKYG = tex(skyGlassCanvas(cv));
 { const nc=m=>{ m.userData.noCast=true; return m; }, tr={transparent:true,depthWrite:false}, wash=tex(washCanvas(cv),true);
   Object.assign(TFM, {ccW:std(0x9aa1a5,.92,0,gSoft,6), ccJ:std(0x54595c,.9,0), ccK:std(0x1d1f22,.5,.2), ccS:std(0x7a8084,.9,0,gSoft,3), ccB:std(0x9d9a92,.6,.2), ccV:nc(std(0x222a2e,.05,.3,null,0,{...tr,opacity:.36})), ccA:nc(std(0xffffff,.35,0,tex(glassArt(cv)),0,{...tr})), ccL:glow(std(0xbfd2ff,.4,0),1),
     ccG:std(0xb4b2ad,.92,0,wash,1), ccg:std(0x94918b,.85,0,wash,1), ccP:std(0xc9ccca,.92,0,gRain,3), ccF:std(0xffffff,.8,0,tex(slateCanvas(cv),true),2.4), ccU:std(0x84837b,.95,0,gHard,1.6), ccO:std(0xaeada6,.96,0,tex(oldCurbCanvas(cv),true),0,{side:THREE.DoubleSide}), ccI:std(0x8a8981,.92,0,gHard,2.6),
-    ccM:std(0x8f9396,.42,.35), ccD:nc(std(0x6f7376,.32,.5,null,0,{side:THREE.DoubleSide})), ccC:nc(std(0xaca89f,.92,0,null,0,{side:THREE.DoubleSide})), ccN:std(0x8a8f92,.3,.6), ccR:std(0xc3c7c9,.22,.8)}); }
+    ccM:std(0x8f9396,.42,.35), ccD:nc(std(0x6f7376,.32,.5,null,0,{side:THREE.DoubleSide})), ccC:nc(std(0xaca89f,.92,0,null,0,{side:THREE.DoubleSide})), ccN:std(0x8a8f92,.3,.6), ccR:std(0xc3c7c9,.22,.8), ccX:std(0xe2e4e2,.55,.1,gRain,4), ccY:std(0xffffff,.8,0,tex(rustPaintCanvas(cv),true),2)}); }
 // ผนังหน้าห้อง Generator (genFront.js): เกล็ดขาว ปูนเก่ามีคราบ เมทัลชีท ประตูเหล็ก ปล่อง CDU สังกะสี
 Object.assign(TFM, {gfL:std(0xc6cac9,.55,.1), gfl:std(0xb0b6b6,.6,.1), gfP:std(0xffffff,.95,0,tex(lichenCanvas(cv),true)), gfS:std(0x9ea4a7,.5,.3,gSoft,3), gfC:std(0xb6b9b4,.92,0,gSoft,2), gfD:std(0x99a0a2,.5,.2,gSoft,2), gfd:std(0x848c90,.5,.25), gfZ:std(0xa9b0b1,.5,.3,gRain,2.4), gfz:std(0x868e91,.5,.35)});
 TFM.gfP.userData.noCast=true;
@@ -2605,6 +2605,7 @@ function buildingBack(p){
     for(let a=-Math.PI/2;a<=Math.PI/2+1e-3;a+=Math.PI/14) span(p, mul, cxr+R*Math.sin(a)-.05,cxr+R*Math.sin(a)+.05, FL,nh-1.7, zc2+R*Math.cos(a)-.05,zc2+R*Math.cos(a)+.05);
     q(R+.15,1.7,nh-.85,M.white,false);                                                 // แถบปูนสีขาวด้านบน
     q(R+.2,FL,FL/2,M.conc,false);                                                     // ฐาน
+    { const g=spotAt(p, cxr,0,zc2, 1.08); buildSunScreen({TF}, g, {R, y0:1, y1:nh-.7, floors:[[1.45,R],[4.2,R+.02],[8.4,R+.02],[12.6,R+.02],[nh-1.15,R+.15]]}); }   // แผงกันแดดลอนตั้งสีขาว ยื่นหน้ากระจกโค้งฝั่งทางเข้า
     // ผนังทึบสีน้ำเงิน มีแผงกันแดดแนวนอนยื่นออกมา
     if(false){ span(p, blueW, nb0,cxr, .5,nh-1.7, ze,ze+.05);
     span(p, M.white, nb0,cxr, nh-1.7,nh, ze,ze+.15);
