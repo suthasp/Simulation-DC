@@ -7,6 +7,7 @@ import { createGoods } from './sevenGoods';
 import { createMotorbikes } from './motorbikes';
 import { createCars, carInfo, carLamps } from './cars';
 import { createTrees, tileUV, TILES } from './trees';
+import { buildCanteen, CAN, canTile, canTape, canRamp, canRust, canSign, canGrate } from './canteen';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
@@ -533,6 +534,11 @@ const SKYG = tex(skyGlassCanvas(cv));
   Object.assign(TFM, {mfW:std(0xaab2b4,.9,0,tex(plasterCanvas(cv),true),6), mfB:cl(0xcfd5d3,.88,0,tex(plasterCanvas(cv),true),6), mfX:std(0xc2c1ba,.42,.35,gSoft,1.5), mfD:cl(0xffffff,.95,0,tex(shadeCanvas(cv)),0,{...tr,polygonOffset:true,polygonOffsetFactor:-3}),
     mfT:cl(0xffffff,.95,0,tex(wallStain(cv,1024,2048,3391,{peel:9,runs:16,crack:6}),true),0,{...tr,polygonOffset:true,polygonOffsetFactor:-2}), mfU:std(0x9aa3a5,.95,0,gSoft,4), mfJ:std(0x7a8486,.95,0), mfS:cl(0xffffff,.95,0,tex(dripCanvas(cv),true),0,{...tr,polygonOffset:true,polygonOffsetFactor:-3}), mfG:lit(std(0xffffff,.1,.25,SKYG),.62,.45,.3), mfN:cl(0x3b3a37,.9,0,tex(netCanvas(cv),true),0,{...tr,opacity:.55,side:THREE.DoubleSide}),
     mfR:std(0xb4bcbe,.95,0,tex(recessCanvas(cv))), mfC:std(0xc9c8bd,.55,.08), mfV:std(0xa7a49e,.6,.2), mfP:cl(0x587a34,.8,0,null,0,{side:THREE.DoubleSide})}); }
+// หน้าโรงอาหาร (canteen.js): ผนังปูนเทา ขอบกันสาดมีคราบ เสากลม กระเบื้อง เทปเหลืองดำ กระจก
+{ const nc=m=>{ m.userData.noCast=true; return m; }, tr={transparent:true,depthWrite:false};
+  Object.assign(TFM, {cnW:std(0xa4a8a7,.92,0,gSoft,5), cnL:std(0xc6c7c1,.92,0,gRain,7), cnC:std(0xb9bab2,.92,0,gSoft,4), cnS:std(0xc4beb2,.95,0,gSoft,4), cnD:std(0x666b70,.95,0,gSoft,4), cnP:std(0x8f9aa1,.75,0,gSoft,2), cnE:std(0xb3afa5,.9,0,gSoft,2.4), cnJ:std(0x4c5052,.9,0), cnI:std(0x6e7476,.9,0,gSoft,3), cnK:std(0x63696c,.7,.1), cnB:std(0x5b6a74,.5,.05), cnA:std(0xc9cbc7,.45,.3), cnO:std(0x3c3f40,.4,.2), cnM:std(0x5a2f26,.98,0,gHard,.6),
+    cnT:std(0xffffff,.45,0,tex(canTile(cv),true),1.2), cnY:std(0xffffff,.8,0,tex(canTape(cv))), cnR0:std(0x8a857a,.95,0,gHard,2), cnR:std(0xffffff,.95,0,tex(canRamp(cv))), cnX:nc(std(0xffffff,.95,0,tex(canRust(cv)),0,{...tr,polygonOffset:true,polygonOffsetFactor:-3})), cnN:std(0xffffff,.6,0,tex(canSign(cv))), cnQ:std(0xffffff,.7,.3,tex(canGrate(cv))),
+    cnG:lit(std(0x39454a,.06,.35),.8,.4,.4), cnU:lit(std(0x1d3440,.06,.4),.7,.35,.5), cnF:lit(std(0xaab3ab,.35,.05),.8,.35,.3), cnV:nc(std(0x26302f,.05,.3,null,0,{...tr,opacity:.42}))}); }
 // ผนังหน้าห้อง Generator (genFront.js): เกล็ดขาว ปูนเก่ามีคราบ เมทัลชีท ประตูเหล็ก ปล่อง CDU สังกะสี
 Object.assign(TFM, {gfL:std(0xc6cac9,.55,.1), gfl:std(0xb0b6b6,.6,.1), gfP:std(0xffffff,.95,0,tex(lichenCanvas(cv),true)), gfS:std(0x9ea4a7,.5,.3,gSoft,3), gfC:std(0xb6b9b4,.92,0,gSoft,2), gfD:std(0x99a0a2,.5,.2,gSoft,2), gfd:std(0x848c90,.5,.25), gfZ:std(0xa9b0b1,.5,.3,gRain,2.4), gfz:std(0x868e91,.5,.35)});
 TFM.gfP.userData.noCast=true;
@@ -2301,7 +2307,9 @@ function buildingBack(p){
   }), true), 2.6);
   span(p, M.grass, x0-14,x0-.6, -.4,.04, BLD.z0,Z);
   span(p, pave, x0-7,x0-3.6, .04,.08, BLD.z0,Z);
-  span(p, M.conc, x0-3.6,x0-3.45, .04,.14, BLD.z0,Z); span(p, M.conc, x0-7.15,x0-7, .04,.14, BLD.z0,Z);
+  const cq0=33.2, cq1=43.6;                                                                       // ช่วงหน้าทางเข้าโรงอาหาร: ปูอิฐต่อเนื่องถึงชานกระเบื้อง ไม่มีขอบคันหิน
+  span(p, M.conc, x0-3.6,x0-3.45, .04,.14, BLD.z0,Z); span(p, M.conc, x0-7.15,x0-7, .04,.14, BLD.z0,cq0); span(p, M.conc, x0-7.15,x0-7, .04,.14, cq1,Z);
+  span(p, pave, x0-9.65,x0-7, .04,.08, cq0,cq1); span(p, TFM.cnT, x0-10-CAN.passD,x0-9.65, 0,.075, cq0,cq1); span(p, M.conc, x0-10-.1,x0-7, .04,.13, cq0-.15,cq0);
   span(p, TFM.coF, x0-2.6,x0, .04,.08, BLD.z0,Z);
   // Mobile Generator 1000 kVA 2 เครื่อง (แบบรูปถ่าย) วางเรียงบนแผ่นไม้อัดดำขอบแดง ริมทางเดินข้างตึกใต้บันไดข้าง: ตู้เก็บเสียงขาว ตะแกรงระบายลมด้านปลาย
   // ประตูบริการด้านข้าง โลโก้ AP Alanta Power หนุนไม้หมอน คลุมพลาสติกใส มีรั้วแผ่นเหล็กลอนชั่วคราวกั้นฝั่งทางเดินปูหิน และเทปแดงขาวกั้นทางเข้า
@@ -2407,17 +2415,6 @@ function buildingBack(p){
   const di=2.2, nbE=nb1-di, R=(nbE-nb0)/2, ze=96, cxr=nb0+R, czr=ze-11.8, zc2=ze-R;   // ปลายด้านลานจอด: อาคาร Call Center ปลายกระจกโค้งครึ่งวงกลมเต็มความกว้าง (ศูนย์กลาง cxr,zc2) ผนังฝั่งทางเข้าร่นเข้า di จากแนว czr-8 (ตามผังจริง)
   const zs=42, zr=43.6, h2=8.4, cf=20;   // cf: ด้านหน้าอาคาร 2 ชั้น ยื่นออกมาทางลานหน้า                                     // ส่วนหน้า: อาคาร 2 ชั้นแยกต่างหาก (z 26..zs) เว้นช่องว่างถึงตึก 4 ชั้น
   span(p, M.bldg2, nb0,nb1, 0,nh, zr,czr-8); span(p, M.bldg2, nb0,nbE, 0,nh, czr-8,zc2-8); span(p, M.bldg2, nb0,nbE, 4.2,nh, zc2-8,zc2);   // โถงทางเข้าชั้นล่างอยู่ชิดส่วนกระจกโค้ง   // เว้นโถงต้อนรับชั้นล่างหลังทางเข้า
-  for(let k=0;k<4;k++) for(let z=cf+1.5;z<zc2-2.6;z+=3.6){
-    if(k===0 && z+2.4>zc2-8.2 && z<zc2-1.8) continue;                      // เว้นช่องทางเข้าอาคาร
-    if(z+2.5>zs) continue; if(k>1) continue;                               // ตึก 4 ชั้นใช้ผนังปูนกับหน้าต่างแถบยาวด้านล่างแทน
-              // ช่องว่างระหว่างอาคาร / อาคารหน้ามี 2 ชั้น
-    if(k===1 && z+2.4>cf+4.0 && z<cf+10.4) continue;                         // ระเบียงชั้นบนเว้าด้านข้าง
-    if(k===0 && z+2.4>zs-7.2 && z<zs-.6) continue;                          // โถงทางเข้าเว้าด้านข้างใกล้ช่องว่างระหว่างอาคาร
-    if(z+2.5>czr-8) continue; const xf=nb1;   // ช่วงร่นเข้า (nbE) ใช้หน้าต่างช่องแคบตามรูปถ่ายด้านล่าง           // ช่วงร่นเข้า ใช้แนวผนัง nbE
-    span(p, M.glass, xf-.02,xf+.01, k*4.2+1.4,k*4.2+3.2, z,z+2.4);
-    span(p, M.bldgD, xf,xf+.3, k*4.2+3.25,k*4.2+3.4, z-.1,z+2.5);
-  }
-  for(let z=cf+2;z<czr-1;z+=7) if(z<zs-.2 && !(z>cf+4 && z<cf+10.4) && !(z>zs-7.4 && z<zs)) if(z<czr-8){ const xf=nb1; span(p, M.white, xf-.05,xf+.02, 1,z<zs?h2:nh-1, z,z+.08); }
   // ผนังข้างตึก 4 ชั้นฝั่งทางเดิน (แบบรูปถ่าย): ผนังปูนเปลือยสีเทา หน้าต่างแถบยาวทุกชั้น ช่องหน้าต่างตารางที่ปลายด้านลานจอด ครอบช่องระบายอากาศ ราวท่อใกล้พื้น
   { const cem=std(0xa7a8a4,.95,0,gRain,9), jn=std(0x6d6f6d,1,0), gb=lit(std(0x1d4c66,.05,.6),.85,.3,.7), gd=lit(std(0x173b50,.05,.6),.85,.3,.7), fr=std(0xb9c0c2,.4,.5), hood=std(0xd3d4cf,.6,.1), X=nb1, za=zr, zb=czr-8, gw0=zb-5.6, gw1=zb-.8, rb1=gw0-.7, rb0=za+1.2;
     span(p, cem, X,X+.03, 0,nh, za,zb); span(p, cem, nbE,nbE+.012, 0,nh, zb,zc2-8); span(p, cem, nbE,nbE+.012, 4.2,nh, zc2-8,zc2);
@@ -2446,39 +2443,26 @@ function buildingBack(p){
   const cp=cf-.7;
   // อาคารโรงอาหาร (2 ชั้น) ด้านหน้า cf ฝั่ง nb0 ผนังทึบ ตู้ดับเพลิง / ทางเข้าเว้าอยู่ด้านข้าง nb1 ใกล้ช่องว่างระหว่างอาคาร (เสากลม บันไดขอบเหลืองดำ ประตูกระจก)
   //   ชั้นบนฝั่ง nb0 ยื่นออกมา หน้าต่างแถวยาว ฝั่ง nb1 เป็นระเบียงถอยเข้า หลังคาคลุม ท่อลมใหญ่แนวตั้งที่มุม nb0 กล่องเกล็ดบนดาดฟ้า
-  { const ex0=nb1-5.6, rec=3.2, yf=4.2, gy=std(0xc3c8ca,.9,0,gRain,8), yel=std(0xf2c230,.6,0), col=std(0xeef0ef,.5,0);
-    const rs=2.6, ze1=zs-.8, ze0=ze1-6;                                                                         // โถงทางเข้าเว้าด้านข้าง nb1 ใกล้ช่องว่างระหว่างอาคาร
-    span(p, gy, nb0,nb1-rs, 0,yf, cf,zs); span(p, gy, nb1-rs,nb1, 0,yf, cf,ze0); span(p, gy, nb1-rs,nb1, 0,yf, ze1,zs);   // ชั้นล่าง
-    const bz0=cf+4.2, bz1=cf+10.2, bd=1.9;                                                                     // ระเบียงชั้นบนเว้าด้านข้าง nb1
-    span(p, gy, nb0,nb1, yf,h2, cp,bz0); span(p, gy, nb0,nb1-bd, yf,h2, bz0,bz1); span(p, gy, nb0,nb1, yf,h2, bz1,zs);   // ชั้นบน (ด้านหน้ายื่นเต็มแนว)
-    span(p, gy, nb1-.22,nb1, yf,yf+1.0, bz0,bz1); span(p, M.white, nb1-.24,nb1+.02, yf+1.0,yf+1.06, bz0,bz1);     // ผนังกันตกระเบียง
-    span(p, gy, nb1-bd,nb1, h2-.55,h2, bz0,bz1);                                                                // คานทับหลังระเบียง
-    for(const z of [bz0+1.5,bz1-1.5]) span(p, M.glass, nb1-bd-.02,nb1-bd, yf+.9,yf+3.0, z-1,z+1);               // ประตู/หน้าต่างหลังระเบียง
+  { const ex0=nb1-5.6, yf=4.2, gy=std(0xc3c8ca,.9,0,gRain,8);
+    // ก้อนอาคารด้านหลังผนังหน้า (รายละเอียดผนังทิศตะวันตกอยู่ใน canteen.js): เว้นโถงทางเข้าและช่องทางลาดข้างตึก
+    const xw=nb1-CAN.back, xp=nb1-CAN.passD, zp=zr-CAN.pass, h0=zr-CAN.hall[1], h1=zr-CAN.hall[0], xh=nb1-CAN.hallD;
+    span(p, gy, nb0,xp, 0,yf, cf,zs); span(p, gy, xp,xw, 0,yf, cf,h0); span(p, gy, xp,xh, 0,yf, h0,h1); span(p, gy, xp,xw, 0,yf, h1,zp); span(p, gy, xh,xw, 3.5,yf, h0,h1);   // ชั้นล่าง
+    span(p, gy, xp,xw, CAN.y1,yf, zp,zr); span(p, gy, xp-.1,xp, 0,yf, zs-.01,zr);                                // ฝ้าและผนังปลายช่องข้างตึก
+    span(p, gy, nb0,xw, yf,h2, cp,zs); span(p, gy, xp,xw, yf,h2, zs,zr);                                          // ชั้นบน
+    { const g=spotAt(p, nb1,0,zr); g.rotation.y=Math.PI/2; buildCanteen({TF}, g, {end:zr-cp, ge:zr-cf, top:h2}); }
+    hoseCab(p, nb1-CAN.wall,1.55,zr-17.9, Math.PI/2, {w:.6,h:.75,d:.2,hose:'hoseB'});
+    CCD.kx=nb1-CAN.wall-.1; CCD.kz=zr-CAN.door; CCD.ky=CAN.fl; CCD.ks0=nb1-CAN.s0; CCD.ks1=nb1-CAN.s1; CCD.kz0=zr-CAN.stair[1]; CCD.kz1=zr-CAN.stair[0];   // ค่าประตูโรงอาหารสำหรับพนักงานหญิงเดิน
+    ROOMS[6]=[p, xh,h0,nb1-CAN.wall-.05,h1];                                                                     // เปิดไฟในโถงตอนกลางคืน
     for(let i=0;i<4;i++){ const x=nb0+2.3+i*1.55; span(p, M.glass, x-.7,x+.7, yf+1.0,yf+2.5, cp-.02,cp); span(p, M.white, x-.72,x+.72, yf+1.75,yf+1.8, cp-.04,cp); }   // หน้าต่างแถวชั้นบน
-    span(p, M.bldgD, nb0,nb1, yf-.05,yf, cp,cf);                                                                // ท้องชั้นบนที่ยื่น
+    span(p, M.bldgD, nb0,xw, yf-.05,yf, cp,cf);                                                                // ท้องชั้นบนที่ยื่น
     // ปล่องระบายควันครัว: ท่อเหลี่ยมสแตนเลสออกจากผนังชั้นล่างมุม nb1 ขึ้นแนบผนังจนพ้นดาดฟ้า หมวกครอบกันฝน
-    { const kx=nb1-1.3, kz=cp-.4, ks=std(0xbfc4c7,.35,.75), w=.35;
+    { const kx=xw-.9, kz=cp-.4, ks=std(0xbfc4c7,.35,.75), w=.35;
       span(p, ks, kx-w,kx+w, 2.4,3.1, kz-w,cf);                                                                 // ข้องอออกจากผนังครัว
       span(p, ks, kx-w,kx+w, 2.4,h2+2.2, kz-w,kz+w);                                                            // ท่อแนวตั้ง
       for(let y=3.4;y<h2+1.5;y+=1.6) span(p, M.galv, kx-w-.04,kx+w+.04, y,y+.06, kz-w-.04,kz+w+.04);           // ปลอกรัดท่อ
       for(const y of [3,6.2]) span(p, M.galv, kx-.04,kx+.04, y,y+.06, kz+w,cp);                                 // ขายึดผนัง
       span(p, ks, kx-w-.25,kx+w+.25, h2+2.5,h2+2.58, kz-w-.25,kz+w+.25);                                         // หมวกครอบ
       for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1]]) span(p, M.galv, kx+dx*w-.02,kx+dx*w+.02, h2+2.2,h2+2.5, kz+dz*w-.02,kz+dz*w+.02); }
-    // โถงทางเข้าด้านข้าง: กันสาดยื่น เสากลมคู่ ชานพักยกสูง บันได 5 ขั้นขอบเหลืองดำ ประตูกระจก ผนังเตี้ยข้างบันได กระถางต้นไม้
-    const yp=.75, stc=std(0xc9c7bf,.85,0,gHard,3), zm=(ze0+ze1)/2;
-    span(p, gy, nb1-rs,nb1+2.5, yf-.45,yf, ze0-.4,ze1+.4); span(p, col, nb1,nb1+2.5, yf-.47,yf-.45, ze0-.4,ze1+.4);
-    for(const z of [ze0-.1,ze1+.1]) cyl(p, col, .22,yf-.45, nb1+2.15,(yf-.45)/2,z);
-    span(p, stc, nb1-rs,nb1+.9, 0,yp, ze0+.1,ze1-.1);
-    for(let k=0;k<5;k++){ const xb=nb1+.9+(5-k)*.28, y1=(k+1)*.15; span(p, stc, nb1+.9,xb, 0,y1, ze0+.9,ze1-.7);
-      let j=0; for(let z=ze0+1.0;z<ze1-.8;z+=.5,j++) span(p, j%2?yel:M.black, xb-.06,xb, y1,y1+.006, z,Math.min(z+.5,ze1-.8)); }
-    span(p, M.glass, nb1-rs,nb1-rs+.02, yp,yf-.5, ze0+.9,zm-1); span(p, M.glass, nb1-rs,nb1-rs+.02, yp,yf-.5, zm+1,ze1-.9); span(p, M.glass, nb1-rs,nb1-rs+.02, yp+2.36,yf-.5, zm-1,zm+1);   // กระจกข้าง + ช่องแสงบน (บานกลางเป็นประตูเลื่อนอัตโนมัติ)
-    for(const z of [zm-1,zm+1]) span(p, M.galv, nb1-rs,nb1-rs+.05, yp,yf-.5, z-.03,z+.03);
-    span(p, std(0x3a3631,.9,0), nb1-rs,nb1-rs+.012, yp,yp+2.3, zm-1,zm+1);                              // ภายในโถงมืด (เห็นตอนประตูเปิด)
-    CCD.kx=nb1-rs; CCD.kz=zm; CCD.ky=yp; CCD.ks0=nb1+.9; CCD.ks1=nb1+.9+5*.28; CCD.kz0=ze0; CCD.kz1=ze1;   // ค่าประตูโรงอาหารสำหรับพนักงานหญิงเดิน
-    span(p, M.galv, nb1-rs,nb1-rs+.05, yp+2.3,yp+2.36, ze0+.9,ze1-.9); span(p, std(0x8a2a2a,.8,0), nb1-rs+.05,nb1-rs+1.0, yp,yp+.01, zm-1,zm+1);   // พรมหน้าประตู
-    span(p, col, nb1-.4,nb1+.9, 0,1.6, ze0+.1,ze0+.85); span(p, col, nb1-.4,nb1+.9, 0,1.2, ze1-.65,ze1-.1);         // ผนังเตี้ยข้างบันได
-    bar(p, M.galv, V(nb1+.85,yp+.9,ze0+.95), V(nb1+2.2,.95,ze0+.95), .025);
-    { const pl=std(0x3e7a34,.8,0); span(p, std(0xb5652f,.8,0), nb1+2.6,nb1+3.0, 0,.4, ze0-.9,ze0-.5); for(let i=0;i<6;i++){ const a=i*1.05; bar(p, pl, V(nb1+2.8,.4,ze0-.7), V(nb1+2.8+Math.cos(a)*.35,1.1,ze0-.7+Math.sin(a)*.35), .03); } }
     // ด้านหน้า ฝั่ง nb0: ตู้ดับเพลิงแดง ท่อระบายน้ำ
     hoseCab(p, nb0+6.6,1.0,cf, Math.PI, {w:.6,h:.75,d:.2,hose:'hoseB'});
     for(const x of [nb0+.35,ex0-.25]) cyl(p, M.white, .05,h2, x,h2/2,cp-.08);                                    // ท่อน้ำฝน
@@ -2489,10 +2473,10 @@ function buildingBack(p){
     // กล่องเกล็ดระบายอากาศบนดาดฟ้ามุมหน้า
     span(p, gy, nb0+.6,nb0+4, h2,h2+1.5, cp+.3,cp+2.2); span(p, M.louv, nb0+.8,nb0+3.8, h2+.2,h2+1.3, cp+.28,cp+.3); span(p, M.bldgD, nb0+.5,nb0+4.1, h2+1.5,h2+1.62, cp+.2,cp+2.3);
   }
-  for(const [a,b,c,d] of [[nb0-.05,nb1+.3,cp-.05,cp+.2],[nb0-.05,nb1+.05,zs-.2,zs+.05],[nb0-.05,nb0+.2,cp+.2,zs-.2],[nb1-.2,nb1+.3,cp+.2,zs-.2]]){
+  for(const [a,b,c,d] of [[nb0-.05,nb1-3.05,cp-.05,cp+.2],[nb0-.05,nb1-9.9,zs-.2,zs+.05],[nb0-.05,nb0+.2,cp+.2,zs-.2],[nb1-3.3,nb1-3.05,cp+.2,zr]]){
     span(p, M.bldg2, a,b, h2,h2+.9, c,d); span(p, M.white, a,b, h2+.9,h2+.98, c,d); }                // ผนังกันตกรอบดาดฟ้า
-  span(p, M.sheet, nb0+.2,nb1-.2, h2+.02,h2+.06, cp+.2,zs-.2);
-  span(p, M.bldgD, nb0,nb1, h2-.02,h2+.02, zs,zs+.02);
+  span(p, M.sheet, nb0+.2,nb1-3.2, h2+.02,h2+.06, cp+.2,zs-.2); span(p, M.sheet, nb1-9.9,nb1-3.2, h2+.02,h2+.06, zs-.2,zr);
+  span(p, M.bldgD, nb0,nb1-9.95, h2-.02,h2+.02, zs,zs+.02);
   // ด้านหลังโรงอาหาร (ผนังฝั่ง nb0): ผนังทึบมีเกล็ดระบายอากาศ กันสาดคอนกรีตลึกที่ระดับหลังคา กันสาดล่างเหนือประตูคู่
   //   ท่อน้ำดับเพลิงแดงใต้กันสาด หัวรับน้ำดับเพลิง ท่อน้ำฝน ท่อไอเสีย และลานหม้อแปลง 1000 kVA 2 ลูก บนฐานคอนกรีตยกสูงล้อมรั้วตาข่าย
   { const yf=4.2, X=nb0, wl=std(0xc9cdcf,.9,0,gRain,8), dk=std(0x8e9396,.8,0), rp=M.red;
@@ -4173,7 +4157,9 @@ function trees(){
   for(let z=WCZ+4;z<124;z+=rnd(6.5,9)) tree(WX+1.8+rnd(-.3,.3), z, rnd(10,14), rnd(3.6,4.6));
   // ปาล์มริมทางเดินระหว่างอาคารกับตึกข้างเคียง
   for(let z=29;z<64;z+=rnd(3.5,5.5)){ const x=BLD.x0+DX-8.6+rnd(-.4,.4), h=rnd(7,10); if(z>36 && z<40) continue; const k0=spot.length; palm(x, z+DZ, h);   // เว้นต้นหน้าทางเข้าโรงอาหาร
-    if(z>40){ spot.length=k0; } }   // ข้างตึก Call Center 4 ชั้นเป็นแถบหญ้าโล่ง (คงลำดับสุ่มเดิม)
+    spot.length=k0; }
+  { const X=BLD.x0-10+DX, S=43.6+DZ; for(const [u,x,h,w] of [[11.7,-.35,9.6,1.75],[13.1,.45,9.0,1.5],[14.8,.3,10,1.9]]) put('slim',X+x,S-u,h,w);   // หน้าโรงอาหาร: ต้นไม้ตัดแต่งกิ่ง 3 ต้น และพุ่มไม้โคนต้น
+    for(const [u,x,h,w] of [[11.1,-.7,1.5,.8],[12.4,.1,1.7,.9],[13.9,0,1.6,.9],[15.4,-.2,1.3,.8],[16.6,.2,1.0,.75],[17.5,.2,1.0,.75]]) put('bush',X+x,S-u,h,w); }   // ข้างตึก Call Center 4 ชั้นเป็นแถบหญ้าโล่ง (คงลำดับสุ่มเดิม)
   // เฟื่องฟ้าหลังกำแพง และแนวพุ่มไม้ริมถนนหมู่บ้าน
   for(let x=-17;x<13;x+=.8){
     const z=rnd(-10.9,-9.6), h=rnd(1.2,1.9);
@@ -6239,7 +6225,7 @@ const ccWalk = (() => {
     span(g, m, -.015,.015, 0,h, -.48,.48); for(const zz of [-.5,.5]) span(g, fr, -.03,.03, 0,h, zz-.025,zz+.025);
     for(const yy of [0,h]) span(g, fr, -.03,.03, yy-.03,yy+.03, -.5,.5);
     return {g, s, o:0, x, z, y}; });
-  const doors=[...door(nE-.07,ez,CCD.fl+.02,1.8,gm), ...door(kx+.06,kz,CCD.ky+.02,2.26,M.glass)]   // โรงอาหารชั้นล่างเป็นก้อนทึบ: บานเลื่อนอยู่หน้าผนัง;
+  const doors=[...door(nE-.07,ez,CCD.fl+.02,1.8,gm), ...door(kx+.06,kz,CCD.ky+.02,1.95,TFM.cnV)];
   const v=1.15, inCC=8, rest=6, tA=A.L/v, tB=B.L/v;
   return {p, A, B, doors, nE, ez, v, inCC, rest, tA, tB, T:tA+inCC+tB+rest, ox:0, oz:0, lt:0};
 })();
@@ -7644,7 +7630,7 @@ const lampGlow = (() => {
         vWin=win;
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[6]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
+      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[7]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
       #ifdef USE_WIN
         varying vec3 vWin;
       #endif`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -7658,6 +7644,7 @@ const lampGlow = (() => {
           if(vLm.z>=lmB[3].y-.3 && distance(vLm.xz,lmB[3].xy)<lmB[3].z-lmB[3].x) rm=1.;
           if(vLm.y<${GENRM.y.toFixed(2)}) rm=max(rm,step(lmB[4].x,vLm.x)*step(vLm.x,lmB[4].z)*step(lmB[4].y,vLm.z)*step(vLm.z,lmB[4].w));   // ห้อง Generator
           if(vLm.y>${MDB.y0.toFixed(2)} && vLm.y<${(MDB.y0+3.3).toFixed(2)}) rm=max(rm,step(lmB[5].x,vLm.x)*step(vLm.x,lmB[5].z)*step(lmB[5].y,vLm.z)*step(vLm.z,lmB[5].w));   // ห้อง MDB (ตู้ GB.18)
+          if(vLm.y>.7 && vLm.y<3.55) rm=max(rm,step(lmB[6].x,vLm.x)*step(vLm.x,lmB[6].z)*step(lmB[6].y,vLm.z)*step(vLm.z,lmB[6].w));   // โถงโรงอาหาร
           totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.96,.88)*lmA*rm*(.30+.14*abs((vec4(normal,0.)*viewMatrix).y)); }
         for(int i=0;i<15;i++) if(hlP[i].w>0.){ vec3 d=vLm-hlP[i].xyz; float f=dot(d.xz,hlD[i]), o=i==1?.38:.62;                                       // ไฟหน้ากระบะงานและรถกอล์ฟ: ลำแสงคู่ ตัดไฟต่ำ
           if(f>0.&&f<30.){ float s=dot(d.xz,vec2(-hlD[i].y,hlD[i].x)), w=.3+f*.13, a=(s-o)/w, b=(s+o)/w; vec3 wn=(vec4(normal,0.)*viewMatrix).xyz;
