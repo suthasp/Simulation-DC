@@ -9,6 +9,7 @@ import { createCars, carInfo, carLamps } from './cars';
 import { createTrees, tileUV, TILES } from './trees';
 import { createExcavator } from './excavator';
 import { createPonds, insideBy } from './pond';
+import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
 import { createCutouts } from './fuseCutout';
 import { createInsulators } from './insulators';
 import { createTransformerParts } from './transformer';
@@ -517,6 +518,10 @@ Object.assign(TFM, {exL:std(0xffffff,.38,0,tex(labelCanvas(cv))), exG:std(0xffff
     coK:std(0x4a4f53,.6,.05), coO:std(0xd2491c,.6,0), coA:std(0xd9dddd,.45,.25), coN:std(0x7d8286,.5,.35), coD:std(0x101214,.95,0), coJ:std(0x8a9397,.95,0), coQ:std(0x7f8b93,.9,0,gRain,4), coE:std(0x8c8681,.5,.12,gRain,2.4), coH:std(0x86745a,.92,0,gHard,1), coZg:std(0x7f9a8a,.85,0),
     coX:std(0xb32a2c,.5,0), coU:std(0x2a5fa8,.5,0), coI:std(0x7c8286,.6,.1), coL:glow(std(0xf4f6f2,.4,0),1), coY:std(0xffffff,.6,0,tex(paperCanvas(cv))), coHs:std(0xffffff,.55,0,tex(heightSign(cv))),
     coD0:dr(31), coD1:dr(47,['NF04-03-26','78.0 M','1717 KG','1954 KG']), coD2:dr(63,['NF03-03-26','67.2 M','1479 KG','1716 KG']), coD3:dr(95,['NF02-03-26','82.3 M','1812 KG','2049 KG'])}); }
+// ทางเข้าด้านหน้าอาคาร MSC (frontDoor.js): หินแกรนิต กระเบื้องพื้น กระจกเขียวใส ประกาศ กล่องลัง
+{ const tint=std(0x9fc9b8,.06,.1,null,0,{transparent:true,opacity:.2,depthWrite:false}); tint.userData.noCast=true;
+  Object.assign(TFM, {enG:std(0xffffff,.42,.05,tex(graniteCanvas(cv,1),true),1.2), enF:std(0xd8d8d4,.16,.08,tex(graniteCanvas(cv,2),true),1.2), enP:std(0xffffff,.92,0,tex(paverCanvas(cv),true),1.6), enN:std(0xffffff,.7,0,tex(noticeCanvas(cv))), enK:std(0xffffff,.9,0,tex(cartonCanvas(cv))), enS:std(0xffffff,.5,0,tex(smokeSign(cv))),
+    enT:tint, enB:std(0x5a6975,.3,.25), enC:std(0xc9c1b2,.9,0,gSoft,3), enV:std(0x6fae93,.85,0,null,0,{side:THREE.DoubleSide}), enW:std(0x5b3a28,.6,0,gSoft,.6), enD:std(0x6f7579,.6,.05)}); }
 const TF = createTransformerParts(TFM);
 // ถังดับเพลิงมือถือ: หลังถังชิดผนังที่ (x,y,z) หน้าหันตามมุม ry (0 = +z)
 const extin = (p, x,y,z, ry, o) => { const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; p.add(g); buildExtinguisher({TF}, g, o); };
@@ -1405,11 +1410,12 @@ function deskWorker(p, wx,y0,wz, ry, n, fem){
         mesh(g, new THREE.SphereGeometry(.018,6,4), std(0xc0405a,.5,0), 0,1.27,.07); } })(b);                                                      // ลิปสติก
 }
 function buildingBack(p){
-  const {x0,x1,z1:Z,f,h} = BLD, H=h+1.1, B=M.bldg, o=.012, xa=-9, xg0=4, xg1=6.6, sz=Z-16, cw=1.8, xc=-17;  // xc: ปลายโครงแขวน CDU
+  const {x0,x1,z1:Z,f,h} = BLD, H=h+1.1, B=M.bldg, o=.012, xa=-9, xg0=4, xg1=6.6, sz=Z-16, cw=1.8, xc=-17, ys=f+UP-.44;  // xc: ปลายโครงแขวน CDU
   // ── มุมซ้าย: พื้นยื่นรอบมุม ชั้น 2 ถึงหลังคา โครงเหล็กแขวนคอนเดนซิ่งและพัดลมระบายอากาศ
   span(p, M.bldgD, x0-o,xc, f,h, Z,Z+o); span(p, M.bldgD, x0-o,x0, f,h, sz,Z);
   for(let k=1;k<=4;k++){
     const y=k*f, t=k<4?.42:.6, xe=k===1?xa:xc;
+    if(k===1){ for(const [m,a,b] of [[B,ys,f+UP],[M.white,ys-.02,ys]]) for(const q of [[xe,Z,Z+cw],[x0,sz,Z]]) span(p, m, x0-cw,q[0], a,b, q[1],q[2]).userData.up=1; continue; }
     span(p, B, x0-cw,xe, y-t,y, Z,Z+cw); span(p, B, x0-cw,x0, y-t,y, sz,Z);
     span(p, M.white, x0-cw,xe, y-t-.02,y-t, Z,Z+cw); span(p, M.white, x0-cw,x0, y-t-.02,y-t, sz,Z);
     if(k===4){ span(p, B, x0-cw,xc, y,y+.9, Z+cw-.2,Z+cw); span(p, B, x0-cw,x0-cw+.2, y,y+.9, sz,Z+cw); }
@@ -1434,27 +1440,26 @@ function buildingBack(p){
   }
   for(const [x,z] of [[x0-cw+.15,Z+cw-.15],[x0-cw+.15,sz+.2],[xc,Z+cw-.15]]) post(x,z,h,h+2.2);   // โครงบนหลังคามุม
   // ชั้นล่างใต้พื้นยื่น: เสามุม ทางเข้า บันได ราวจับ
-  span(p, B, x0-cw+.1,x0-cw+.8, 0,f-.42, Z+cw-.8,Z+cw-.1);
-  span(p, M.tileG, x0-cw,x0, 0,.12, sz,Z+cw);
+  span(p, B, x0-cw+.1,x0-cw+.8, 0,ys, Z+cw-.8,Z+cw-.1).userData.up=1;
+  span(p, TFM.enG, x0-cw,x0, 0,.12, sz,Z+cw);
   // ชานพักยกสูงรอบมุม บันไดสองด้าน: ด้านหน้าร้าน (ลงตามแนว +z) และด้านข้าง (ลงตามแนว -x) เสามุมตั้งอยู่ระหว่างบันได
   const ly=GR.ly, fz=Z+.6, lb=Z-4.2-GR.s, st=ly/6, sd=.256, sx=x0-cw+5*sd;                    // sx: ขอบบนบันไดข้าง ขั้นล่างสุดจบที่แนวมุมผนังปลายชาน (x0-cw) ไม่ยื่นออกทางเดิน
   const se=x0+GR.w;                                                                       // ชานและบันไดหน้าสุดแค่แนวผนังขวาของช่องเว้า
-  span(p, M.tileG, x0,-11.6, 0,ly, Z-GR.d,Z); span(p, M.tileG, x0,se, 0,ly, Z,fz);                                            // ชานหน้าร้านและหน้าห้อง รปภ.
-  span(p, M.tileG, sx,x0, 0,ly, lb,fz);                                                  // ชานด้านข้างใต้พื้นยื่น (แคบลง ต่อกับชานหน้าห้อง รปภ.)
-  for(let k=1;k<=5;k++) span(p, M.tileG, x0-cw+.8,se, 0,ly-k*st, fz,fz+k*sd);          // บันไดด้านหน้าร้าน
-  for(let k=1;k<=5;k++) span(p, M.tileG, sx-k*sd,sx, 0,ly-k*st, lb,fz);                   // บันไดด้านข้าง
-  for(let k=0;k<=5;k++){ span(p, M.conc, x0-cw+.8,se, ly-k*st-.012,ly-k*st, fz+k*sd-.01,fz+k*sd+.01); span(p, M.conc, sx-k*sd-.01,sx-k*sd+.01, ly-k*st-.012,ly-k*st, lb,fz); }
-  span(p, B, x0-cw,x0, 0,f-.42, lb-.3,lb);                                                // ผนังปลายชานด้านข้าง
-  extin(p, x0+.2,ly,lb+.815, 0, {sign:1.25});   // ถังดับเพลิงและป้าย
+  span(p, TFM.enF, x0,-11.6, 0,ly, Z-GR.d,Z); span(p, TFM.enF, x0,se, 0,ly, Z,fz);                                            // ชานหน้าร้านและหน้าห้อง รปภ.
+  span(p, TFM.enF, sx,x0, 0,ly, lb,fz);                                                  // ชานด้านข้างใต้พื้นยื่น (แคบลง ต่อกับชานหน้าห้อง รปภ.)
+  for(let k=1;k<=5;k++) span(p, TFM.enG, x0-cw+.8,se, 0,ly-k*st, fz,fz+k*sd);          // บันไดด้านหน้าร้าน
+  for(let k=1;k<=5;k++) span(p, TFM.enG, sx-k*sd,sx, 0,ly-k*st, lb,fz);                   // บันไดด้านข้าง
+  span(p, B, x0-cw,x0, 0,ys, lb-.3,lb).userData.up=1;                                              // ผนังปลายชานด้านข้าง
+  extin(p, x0-.27,ly+.62,lb+.004, 0, {hang:true,sign:.98});   // ถังดับเพลิงและป้าย
   const hz=lb+.22;                                                                       // ราวจับสแตนเลสชิดผนังปลายชาน (ด้านข้างบันได)
   tube(p, M.steel, [V(sx+.1,ly,hz),V(sx+.1,ly+.95,hz),V(sx-5*sd+.15,st+.95,hz),V(sx-5*sd+.15,st,hz)], .03, 16);
   // ห้อง รปภ. ยุบลึกเข้าไปในอาคาร: ช่องเว้าหน้าห้อง กระจกใสกรอบอะลูมิเนียม มองเห็นเจ้าหน้าที่ รปภ. นั่งประจำโต๊ะด้านใน
   const gz=Z-GR.g, gb=Z-GR.d, gx1=x0+GR.w, gr=x0+GR.r, gm=x0+GR.r/2;
-  const clear = std(0xcfe3ea, .05, .2); clear.transparent=true; clear.opacity=.18; clear.depthWrite=false; clear.userData.noCast=true;
-  span(p, B, x0-.2,x0, 0,GR.h, gb,gz);                                                    // ผนังข้างห้อง
-  span(p, M.white, x0,gx1, GR.h-.01,GR.h, gb,Z);                                          // ฝ้าเพดานช่องเว้าและในห้อง
+  span(p, B, x0-.2,x0, 0,GR.h, gb,lb); span(p, B, x0-.05,x0, 0,ly, lb,gz);                                                    // ผนังข้างห้อง
+  span(p, TFM.enC, x0,gx1, GR.h-.01,GR.h, gb,Z);                                          // ฝ้าเพดานช่องเว้าและในห้อง
   ROOMS[1]=[p, x0+.02,gb,gx1,Z-.05];                                                      // เปิดไฟห้อง รปภ. และช่องเว้าหน้าห้อง
-  for(const z of [gz+1.6,gb+1.4]) span(p, M.white, gm-.6,gm+.6, GR.h-.04,GR.h-.01, z-.15,z+.15);   // โคมไฟเพดาน
+  { const posts=[]; for(let x=gx1+.12;x<=xg1+.35;x+=2.9) posts.push(x);                     // บันได ฝ้า ช่องเกล็ด กระจกห้อง รปภ. กันสาด และพื้นหน้าบันไดแบบรูปถ่าย (frontDoor.js)
+    buildEntrance({TF}, p, {x0,gx1,ox:x0-cw+.8,Z,ZN,cw, ly,fz,lb,sx,st,sd, gz,gw:GR.r+.9,h:GR.h, va:Z-ENT.a,vb:Z-ENT.b,ve:Z-ENT.e, ys,cz:ZN+2.4, posts,xb:xg1+.35}); }
   // ผนังข้างห้อง รปภ. ด้านช่องว่าง มีประตูเข้าห้องอยู่ที่ผนังนี้ (บานทึบ ช่องกระจกมอง มือจับ) / หน้าห้องเป็นกระจกใสตลอดแนว
   const dw=.9, gd=gr+dw, wx=gd+.2, d0=gz-.25-dw, d1=gz-.25;
   span(p, B, gd,wx, 0,GR.h, gb,gz);
@@ -1464,10 +1469,6 @@ function buildingBack(p){
   span(p, M.glass, wx+.04,wx+.045, ly+1.35,ly+1.85, d0+.3,d1-.3);
   span(p, M.steel, wx,wx+.06, ly+1.0,ly+1.03, d0+.1,d0+.2); span(p, M.steel, wx,wx+.03, ly+.97,ly+1.06, d0+.1,d0+.13);
   span(p, M.white, gd+.6,gd+1.0, GR.h-.04,GR.h-.01, gb+.6,gz-.6);                        // โคมไฟในช่องว่าง
-  span(p, clear, x0,gr+.9, ly,GR.h, gz-.01,gz+.01);
-  for(let k=0;k<=4;k++){ const x=x0+(GR.r+.9)*k/4; span(p, M.galv, x-.04,x+.04, ly,GR.h, gz-.03,gz+.03); }
-  for(const y of [ly+.05,GR.h-.05]) span(p, M.galv, x0,gr+.9, y-.04,y+.04, gz-.03,gz+.03);
-  span(p, M.galv, x0,gr+.9, ly+.9,ly+.95, gz-.03,gz+.03);
   // ภายในห้อง: ผนังสีอ่อน ตู้เอกสาร โต๊ะ จอมอนิเตอร์กล้องวงจรปิด เก้าอี้ และเจ้าหน้าที่ รปภ.
   span(p, M.white, x0,gr+.9, ly,GR.h, gb,gb+.02);
   decal(p, trueLogo('TOC-RST'), 1.7,1.0, (x0+gr+.9)/2+.2,ly+2.34,gb+.03);                   // โลโก้ true และ TOC-RST ผนังหลัง รปภ.
@@ -1517,11 +1518,8 @@ function buildingBack(p){
     span(p, B, ga0-.05,ga1+.05, 2.95,3.0, Z,Z+.08);
   }
   // ปลายบันไดหน้าด้านขวา: ผนังเรียบเสมอแนวเดียวกันตลอด (ไม่มีก้อนผนังยื่น) ป้ายห้ามสูบบุหรี่ เต้ารับ ถังขยะ ราวจับสแตนเลสลงตามบันไดบนเสาตั้ง
-  { const bx=x0+GR.w, rx=bx-.22, gs=std(0x6f7376,.6,.2);
+  { const bx=x0+GR.w, rx=bx-.22;
     span(p, B, bx,-11.6, 0,3.0, Z-.01,Z+.03); span(p, B, -11.65,-9.75, 0,.95, Z-.01,Z+.03);   // ผนังปูนเรียบเสมอแนว
-    span(p, M.white, bx+1.05,bx+1.3, 1.45,1.8, Z+.03,Z+.042); span(p, M.red, bx+1.12,bx+1.23, 1.6,1.71, Z+.042,Z+.046);   // ป้ายห้ามสูบบุหรี่
-    span(p, M.white, bx+.6,bx+.7, 1.1,1.2, Z+.03,Z+.06);                                                                  // เต้ารับ
-    cyl(p, gs, .2,.7, bx+.55,.35,Z+.35,'',.22); cyl(p, std(0x4d5154,.5,.2), .23,.06, bx+.55,.73,Z+.35);              // ถังขยะเทาฝาแกว่ง
     // ราวจับสแตนเลส (แบบรูปถ่าย): เสาตั้งบนชานบน โค้งเป็นแนวนอนสั้น ลาดลงตามบันได แล้วโค้งลงเป็นเสาตั้งที่พื้นหน้าขั้นล่างสุด
     { const zt=fz-.45, zb=fz+5*sd+.2, hr=.95, pts=[V(rx,ly,zt),V(rx,ly+hr-.12,zt),V(rx,ly+hr-.02,zt+.06),V(rx,ly+hr,zt+.2),V(rx,ly+hr,fz-.08),
         V(rx,hr+st+.04,zb-.22),V(rx,hr-.02,zb-.04),V(rx,hr-.14,zb),V(rx,0,zb)];
@@ -1534,15 +1532,14 @@ function buildingBack(p){
     const ve=Z-ENT.e;                                                                    // กระจกติดตาย 3 ช่องต่อจากประตูถึงขอบหน้าผนัง (แบบรูปถ่าย)
     span(p, B, gx1,gx1+.25, GR.h-.35,GR.h, va-.2,ve);
     span(p, B, gx1,gx1+.25, 0,GR.h, va-.2,va); span(p, B, gx1,gx1+.25, 0,ly-.01, vb,ve);
-    for(const z of [va,vb]) span(p, M.galv, gx1-.04,gx1+.25, ly,GR.h-.35, z-.05,z+.05);
-    span(p, M.galv, gx1-.04,gx1+.25, ly+ENT.dh-.05,ly+ENT.dh+.05, va,vb);
+    for(const z of [va,vb]) span(p, TFM.coA, gx1-.04,gx1+.25, ly,GR.h-.35, z-.05,z+.05);
+    span(p, TFM.coA, gx1-.04,gx1+.25, ly+ENT.dh-.05,ly+ENT.dh+.05, va,vb);
     span(p, M.glassB, gx1+.08,gx1+.1, ly+ENT.dh+.05,GR.h-.35, va+.05,vb-.05);             // ช่องแสงเหนือประตู
     { const n=3, w=(ve-vb)/n;
       span(p, M.glassB, gx1+.08,gx1+.1, ly,GR.h-.35, vb+.05,ve-.05);
-      for(let k=1;k<=n;k++) span(p, M.galv, gx1-.04,gx1+.12, ly,GR.h-.35, vb+k*w-.04,vb+k*w+.04);    // เสาอะลูมิเนียมแบ่งช่อง
-      for(const y of [ly+.06, ly+.95, ly+ENT.dh, GR.h-.38]) span(p, M.galv, gx1-.03,gx1+.12, y-.035,y+.035, vb,ve);   // คานอะลูมิเนียมแนวนอน
-      span(p, M.white, gx1+.6,gx1+.62, ly+.1,ly+1.0, vb+.15,vb+.7);                    // กระดานประกาศพิงกระจกด้านใน
-      for(const [z,x,hb] of [[vb+1.0,.35,.45],[vb+1.45,.3,.35],[vb+1.95,.35,.5],[vb+2.3,.3,.3]]) span(p, std(0xa8784a,.85), gx1+.15,gx1+.15+x, ly,ly+hb, z-.2,z+.2); }   // กล่องลังกระดาษวางชิดกระจก
+      for(let k=1;k<=n;k++) span(p, TFM.coA, gx1-.04,gx1+.12, ly,GR.h-.35, vb+k*w-.04,vb+k*w+.04);    // เสาอะลูมิเนียมแบ่งช่อง
+      for(const y of [ly+.06, ly+.95, ly+ENT.dh, GR.h-.38]) span(p, TFM.coA, gx1-.03,gx1+.12, y-.035,y+.035, vb,ve);   // คานอะลูมิเนียมแนวนอน
+    }
     span(p, M.white, gx1,vx, ly,GR.h, va-.2,va-.18); span(p, M.white, gx1,vx, ly,GR.h, ve-.02,ve);
     span(p, M.cdu, vx-.02,vx, ly,GR.h, va-.2,ve);
     span(p, M.white, gx1,vx, GR.h-.03,GR.h, va-.2,ve);
@@ -1609,8 +1606,7 @@ function buildingBack(p){
   for(const cx of [-.8,1.9,8.5]) win(cx-.9,cx+.9, 1.2,2.4);
   const cy=3.2, cz=Z+2.4, ca=x0+GR.w, cb=xg1+.35;                  // กันสาดยาวถึงผนังอาคาร 1 ชั้น
   const cs=box(p, M.sheet, cb-ca,.05,2.5, (ca+cb)/2,cy-.12,Z+1.2); cs.rotation.x=.1;
-  span(p, M.galv, ca,cb, cy-.32,cy-.2, cz-.06,cz+.02);
-  for(let x=ca+.1;x<=cb;x+=2.9) span(p, M.galv, x-.04,x+.04, 0,cy-.2, cz-.06,cz+.02);
+  span(p, M.white, ca,cb, cy-.3,cy-.2, cz+.05,cz+.07);
   // ── แท่งกระจกช่องบันได
   span(p, B, xg0-.35,xg1+.35, 0,H+.4, Z,Z+.6);
   span(p, M.glass, xg0,xg1, f-.5,H-.6, Z+.6,Z+.63);
@@ -6864,10 +6860,11 @@ const entDoors = [-1,1].map(s => {
   const Z=BLD.z1, x=BLD.x0+GR.w, w=(ENT.a-ENT.b)/2-.02, y0=GR.ly, y1=y0+ENT.dh-.05, ym=(y0+y1)/2, src=new THREE.Group();
   const lo=Math.min(0,-s*w), hi=Math.max(0,-s*w);
   span(src, M.glassB, -.02,.02, y0+.12,y1-.12, lo+.08,hi-.08);
-  for(const z of [lo,hi]) span(src, M.galv, -.04,.04, y0,y1, z===lo?lo:hi-.08, z===lo?lo+.08:hi);
-  for(const y of [y0+.06,y1-.06]) span(src, M.galv, -.04,.04, y-.06,y+.06, lo,hi);
-  span(src, M.galv, -.04,.04, y0+.06,y0+.25, lo,hi);
+  for(const z of [lo,hi]) span(src, TFM.coA, -.04,.04, y0,y1, z===lo?lo:hi-.08, z===lo?lo+.08:hi);
+  for(const y of [y0+.06,y1-.06]) span(src, TFM.coA, -.04,.04, y-.06,y+.06, lo,hi);
+  span(src, TFM.coA, -.04,.04, y0+.06,y0+.25, lo,hi);
   const hz=-s*(w-.14); span(src, M.steel, -.08,-.05, y0+.85,y0+1.35, hz-.015,hz+.015); span(src, M.steel, -.07,-.04, y0+.95,y0+.97, hz-.015,hz+.015); span(src, M.steel, -.07,-.04, y0+1.23,y0+1.25, hz-.015,hz+.015);
+  doorNotices({TF}, src, lo,hi, y0, s);
   const g = bake(src); g.position.set(x+DX,0,(s<0?Z-ENT.a:Z-ENT.b)+DZ);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(.15,y1-y0,w)); hit.position.set(0,ym,-s*w/2); hit.visible = false; hit.userData.i = ENT_HIT; g.add(hit);
   return {g, s, hit};
@@ -7680,7 +7677,7 @@ const lampGlow = (() => {
       for(const [t,a] of [[0,200],[.2,170],[.4,105],[.6,48],[.8,14],[1,0]]) q.addColorStop(t, low?`rgb(0,${a*.6|0},0)`:`rgb(${a},0,0)`);   // แดง = โคมสูง, เขียว = โคมใต้หลังคา
       g.fillStyle=q; g.fillRect(x-R*k,y-R*k,2*R*k,2*R*k); } }));
   const t=lampU.lmT.value; t.flipY=false; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter;
-  const patch = sh => { Object.assign(sh.uniforms, lampU, {hlP:headU.hlP, hlD:headU.hlD});
+  const patch = sh => { Object.assign(sh.uniforms, lampU, {lmI:IN_U, hlP:headU.hlP, hlD:headU.hlD});
     sh.vertexShader = sh.vertexShader.replace('#include <common>',`#include <common>
       varying vec3 vLm;
       #ifdef USE_WIN
@@ -7695,7 +7692,7 @@ const lampGlow = (() => {
         vWin=win;
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA; uniform vec3 lmR; uniform vec4 lmB[5]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
+      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[5]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
       #ifdef USE_WIN
         varying vec3 vWin;
       #endif`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -7703,7 +7700,9 @@ const lampGlow = (() => {
         totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.80,.52)*lmA*(.3+.7*max(up,0.))*texture2D(lmT,q).r*(1.-smoothstep(4.,9.,vLm.y));
         totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.80)*lmA*texture2D(lmT,q).g*(vLm.y<2.98?.3+.7*max(up,0.):vLm.y<3.6&&up<-.3?.35:0.); }
       ${farLampGL()}
-        if(vLm.y<${(16.7+UP).toFixed(1)}){ float rm=0.; for(int i=0;i<3;i++) rm=max(rm,step(lmB[i].x,vLm.x)*step(vLm.x,lmB[i].z)*step(lmB[i].y,vLm.z)*step(vLm.z,lmB[i].w));
+        if(vLm.y<${(16.7+UP).toFixed(1)}){ float rm=0.; bool pch=vLm.y<${(BLD.f+UP+.03).toFixed(2)} && vLm.x>${(BLD.x0+DX-1.82).toFixed(2)} && vLm.x<${(BLD.x0+GR.w+DX+.02).toFixed(2)} && vLm.z>${(BLD.z1-GR.d+DZ+2).toFixed(2)} && vLm.z<${(BLD.z1+DZ+2.3).toFixed(2)};   // ทางเข้าด้านหน้า: แสงโถงจางลงตามบันได ไม่ใช้ไฟห้องทำงานชั้นบน
+          if(pch) rm=(1.-smoothstep(${(BLD.z1+DZ-.1).toFixed(2)},${(BLD.z1+DZ+2.3).toFixed(2)},vLm.z))*smoothstep(${(BLD.x0+DX-1.8).toFixed(2)},${(BLD.x0+DX+.1).toFixed(2)},vLm.x);
+          else for(int i=0;i<3;i++) rm=max(rm,step(lmB[i].x,vLm.x)*step(vLm.x,lmB[i].z)*step(lmB[i].y,vLm.z)*step(vLm.z,lmB[i].w));
           if(vLm.z>=lmB[3].y-.3 && distance(vLm.xz,lmB[3].xy)<lmB[3].z-lmB[3].x) rm=1.;
           if(vLm.y<${GENRM.y.toFixed(2)}) rm=max(rm,step(lmB[4].x,vLm.x)*step(vLm.x,lmB[4].z)*step(lmB[4].y,vLm.z)*step(vLm.z,lmB[4].w));   // ห้อง Generator
           totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.96,.88)*lmA*rm*(.30+.14*abs((vec4(normal,0.)*viewMatrix).y)); }
@@ -7718,7 +7717,9 @@ const lampGlow = (() => {
           if(vWin.x>0.){ float wy=vLm.y-(vLm.x>${(BLD.x0+DX-1).toFixed(1)}&&vLm.x<${(WW.ex+DX+.3).toFixed(1)}&&vLm.z>${(BLD.z0+DZ-1).toFixed(1)}&&vLm.z<${(ZN+DZ+.9).toFixed(1)}?${UP.toFixed(1)}:0.); vec2 ce=floor(vec2((vLm.x+vLm.z)/3.1,wy/4.2)); float hh=fract(sin(dot(ce,vec2(12.9898,78.233)))*43758.5453);       // บานใหญ่: แบ่งเป็นห้องๆ เปิดไฟไม่พร้อมกัน
             totalEmissiveRadiance+=mix(vec3(1.,.66,.32),vec3(.82,.93,1.),vWin.y)*vWin.x*lmA*mix(1.,step(.3,hh)*(.6+.6*hh)+.06,vWin.z); }
         #endif
-      }`); };
+      }`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      if(lmI<.5 && vLm.y<${(BLD.f+UP-.44).toFixed(2)} && vLm.z>${(BLD.z1-GR.d+DZ).toFixed(2)} && vLm.z<${(BLD.z1+DZ+2.1).toFixed(2)} && vLm.x>${(BLD.x0+DX-2).toFixed(2)} && vLm.x<${(BLD.x0+GR.w+DX+.02).toFixed(2)}){   // ทางเข้าด้านหน้าอยู่ใต้ตึก นอกระยะแผนที่เงา: แดดส่องไม่ถึง จางลงที่ขอบพื้นยื่น
+        float sh=max(smoothstep(${(BLD.z1+DZ+.7).toFixed(2)},${(BLD.z1+DZ+2).toFixed(2)},vLm.z), 1.-smoothstep(${(BLD.x0+DX-1.9).toFixed(2)},${(BLD.x0+DX-.7).toFixed(2)},vLm.x)); reflectedLight.directDiffuse*=sh; reflectedLight.directSpecular*=sh; }`); };
   shared.lampPatch=patch;
   const seen=new Set(); scene.traverse(o => { if(o.material) for(const m of [].concat(o.material)) if(m.isMeshStandardMaterial && !seen.has(m)){ seen.add(m); envMats.add(m); m.forceSinglePass=true; const old=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile') && m.onBeforeCompile;
     if(old){ m.onBeforeCompile=sh=>{ old(sh); patch(sh); }; m.customProgramCacheKey=()=>(old.key||old.toString())+'lm'; } else m.onBeforeCompile=patch; } });
