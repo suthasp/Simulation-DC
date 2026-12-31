@@ -1807,7 +1807,8 @@ function buildingBack(p){
       span(p, M.red, a-.035,a-.03, y0+dh+.3,y0+dh+.6, dz-.1,dz+.1);
       const lx=b-1.6; span(p, M.louv, lx+.04,lx+1.24, y0+1.25,y0+2.05, zb,zb+.03); for(const x of [lx,lx+1.24]) span(p, M.galv, x,x+.04, y0+1.21,y0+2.09, zb,zb+.05);   // เกล็ดระบายอากาศด้านหน้า
       span(p, M.galv, lx,lx+1.28, y0+1.21,y0+1.25, zb,zb+.05); span(p, M.galv, lx,lx+1.28, y0+2.05,y0+2.09, zb,zb+.05);
-      for(const zz of [za+1.5,zb-1.5]) span(p, M.white, (a+b)/2-.6,(a+b)/2+.6, H-.05,H-.02, zz-.15,zz+.15);  // โคมไฟ
+      ROOMS[5]=[p, a+t-.02,za+t-.02,b-t+.02,zb-t+.02];                                                 // เปิดไฟในห้องตอนกลางคืน
+      { const lm=std(0xffffff,.5,0,null,0,{emissive:0xfff6e6,emissiveIntensity:0}); SIGNLIT.push(lm); for(const zz of [za+1.5,zb-1.5]){ span(p, M.white, (a+b)/2-.63,(a+b)/2+.63, H-.06,H-.02, zz-.18,zz+.18); span(p, lm, (a+b)/2-.6,(a+b)/2+.6, H-.075,H-.055, zz-.15,zz+.15); } }  // โคมไฟ
       // ตู้ MDB สีเทาเรียงชิดผนังด้านใน มีมือจับ มิเตอร์ และไฟแสดงสถานะ
       const cab=std(0xb9c0c6,.5,.35), cabD=std(0x8d959c,.5,.35);
       for(let i=0;i<3;i++){ const x0=a+t+.25+i*.86, x1=x0+.82, zf=za+t+.8;           // ห้องแคบลง: ตู้ 3 ตู้                               // ตู้เรียงชิดผนังด้านหลัง หันหน้าเข้าห้อง
@@ -7643,7 +7644,7 @@ const lampGlow = (() => {
         vWin=win;
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[5]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
+      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[6]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
       #ifdef USE_WIN
         varying vec3 vWin;
       #endif`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -7656,6 +7657,7 @@ const lampGlow = (() => {
           else for(int i=0;i<3;i++) rm=max(rm,step(lmB[i].x,vLm.x)*step(vLm.x,lmB[i].z)*step(lmB[i].y,vLm.z)*step(vLm.z,lmB[i].w));
           if(vLm.z>=lmB[3].y-.3 && distance(vLm.xz,lmB[3].xy)<lmB[3].z-lmB[3].x) rm=1.;
           if(vLm.y<${GENRM.y.toFixed(2)}) rm=max(rm,step(lmB[4].x,vLm.x)*step(vLm.x,lmB[4].z)*step(lmB[4].y,vLm.z)*step(vLm.z,lmB[4].w));   // ห้อง Generator
+          if(vLm.y>${MDB.y0.toFixed(2)} && vLm.y<${(MDB.y0+3.3).toFixed(2)}) rm=max(rm,step(lmB[5].x,vLm.x)*step(vLm.x,lmB[5].z)*step(lmB[5].y,vLm.z)*step(vLm.z,lmB[5].w));   // ห้อง MDB (ตู้ GB.18)
           totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.96,.88)*lmA*rm*(.30+.14*abs((vec4(normal,0.)*viewMatrix).y)); }
         for(int i=0;i<15;i++) if(hlP[i].w>0.){ vec3 d=vLm-hlP[i].xyz; float f=dot(d.xz,hlD[i]), o=i==1?.38:.62;                                       // ไฟหน้ากระบะงานและรถกอล์ฟ: ลำแสงคู่ ตัดไฟต่ำ
           if(f>0.&&f<30.){ float s=dot(d.xz,vec2(-hlD[i].y,hlD[i].x)), w=.3+f*.13, a=(s-o)/w, b=(s+o)/w; vec3 wn=(vec4(normal,0.)*viewMatrix).xyz;
