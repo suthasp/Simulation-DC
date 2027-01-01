@@ -17,6 +17,7 @@ import { HELI, buildHeli, buildRotor, buildTailRotor, bodyCanvas, cowlCanvas, bo
 import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
+import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
 import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanvas } from './motoPark';
 import { dressPaving } from './pave';
@@ -594,6 +595,9 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
   Object.assign(TFM, {mpH:block, mpr:M.road, mpp:M.paint, mpj:M.joint, galv:TFM.galv||M.galv, mpW:std(0xf1f2ef,.42,.08), mpR:std(0xdfe3e4,.4,.35,null,0,two), mpS:std(0xe3e6e6,.45,.3,gSoft,.5,two), mpZ:std(0xffffff,.62,.25,tex(zincCanvas(cv),true),0,two), mpg:std(0x565a5b,.7,.3), mpB:std(0xbdbab0,.92,0,gRain,1.4),
     mpM:wire, mpG:std(0xffffff,.75,0,tex(grateCanvas(cv))), mpF:see(std(0xffffff,.95,0,tex(fadeCanvas(cv)),0,{depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})), mpO:std(0xf08a12,.35,.05), mpk:std(0x141517,.45,.05), mpl:std(0x6b4a2c,.95,0,null,0,two), mpL:std(0x94683c,.95,0,null,0,two),
     mph:std(0x5d9fc4,.14,.05), mpw:std(0xeeeeec,.25,0), mpq:std(0xb01420,.2,.05), mpv:see(std(0x20262a,.06,.2,null,0,{opacity:.55,depthWrite:false,...two}))}); }
+// รั้วตะแกรงรอบลาน Solar farm (siteFence.js)
+{ const m=std(0xffffff,.42,.5,tex(sfMeshCanvas(cv),true),0,{side:THREE.DoubleSide,transparent:true,depthWrite:false,alphaTest:.04}); m.userData.noCast=true; if(m.map) m.map.anisotropy=8;
+  Object.assign(TFM, {sfM:m, sfG:std(0x9aa2a6,.45,.5), sfC:std(0xb4b0a6,.95,0,gHard,2)}); }
 // โรงเรือน Inverter และหม้อแปลงนั่งร้านของ Solar farm (solarHouse.js)
 { const two={side:THREE.DoubleSide}, see=m=>{ m.transparent=true; m.userData.noCast=true; return m; }, gz=tex(shGalvCanvas(cv),true);
   Object.assign(TFM, {shG:std(0xc4cacd,.38,.62,gz,.9), shK:std(0xc6c9c9,.94,0,TFM.poleC.map,1.9), shS:std(0xa7adb0,.45,.6,gz,.9), shR:std(0xd2d8dc,.34,.6,gSoft,3,two), shC:std(0xd6d6d2,.95,0,tex(shCastCanvas(cv),true),2.6), shP:std(0xe4e5e3,.9,0,gRain,4), shD:std(0x8b8e84,.45,.12), shH:std(0xffffff,.5,.1,tex(shVentCanvas(cv))), shI:std(0xd6d8d7,.42,.08), shV:std(0x9fa3a3,.5,.25), shk:std(0x121314,.5,.05), shr:std(0x9c1a20,.45,.03),
@@ -5502,11 +5506,7 @@ function canal(p){
       { const rX=z=>{ let b=line[0]; for(const q of line) if(Math.abs(q[1]-z)<Math.abs(b[1]-z)) b=q; return b[0]; };
         const z0=zb+.45, z1=zb+19.5, x1=EW-.4, fo=z=>rX(z)+hw2+2.35, xg=fo((z0+z1)/2)+.1;
         span(p, std(0xa39b8c,1,0,gHard,3), xg,x1, -.3,.02, zb+.2,z1);                                          // หินคลุก
-        const msh=tex(cv(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); g.strokeStyle='#c9ced2'; g.lineWidth=5; for(let i=0;i<=w;i+=32){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,h); g.stroke(); } for(let j=0;j<=h;j+=64){ g.beginPath(); g.moveTo(0,j); g.lineTo(w,j); g.stroke(); } }), true);
-        const mm=std(0xffffff,.5,.6,msh); mm.transparent=true; mm.alphaTest=.35; mm.side=THREE.DoubleSide; mm.userData.noCast=true;
-        const run=pts=>{ for(let i=0;i<pts.length;i++){ const [x,z]=pts[i]; cyl(p, M.galv, .04,1.95, x,.98,z); span(p, M.conc, x-.12,x+.12, 0,.12, z-.12,z+.12);
-          if(i){ const [a,b]=pts[i-1], L=Math.hypot(x-a,z-b); if(L<.05) continue; const pg=new THREE.PlaneGeometry(L,1.8), uv=pg.attributes.uv; for(let k=0;k<uv.count;k++) uv.setXY(k, uv.getX(k)*L/.5, uv.getY(k)*1.8);
-            const pl=mesh(p, pg, mm, (x+a)/2,1.05,(z+b)/2); pl.rotation.y=-Math.atan2(z-b,x-a); } } };
+        const run=pts=>buildSiteFence({TF}, p, pts);                                             // รั้วตะแกรงลวดชุบแบบรูปถ่าย (siteFence.js)
         const seg=(xa,za,xb,zb2)=>{ const n=Math.max(1,Math.round(Math.hypot(xb-xa,zb2-za)/2.5)), o=[]; for(let i=0;i<=n;i++) o.push([xa+(xb-xa)*i/n, za+(zb2-za)*i/n]); return o; };
         const ga=xg+9.5, gb=ga+3.5, oa=x1-11, ob=x1-2.5;                                       // ช่องทางเข้าจากลานปูน 2 ช่อง                                                                             // ช่องทางเข้าจากลานปูน
         const zp=z0; run(seg(xg,zp,ga,zp)); run(seg(gb,z0,oa,z0)); run(seg(oa,z0,19.9,z0)); run(seg(ob,z0,x1,z0));   // oa..19.9 = รั้วหน้าหม้อแปลง เหลือช่องทางเข้าถึง ob
@@ -5594,12 +5594,7 @@ function canal(p){
       }
       // รั้วตาข่ายเหล็กริมถนนเลียบคลอง: จากปลายกำแพงหมู่บ้านถึงถนนภายใน (เว้นช่องถนน) และจากถนนภายในถึงกำแพงด้านตะวันตก มีประตูเลื่อน 1 ช่อง
       { const ca=Math.cos(CN.a), sa=Math.sin(CN.a), fz=x=>canalEdgeZ(x)-.8;
-        const msh=tex(cv(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); g.strokeStyle='#c9ced2'; g.lineWidth=5; for(let i=0;i<=w;i+=32){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,h); g.stroke(); } for(let j=0;j<=h;j+=64){ g.beginPath(); g.moveTo(0,j); g.lineTo(w,j); g.stroke(); } }), true);
-        const mm=std(0xffffff,.5,.6,msh); mm.transparent=true; mm.alphaTest=.35; mm.side=THREE.DoubleSide; mm.userData.noCast=true;
-        const fence=(xa,xb,pre)=>{ const n=Math.max(1,Math.round((xb-xa)*1/ca/2.5)), pts=pre?[pre]:[]; for(let i=0;i<=n;i++){ const x=xa+(xb-xa)*i/n; pts.push([x,fz(x)]); }
-          pts.forEach(([x,z],i)=>{ cyl(p, M.galv, .04,1.95, x,.98,z); span(p, M.conc, x-.12,x+.12, 0,.12, z-.12,z+.12);
-            if(i){ const [a,b]=pts[i-1], L=Math.hypot(x-a,z-b), pg=new THREE.PlaneGeometry(L,1.8), uv=pg.attributes.uv; for(let k=0;k<uv.count;k++) uv.setXY(k, uv.getX(k)*L/.5, uv.getY(k)*1.8);
-              const pl=mesh(p, pg, mm, (x+a)/2,1.05,(z+b)/2); pl.rotation.y=-Math.atan2(z-b,x-a); } }); };
+        const fence=(xa,xb,pre)=>{ const n=Math.max(1,Math.round((xb-xa)*1/ca/2.5)), pts=pre?[pre]:[]; for(let i=0;i<=n;i++){ const x=xa+(xb-xa)*i/n; pts.push([x,fz(x)]); } buildSiteFence({TF}, p, pts); };
         let xc=line[0][0]; for(let i=1;i<line.length;i++) if(line[i][1]>=fz(line[i][0])){ xc=line[i][0]; break; }      // ถนนภายในตัดแนวรั้ว
         const fo=WX-.1-vx; let xv=WX, zv=0;                                                                    // ปลายกำแพงหมู่บ้านริมถนนเลียบคลอง
         pts.forEach((q,i)=>{ const a=pts[Math.max(0,i-1)], b=pts[Math.min(N,i+1)], tx=b[0]-a[0], tz=b[1]-a[1], l=Math.hypot(tx,tz), x=q[0]+fo*tz/l, z=q[1]-fo*tx/l; if(z<canalEdgeZ(x)-1){ xv=x; zv=z; } });
