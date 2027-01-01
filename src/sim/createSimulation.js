@@ -17,6 +17,7 @@ import { HELI, buildHeli, buildRotor, buildTailRotor, bodyCanvas, cowlCanvas, bo
 import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
+import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
 import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanvas } from './motoPark';
 import { dressPaving } from './pave';
 import { ASM, WALK, buildAssembly, buildWalkRoof, buildWalkPost, buildWalkFloor, buildAssemblySign, floorCanvas, ribCanvas, pailCanvas, slotCanvas, cartonCanvas as parcelCanvas, paverCanvas as walkCanvas, signCanvas as assemblyCanvas } from './assembly';
@@ -593,6 +594,10 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
   Object.assign(TFM, {mpH:block, mpr:M.road, mpp:M.paint, mpj:M.joint, galv:TFM.galv||M.galv, mpW:std(0xf1f2ef,.42,.08), mpR:std(0xdfe3e4,.4,.35,null,0,two), mpS:std(0xe3e6e6,.45,.3,gSoft,.5,two), mpZ:std(0xffffff,.62,.25,tex(zincCanvas(cv),true),0,two), mpg:std(0x565a5b,.7,.3), mpB:std(0xbdbab0,.92,0,gRain,1.4),
     mpM:wire, mpG:std(0xffffff,.75,0,tex(grateCanvas(cv))), mpF:see(std(0xffffff,.95,0,tex(fadeCanvas(cv)),0,{depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})), mpO:std(0xf08a12,.35,.05), mpk:std(0x141517,.45,.05), mpl:std(0x6b4a2c,.95,0,null,0,two), mpL:std(0x94683c,.95,0,null,0,two),
     mph:std(0x5d9fc4,.14,.05), mpw:std(0xeeeeec,.25,0), mpq:std(0xb01420,.2,.05), mpv:see(std(0x20262a,.06,.2,null,0,{opacity:.55,depthWrite:false,...two}))}); }
+// โรงเรือน Inverter และหม้อแปลงนั่งร้านของ Solar farm (solarHouse.js)
+{ const two={side:THREE.DoubleSide}, see=m=>{ m.transparent=true; m.userData.noCast=true; return m; }, gz=tex(shGalvCanvas(cv),true);
+  Object.assign(TFM, {shG:std(0xc4cacd,.38,.62,gz,.9), shK:std(0xc6c9c9,.94,0,TFM.poleC.map,1.9), shS:std(0xa7adb0,.45,.6,gz,.9), shR:std(0xd2d8dc,.34,.6,gSoft,3,two), shC:std(0xd6d6d2,.95,0,tex(shCastCanvas(cv),true),2.6), shP:std(0xe4e5e3,.9,0,gRain,4), shD:std(0x8b8e84,.45,.12), shH:std(0xffffff,.5,.1,tex(shVentCanvas(cv))), shI:std(0xd6d8d7,.42,.08), shV:std(0x9fa3a3,.5,.25), shk:std(0x121314,.5,.05), shr:std(0x9c1a20,.45,.03),
+    shL:see(std(0xffffff,.42,.55,tex(shDiamondCanvas(cv),true),0,{...two,alphaTest:.25})), shW:std(0xffffff,.5,0,tex(shVoltCanvas(cv))), shT:see(std(0xffffff,.85,0,tex(shStampCanvas(cv)),0,{depthWrite:false})), shQ:std(0xffffff,.45,.05,tex(shQtcCanvas(cv))), shc:see(std(0xffffff,.5,0,tex(shCapCanvas(cv)),0,{depthWrite:false})), shB:see(std(0xdfe8ee,.15,.05,null,0,{...two,opacity:.3,depthWrite:false}))}); }
 // ลานจอดเฮลิคอปเตอร์ (helipad.js)
 Object.assign(TFM, {hpC:std(0x8d8a81,.95,0,gHard,4), hpG:std(0xa39b8c,1,0,gHard,3), hpY:std(0xd2a021,.5,.1), hpR:std(0xc0392b,.5,.05), hpr:glow(std(0xc8281f,.3,0),1.6), hpg:std(0x1c7a45,.12,.1), hpL:glow(std(0xe9eef0,.2,.1),1.8), hpS:std(0xffffff,.5,0,tex(padSignCanvas(cv)))});
 // เฮลิคอปเตอร์ (helicopter.js)
@@ -5553,123 +5558,15 @@ function canal(p){
             span(p, M.soil, tx-.35,tx+.35, 0,.1, tz-.35,tz+.35);
             treeKit.at('pruned', tx,tz, 6.1+Math.abs(tz*3%1), 1.7, {g:p, y:.05}); }
         }
-        // Housing Inverter & ตู้ Solar DB: ยกพื้นบนโครงเสา-คานคอนกรีต โครงเหล็กชุบกัลวาไนซ์ผนังตาข่ายถัก หลังคาเมทัลชีททรงจั่ว
-        { const gv=std(0xc9ccce,.35,.75), cn=std(0xb4b2ab,.95,0,gRain,4), yd=1.35, yt=yd+2.55, xs=[hx0,(hx0+hx1)/2-.9,(hx0+hx1)/2+.9,hx1];
-          for(const x of [hx0+.2,(hx0+hx1)/2,hx1-.2]) for(const z of [hz0+.2,hz1-.2]) span(p, cn, x-.16,x+.16, 0,yd-.35, z-.16,z+.16);   // เสาตอม่อ
-          for(const z of [hz0+.2,hz1-.2]) span(p, cn, hx0,hx1, yd-.38,yd, z-.18,z+.18);                                           // คานยาว
-          for(const x of [hx0+.2,(hx0+hx1)/2,hx1-.2]) span(p, cn, x-.15,x+.15, yd-.38,yd, hz0,hz1);
-          span(p, gv, hx0+.05,hx1-.05, yd-.02,yd+.04, hz0+.05,hz1-.05);                                                            // พื้นแผ่นเหล็ก
-          for(const x of xs) for(const z of [hz0+.05,hz1-.05]) span(p, gv, x-.05,x+.05, yd,yt, z-.05,z+.05);         // เสาเหล็ก
-          for(const z of [hz0+.05,hz1-.05]) span(p, gv, hx0-.05,hx1+.05, yt-.08,yt, z-.05,z+.05);
-          const zc=(hz0+hz1)/2, hw=(hz1-hz0)/2, rise=.95, ov=.5, sl=rise/hw, xa=hx0-.5, xb=hx1+.5,
-            shV=std(0xb4b3ab,.6,.25,tex(cv(64,64,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); for(let x=0;x<w;x+=16){ g.fillStyle='#8f8f8f'; g.fillRect(x,0,5,h); g.fillStyle='#cfcfcf'; g.fillRect(x+5,0,3,h); } }),true),.8,{side:THREE.DoubleSide});   // ลอนวิ่งจากสันลงชายคา
-          //                               // หลังคาจั่ว: สันยาวตามแนวตะวันออก-ตะวันตก, rise = ความสูงจั่ว, ov = ชายคายื่น
-          for(const x of xs){ span(p, gv, x-.035,x+.035, yt-.08,yt, hz0+.05,hz1-.05); span(p, gv, x-.035,x+.035, yt,yt+rise-.04, zc-.035,zc+.035);   // โครงถัก: ขื่อ ดั้ง จันทัน ค้ำยัน
-            for(const q of [-1,1]){ bar(p, gv, V(x,yt-ov*sl+.02,zc+q*(hw+ov)), V(x,yt+rise+.02,zc), .035); bar(p, gv, V(x,yt,zc), V(x,yt+rise*.5,zc+q*hw*.5), .025); } }
-          for(const q of [-1,1]){ const L=Math.hypot(hw+ov,(hw+ov)*sl);
-            for(const u of [.04,.36,.68,.97]) span(p, gv, xa+.05,xb-.05, yt+rise*1.0-(hw+ov)*u*sl+.04,yt+rise-(hw+ov)*u*sl+.08, zc+q*(hw+ov)*u-.03,zc+q*(hw+ov)*u+.03);   // แป
-            const rf=box(p, shV, xb-xa,.04,L, (xa+xb)/2,yt+rise-(hw+ov)*sl/2+.12,zc+q*(hw+ov)/2); rf.rotation.x=q*Math.atan(sl); }
-          { const rc=std(0xb4b3ab,.6,.25); for(const q of [-1,1]){ const c=box(p, rc, xb-xa+.04,.02,.26, (xa+xb)/2,yt+rise+.15-.12*sl,zc+q*.12); c.rotation.x=q*Math.atan(sl); } }   // ครอบสันหลังคา
-          const ch=new THREE.MeshStandardMaterial({map:tex(cv(64,64,g=>{ g.clearRect(0,0,64,64); g.strokeStyle='#c4c7c6'; g.lineWidth=3; g.beginPath(); g.moveTo(0,32); g.lineTo(32,0); g.lineTo(64,32); g.lineTo(32,64); g.closePath(); g.stroke(); }),true), transparent:true, alphaTest:.3, side:THREE.DoubleSide, roughness:.5, metalness:.5}); ch.userData={uv:.12, noCast:true};
-          const ph=2.05, py=yd+.12+ph/2;
-          for(let i=0;i<3;i++){ const a=xs[i]+.08, b=xs[i+1]-.08, cxm=(a+b)/2;                                                       // แผงตาข่ายมีกรอบ
-            for(const z of [hz0+.05,hz1-.05]){ mesh(p, new THREE.PlaneGeometry(b-a,ph), ch, cxm,py,z);
-              for(const y of [yd+.12,yd+.12+ph]) span(p, gv, a,b, y-.03,y+.03, z-.03,z+.03); for(const x of [a,b]) span(p, gv, x-.03,x+.03, yd+.12,yd+.12+ph, z-.03,z+.03); } }
-          for(const x of [hx0+.05,hx1-.05]){                                                                 // หัว-ท้ายห้องเป็นประตู (ตาข่ายอยู่ในบานประตูด้านล่าง)
-            for(const y of [yd+.12,yd+.12+ph]) span(p, gv, x-.03,x+.03, y-.03,y+.03, hz0+.1,hz1-.1); }
-          // ประตูห้อง Housing Inverter: ด้านตะวันตก (e=1) และตะวันออก (e=-1) แบบรูปถ่าย: บานฝั่งเหนือเปิดออกด้านนอก (คลิกเพื่อเปิด-ปิด) ฝั่งใต้เป็นแผงตายตัวยึดกับเสากลาง
-          for(const x of [hx0+.03,hx1-.03]) span(p, gv, x-.025,x+.025, yd+.04,yd+ph+.12, zc-.025,zc+.025);                                       // เสากลาง
-          for(const e of [1,-1]) for(const s of [1,-1]){ const ds=new THREE.Group(), w=(hz1-hz0-.2)/2-.035, y0=yd+.17, y1=yd+ph+.07, zs=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)];
-            const sp=(m,x0,x1,ya,yb,a,b)=>span(ds, m, x0,x1, ya,yb, ...zs(a,b));                              // a,b = ระยะจากบานพับเข้าหากลางประตู
-            for(const [ya,yb] of [[y0,y0+.05],[y1-.05,y1]]) sp(gv, -.025,.025, ya,yb, 0,w);  // กรอบบน ล่าง
-            for(const [a,b] of [[0,.06],[w-.06,w]]) sp(gv, -.025,.025, y0,y1, a,b);
-            mesh(ds, new THREE.PlaneGeometry(w-.06,y1-y0-.06), ch, 0,(y0+y1)/2,s*w/2).rotation.y=Math.PI/2;
-            if(s<0) for(const y of [y0+.25,y1-.25]) cyl(ds, gv, .03,.14, e*.02,y,0);                            // บานพับ
-            else for(const y of [y0+.2,(y0+y1)/2,y1-.2]) for(const c of [0,w]) sp(gv, e*.03-.01,e*.03+.01, y-.03,y+.03, c-.07,c+.07);   // แคลมป์ยึดแผงตายตัวกับเสา
-            if(s<0) for(const q of [-1,1]){ sp(M.black, Math.min(q*.075,q*.095),Math.max(q*.075,q*.095), yd+.95,yd+1.25, w-.05,w-.02);   // มือจับสองด้าน
-              for(const y of [yd+.96,yd+1.22]) sp(M.black, Math.min(q*.02,q*.08),Math.max(q*.02,q*.08), y,y+.02, w-.05,w-.02); }
-            const g=bake(ds); p.updateWorldMatrix(true,false); g.position.copy(p.localToWorld(V(e>0?hx1-.03:hx0+.03,0,s>0?hz0+.1:hz1-.1)));
-            if(s>0) continue;
-            const hit=new THREE.Mesh(new THREE.BoxGeometry(.2,y1-y0,w)); hit.position.set(0,(y0+y1)/2,s*w/2); hit.visible=false; g.add(hit);
-            invDoors.push({g, s:s*e, hit, open:invOpen}); }
-          // ภายใน: ตู้ Solar DB สีเทา 2 บาน, Inverter 4 เครื่องบนชั้นเหล็ก, รางเคเบิลแนวตั้งพร้อมสายแดงลงบ่อพักที่พื้น
-          const db=std(0xb9bcb8,.55,.35), iv=std(0xe9ebea,.5,.2);
-          const sx1=hx1-.7, sz=zc-.28;                                                                              // ตำแหน่งตู้ Solar MDB: sx1 = ขอบฝั่งประตู, sz = หน้าตู้ (หันทิศใต้)
-          span(p, db, sx1-1.3,sx1, yd+.04,yd+2.1, sz,sz+.55); span(p, M.gap, sx1-.66,sx1-.64, yd+.1,yd+2.05, sz-.01,sz);
-          for(const x of [sx1-1.0,sx1-.32]) box(p, M.warn||M.red, .12,.1,.01, x,yd+1.65,sz-.015);
-          for(const x of [hx0+1.6,hx0+3.2]) for(const z of [hz0+.6,hz1-.9]) span(p, gv, x-.03,x+.03, yd,yd+1.9, z-.03,z+.03);
-          for(let i=0;i<4;i++){ const x=hx0+1.0+(i%2)*1.3+(i>1?0:0), y=yd+(i>1?1.25:.45); span(p, gv, hx0+.9,hx0+3.4, y-.04,y, hz0+.55,hz1-.85);
-            span(p, iv, x-.5,x+.5, y,y+.6, hz0+.8,hz0+1.5); span(p, M.black, x-.2,x+.2, y+.35,y+.45, hz0+.79,hz0+.8); }
-          span(p, gv, hx0+.35,hx0+.65, .1,yd+2.0, hz0+.25,hz0+.35);                                                                 // รางเคเบิลแนวตั้ง
-          for(let k=0;k<5;k++) cyl(p, std(0xa0262a,.6,.1), .025,yd+1.9, hx0+.4+k*.05,(yd+1.9)/2+.05,hz0+.3);
-          span(p, gv, hx0+.25,hx0+.85, 0,.55, hz0-.25,hz0+.25);                                                                     // บ่อพัก/กล่องดึงสาย
-        }
-        // หม้อแปลงนั่งร้าน 2 เสา (แบบรูปถ่าย): เสาคอนกรีตเหลี่ยม 2 ต้น คานคอนกรีตคู่รับหม้อแปลง ปลายคานแดง เสาค้ำใต้คาน
-        //   ชิดหน้าตู้ Housing (ตู้อยู่ด้านหลังหม้อแปลง) คอนสายเหล็ก 3 ชั้น ลูกถ้วยแขวน ดรอปเอาต์ฟิวส์ ล่อฟ้า สายดำลงขั้วแรงสูงหม้อแปลง ท่อสายแรงต่ำลงตามเสาเข้ากล่องดึงสาย
-        //   ทั้งชุดสร้างในกลุ่ม TG แล้วหมุนให้หน้าหม้อแปลง (ป้าย 1250/QTC) หันไปทิศตะวันตก (+x) แนวเสาวางตามแนวเหนือ-ใต้ ข้างตู้ Housing
-        { const TG=new THREE.Group(); TG.position.set(hx1+3.2,0,(hz0+hz1)/2); TG.rotation.y=Math.PI/2; p.add(TG);
-          const gvW=std(0xb9bcbe,.35,.75), zc=TG.position.z+1.2+.18;                                       // แนวท่อแรงต่ำ (ฝั่งเหนือของเสา) ในพิกัดโลก
-          span(p, gvW, hx1-.2,TG.position.x-.08, .02,.16, zc-.08,zc+.08);                                   // รางสายแรงต่ำบนพื้นเข้ากล่องดึงสาย
-        (p=>{ const tx=0, tz=0, d=1.2, X=[tx-d,tx+d], cn=std(0xbdbbb5,.9,0,gRain,4), gv=std(0xb9bcbe,.35,.75), tk=std(0xa9aba1,.55,.35),
-            por=std(0x2a2422,.45,.1), wh=std(0xe9e6dc,.35,.05), blk=std(0x1d1e20,.7,.1), ylw=std(0xe2b616,.5,.1), yb=3.3;
-          // ชั้นคอน (ด้านหน้า): บนสุด = คอนคู่บนหัวเสา + ลูกถ้วยแขวน, ถัดลงมา = ดรอปเอาต์ฟิวส์, ล่าง = ล่อฟ้า (arrester)
-          const yC=11.58, yB=10.55, yA=8.95, H=yC+.12;   // สูง 11.7 ม. เท่าเสาไฟฟ้าเลียบกำแพงหมู่บ้าน
-          for(const x of X){ span(p, cn, x-.13,x+.13, 0,H, tz-.13,tz+.13);   // เสาคอนกรีตเหลี่ยม
-            for(let y=.8;y<H-.2;y+=.45) span(p, M.gap, x-.03,x+.03, y,y+.05, tz+.13,tz+.131);                     // รูเจาะหน้าเสา
-            span(p, ylw, x+(x<tx?.1:-.1)-.008,x+(x<tx?.1:-.1)+.008, .2,H-.2, tz+.13,tz+.145);                        // สายดินเหลืองตามเสา
-            for(const s of [-1,1]) decal(p, cv(64,128,(g,w,h)=>{ g.fillStyle='#c9c7c0'; g.fillRect(0,0,w,h); g.fillStyle='#c0262c'; g.font='bold 14px Arial'; g.textAlign='center'; g.fillText('CO',w/2-10,18);
-              g.font='bold 52px Tahoma'; g.fillText('ส',w/2,66); g.fillStyle='#555'; g.font='12px Arial'; g.fillText('12.20',w/2,98); g.fillText('30/10/69',w/2,116); }), .24,.48, x,1.6,tz+s*.14, s>0?0:Math.PI); }
-          for(const s of [-1,1]){ span(p, cn, X[0]-.5,X[1]+.5, yb-.32,yb, tz+s*.3-.14,tz+s*.3+.14);                   // คานคอนกรีตคู่รับหม้อแปลง
-            for(const x of [X[0]-.5,X[1]+.5]) span(p, M.red, x-.02,x+.02, yb-.3,yb-.02, tz+s*.3-.15,tz+s*.3+.15);      // ปลายคานแดง
-            for(const x of X) span(p, gv, x-.12,x+.12, yb-.85,yb-.32, tz+s*.45-.01,tz+s*.45+.01); }                  // แผ่นเหล็กยึดคานกับเสา
-          span(p, cn, tx-.15,tx+.15, 0,yb-.32, tz-.15,tz+.15);                                                        // เสาค้ำกลางใต้คาน (ต้นเดียว)
-          span(p, gv, tx-.12,tx+.12, yb-.85,yb-.32, tz+.15,tz+.16);
-          // ฐานเสาหม้อแปลง (แบบรูปถ่าย): แท่นปูนผืนเดียวยาวคลุมเสาทั้ง 3 ต้น ผิวบนปูนขาวขัดเรียบ ขอบข้างเป็นไม้แบบสีดำ
-          { const fe=.85, fw=.65, fh=.28, bk=std(0x1b1b1d,.6,.05), x0=X[0]-fe, x1=X[1]+fe;                             // fe = ยื่นเลยเสาหัว-ท้าย, fw = ครึ่งความกว้าง, fh = ความสูง
-            span(p, std(0xe4e5e3,.9,0,gRain,4), x0,x1, 0,fh, tz-fw,tz+fw);
-            for(const s of [-1,1]){ span(p, bk, x0-.02,x1+.02, 0,fh-.01, tz+s*(fw+.01)-.01,tz+s*(fw+.01)+.01);
-              const x=s<0?x0:x1; span(p, bk, x+s*.01-.01,x+s*.01+.01, 0,fh-.01, tz-fw,tz+fw); } }
-          // หม้อแปลง 1250 kVA (QTC): ถังสีเทาครีม ครีบระบายความร้อนเต็มหน้า ป้าย 1250 + QTC กลางหน้า ขั้วแรงสูง 3 ขั้วบนฝา
-          const t0=yb+.1, t1=t0+1.2;
-          const K=TF.begin(), Zp=V(0,0,1);
-          for(const x of [-.5,.5]) K.skid('zinc', x, yb,t0, -.55,.55, .12); for(const z of [-.48,.48]) K.rbox('zinc', -.8,.8, yb+.02,yb+.08, z-.025,z+.025, .006);                  // คานเหล็กรอง
-          K.rbox('qtc', -.68,.68, t0,t1, -.36,.36, .025); K.rbox('qtc', -.7,.7, t0,t0+.05, -.4,.4, .01); K.lid('qtc', .74, t1,t1+.06, -.44,.44, .1);                             // ถัง + ฝาน็อตรอบ
-          K.fins('qtc', 1.28,1.0,.2, t0+.61,.36,1); K.fins('qtc', 1.28,1.0,.2, t0+.61,-.36,-1); for(const s of [-1,1]) K.fins('qtc', .56,1.0,.14, t0+.61,.68,1, 0,s*Math.PI/2);        // ครีบพับรอบถัง
-          for(const s of [-1,1]) for(const z of [-.22,.22]) K.lug('qtc', s*.62,t1+.06,z,.04);
-          K.valve(V(.66,t0+.055,.3), Zp); K.ground(V(-.66,t0+.07,.36), Zp, yb+.003); K.rod('zinc', V(.5,t1+.06,.28),V(.5,t1+.13,.28),.02,12); K.dial(V(.5,t1+.15,.26), Zp, .045);
-          K.rod('zinc', V(-.5,t1+.06,.25),V(-.5,t1+.16,.25),.03,14); K.rod('glass', V(-.5,t1+.16,.25),V(-.5,t1+.25,.25),.026,14); K.rod('red', V(-.5,t1+.18,.25),V(-.5,t1+.2,.25),.0268,14); K.rod('zinc', V(-.5,t1+.25,.25),V(-.5,t1+.275,.25),.034,14,.026);   // หลอดดูระดับน้ำมัน
-          for(let i=0;i<4;i++){ const x=-.3+i*.2, y=t1+.06, z=-.3; K.rod('zinc', V(x,y,z),V(x,y+.018,z),.05,16); for(const [a,r,r2] of [[.018,.042,.036],[.06,.045,.034],[.1,.041,.03]]) K.rod('white', V(x,y+a,z),V(x,y+a+.042,z),r,16,r2); K.rod('brass', V(x,y+.142,z),V(x,y+.225,z),.013,10); for(const a of [.15,.19]) K.nut(V(x,y+a,z), V(0,1,0), .017,'brass'); K.box('copper', .04,.05,.007, x,y+.24,z); }   // ขั้วแรงต่ำ
-          K.end(p);
-          decal(p, cv(96,96,(g,w,h)=>{ g.fillStyle='#f4f4f0'; g.fillRect(0,0,w,h); g.strokeStyle='#333'; g.lineWidth=3; g.strokeRect(2,2,w-4,h-4); g.fillStyle='#222'; g.font='bold 30px Arial'; g.textAlign='center'; g.fillText('1250',w/2,32);
-            g.fillStyle='#fff'; g.fillRect(6,40,w-12,50); g.fillStyle='#c0262c'; g.font='bold 34px Arial'; g.fillText('Q',w/2-18,78); g.fillStyle='#1d4f9a'; g.fillText('TC',w/2+14,78); }), .3,.3, tx,t1-.32,tz+.57, 0);
-          decal(p, cv(64,32,(g,w,h)=>{ g.fillStyle='#ddd'; g.fillRect(0,0,w,h); g.fillStyle='#c0262c'; g.font='9px Arial'; g.fillText('CAPACITY',4,12); g.fillText('1 4 4 0 1',6,26); }), .16,.08, tx-.5,t1-.3,tz+.57, 0);
-          const hv=[-.28,0,.28].map(dx=>V(tx+dx,t1+.55,tz-.05));
-          for(const q of hv){ INS.post(p, q.x,t1+.3,q.z, AXV.y, .46,.038,.072,8, por); cyl(p, gv, .015,.08, q.x,q.y,q.z); }   // ขั้วแรงสูง (กระเบื้องสีดำ)
-          // คอนเหล็กชุบกัลวาไนซ์ยึดหน้าเสา
-          span(p, gv, X[0]-.35,X[1]+.1, yC-.07,yC+.07, tz+.13,tz+.19); span(p, gv, X[0]-.1,X[1]+.1, yC-.3,yC-.18, tz+.13,tz+.19);   // คอนคู่บนหัวเสา
-          span(p, gv, X[0]-.35,X[1]+.1, yB-.07,yB+.07, tz+.13,tz+.19);                                                 // คอนดรอปเอาต์
-          span(p, gv, X[0]-.1,X[1]+.1, yA-.06,yA+.06, tz+.13,tz+.19);                                                   // คอนล่อฟ้า
-          for(const x of X) for(const y of [yC,yC-.24,yB,yA]) span(p, gv, x-.16,x+.16, y-.1,y+.1, tz+.19,tz+.2);        // แผ่นยึด
-          const px=[tx-.75,tx-.05,tx+.6];
-          // ลูกถ้วยแขวน (ถ้วยดำ 4 ลูก) ห้อยเอียงจากคอนบน
-          const ins=px.map(x=>{ const g=new THREE.Group(); g.position.set(x,yC-.05,tz+.32); g.rotation.z=.45; p.add(g); span(p, gv, x-.012,x+.012, yC-.065,yC-.035, tz+.19,tz+.34);
-            INS.strain(g, 0,0,0, V(0,-1,0), {pitch:.085,R:.068,first:.11,mat:por});
-            return V(x+Math.sin(.45)*.47, yC-.05-Math.cos(.45)*.47, tz+.32); });
-          // ดรอปเอาต์ฟิวส์เอียง + จานกันนก
-          const fz=tz+.32, co=px.map(x=>cutout(p,x,yB,tz+.16,0,.03,.07)), fb=co.map(c=>c.b), gd=new THREE.MeshStandardMaterial({color:0xdfe8ee,transparent:true,opacity:.35,side:THREE.DoubleSide});
-          for(const c of co) mesh(p, new THREE.CircleGeometry(.11,20).rotateX(-Math.PI/2), gd, c.a.x,c.a.y+.075,c.a.z);
-          ins.forEach((q,i)=>{ tube(p, blk, [q, V(q.x-.06,yB+.42,co[i].a.z), co[i].a], .012, 10); });
-          // ล่อฟ้า (arrester ดำ ครีบ) บนคอนล่าง
-          const ar=[tx-.85,tx-.1,tx+.45].map(x=>INS.arrester(p, x,yA+.06,tz+.16, {mat:por}));
-          // สายดำ: ฟิวส์ → ล่อฟ้า → ขั้วแรงสูง (ห้อยโค้ง), สายจากฟิวส์ขวาลงตามเสาขวา
-          fb.forEach((q,i)=>{ tube(p, blk, [q, V(q.x-.1,yA+.9,q.z+.05), V(ar[i].x+.05,yA+.55,ar[i].z), ar[i]], .014, 14);
-            const h=hv[i]; tube(p, blk, [q, V(q.x-.25+i*.15,yA-.2,q.z+.1), V(h.x+(i-1)*.25,t1+1.0,h.z+.2), h], .016, 24); });
-          tube(p, blk, [fb[2], V(X[1]-.35,yA+.4,fz), V(X[1]+.02,yA-.6,tz+.22), V(X[1]+.02,yb+.1,tz+.22)], .014, 20);
-          // สายแรงต่ำลงตามเสาเหนือในท่อเหล็ก เข้ากล่องดึงสายของตู้ Inverter
-          span(p, gv, X[0]-.24,X[0]-.12, .1,t0, tz-.06,tz+.06);
-          tube(p, blk, [V(tx-.3,t1+.3,tz-.3),V(tx-.9,t1+.4,tz-.2),V(X[0]-.18,t1-.2,tz),V(X[0]-.18,t0,tz)], .03, 16);
-          span(p, gv, X[0]-.24,X[0]-.12, .02,.16, tz-.08,tz+.08);
-        })(TG); }
+        // โรงเรือน Inverter & ตู้ Solar DB ของ Solar farm (solarHouse.js): ประตูหัวท้ายฝั่งเหนือเปิดออกด้านนอก (คลิกเพื่อเปิด-ปิด) ฝั่งใต้เป็นแผงตายตัว
+        { const H=spotAt(p, (hx0+hx1)/2,0,(hz0+hz1)/2), {x:dx,z:dz,width:dw}=solarHinge; H.name='solar-house'; buildSolarHouse({TF}, H);
+          for(const e of [1,-1]){ const fx=new THREE.Group(); fx.position.set(e*dx,0,-dz); H.add(fx); buildSolarDoor({TF}, fx, 1, e, true);
+            const ds=new THREE.Group(); buildSolarDoor({TF}, ds, -1, e, false); const g=bake(ds); H.updateWorldMatrix(true,false); g.position.copy(H.localToWorld(V(e*dx,0,dz)));
+            const hit=new THREE.Mesh(new THREE.BoxGeometry(.2,SH.ph,dw)); hit.position.set(0,SH.yd+.1+SH.ph/2,-dw/2); hit.visible=false; g.add(hit); invDoors.push({g, s:-e, hit, open:invOpen}); }
+          // หม้อแปลงนั่งร้าน 1250 kVA: หน้าหม้อแปลง (ป้าย 1250/QTC) หันทิศตะวันตก แนวเสาเหนือ-ใต้ ชิดหัวโรงเรือน  สายแรงต่ำลงรางบนพื้นเข้าใต้ตู้ไฟ
+          const T=new THREE.Group(); T.position.set(hx1+3.2,0,(hz0+hz1)/2); T.rotation.y=Math.PI/2; p.add(T); buildSolarPole({TF,INS,cutout,por:std(0x1d1b1a,.3,.1)}, T);
+          const k=TF.begin(), xa=1.2, xb=SH.W/2+2.66, z0=.3, z1=.68; k.span('shG', xa,xb, .03,.036, z0,z1); for(const z of [z0,z1]) k.span('shG', xa,xb, .03,.13, z-.002,z+.002); for(let x=xa+.1;x<xb-.1;x+=.5) k.span('shG', x-.02,x+.02, 0,.03, z0-.04,z1+.04);
+          for(let i=0;i<8;i++){ const z=z0+.05+i*.04, mixZ=v=>v*.4+.13; k.wire('shk', [V(xb-.11,.5,z),V(xb-.13,.2,z),V(xb-.35,.075,z),V(xb-1.5,.06,z),...(x=>[V(x+.5,.06,z),V(x+.12,.075,mixZ(z)),V(x,.14,.19),V(x,.4,.18)])([1.38,1.54,1.84,2.25][i%4])], .0165, 40); } k.end(H); }
         // รถแมคโค (รถขุดตีนตะขาบ สีเขียวมรกต) กำลังปรับหน้าดินในทุ่งหญ้าเหนือลานหินคลุก เตรียมวางแผงโซลาร์เซลล์
         //   ตัวรถหันบูมไปทางทิศตะวันออก (-x) บุ้งกี๋จิกลงดิน รอบรถมีแนวดินที่ถูกปาดเป็นแถบสีน้ำตาลและกองดิน
         { const ex=x1-.4*(x1-xg), ez=z1+42, EG=new THREE.Group(); EG.position.set(ex,0,ez); EG.rotation.y=Math.PI*.92;
