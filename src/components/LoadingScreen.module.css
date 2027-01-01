@@ -4,7 +4,6 @@
 .panel{width:min(560px,100%);text-align:center}
 .name{font-size:40px;font-weight:800;line-height:1.15}
 .sub{font-size:16px;line-height:1.6;color:#b5d3e8}
-.sub span{margin-left:10px;font-size:14px;color:#86aeca}
 
 .head{position:relative;margin-top:44px;color:#35b6f2}
 .head svg{display:block;width:100%;height:auto}
@@ -23,7 +22,6 @@
 
 @media (max-width:480px){
   .name{font-size:min(34px,7.4vw)}
-  .sub span{display:block;margin-left:0}
   .head span{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){
