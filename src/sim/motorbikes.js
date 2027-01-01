@@ -234,9 +234,14 @@ const PAINT = {
   under: [0x9a9da0, 0x560307, 0x1f3f86, 0x050607], cub: [0x5f8396, 0x5e0c09, 0x4c6b4f, 0x060708], naked: [0x640306, 0x050607, 0xe0b021, 0xe4e4e0],
 };
 const KINDS = Object.keys(MODELS), NEAR = 13;
-/** ป้ายทะเบียนรถจักรยานยนต์ไทย 3 บรรทัด (เลขสมมติ) */
-const plateMap = (i) => { const c = document.createElement('canvas'); c.width = 368; c.height = 288; const x = c.getContext('2d'), [a, b] = [['1กณ', '5284'], ['2ขด', '8142'], ['4คต', '7525'], ['5งท', '2486'], ['7จบ', '2417'], ['8ฉพ', '1758']][i]; x.fillStyle = '#f3f3ef'; x.fillRect(0, 0, 368, 288); x.strokeStyle = '#1a1b1c'; x.lineWidth = 5; x.beginPath(); x.roundRect(9, 9, 350, 270, 18); x.stroke(); x.fillStyle = '#131415'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  for(const [s, y, z] of [[a, 66, 92], ['กรุงเทพมหานคร', 138, 40], [b, 218, 124]]){ x.font = `700 ${z}px "Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif`; x.fillText(s, 184, y, 320); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+/** เลขทะเบียนสมมติของคันที่ i ไม่ซ้ำกัน (เลขท้ายเดินทีละ 3517 ในช่วง 9000 จึงวนซ้ำหลัง 9000 คัน) */
+export const plateNo = (i) => { const L = 'กขคงจฉชฌญณดตถทธนบผพภมยรลวศสหฬอฮ', n = L.length; return [(1 + i * 7 % 9) + L[(i * 11 + 3) % n] + L[(i * 5 + 8) % n], String(1000 + (i * 3517 + 4284) % 9000)]; };
+/** แผ่นรวมป้ายทะเบียนรถจักรยานยนต์ไทย 3 บรรทัด หนึ่งช่องต่อหนึ่งคัน */
+const PW = 368, PH = 288, COLS = 8;
+const plateAtlas = (count) => { const c = document.createElement('canvas'), rows = Math.ceil(count / COLS); c.width = PW * COLS; c.height = PH * rows; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  for(let i = 0; i < count; i++){ const [a, b] = plateNo(i); x.setTransform(1, 0, 0, 1, i % COLS * PW, (i / COLS | 0) * PH); x.fillStyle = '#f3f3ef'; x.fillRect(0, 0, PW, PH); x.strokeStyle = '#1a1b1c'; x.lineWidth = 5; x.beginPath(); x.roundRect(9, 9, 350, 270, 18); x.stroke(); x.fillStyle = '#131415';
+    for(const [s, y, z] of [[a, 66, 92], ['กรุงเทพมหานคร', 138, 40], [b, 218, 124]]){ x.font = `700 ${z}px "Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif`; x.fillText(s, 184, y, 320); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { t, rows }; };
 
 /** ที่เก็บรถจอด: at() จดตำแหน่ง, build() สร้างหลังจัดฉากครบ, update() สลับละเอียด/เบาตามระยะกล้อง */
 export function createMotorbikes(std){
@@ -246,11 +251,17 @@ export function createMotorbikes(std){
     const mats = { paint: vw.paint(0xffffff), chrome: vw.mats.chrome, coat: vw.mats.coat, clear: vw.mats.clear, trim: std(0xffffff, .62, .04), shine: std(0xffffff, .2, .72) }, G = new THREE.Group(); G.name = 'motorbikes';
     for(const m of [mats.trim, mats.shine]) m.vertexColors = true; mats.trim.envMapIntensity = .22; mats.shine.envMapIntensity = .6;   // แสงฟ้าน้อยกว่าของอื่น สีรถไม่ซีดกลางแดด
     mats.shine.side = THREE.DoubleSide;   // เห็นขอบล้อด้านใน
-    const lean = new THREE.Matrix4().makeRotationX(-.075), by = Object.fromEntries(KINDS.map((k) => [k, []])), all = [];
-    let i = -1; spots.forEach(({ node, look }) => { node.updateWorldMatrix(true, false); if(!look) i++; const kind = look?.kind || KINDS[(i * 5 + (i / 6 | 0) * 2) % KINDS.length], c = look ? [look.color] : PAINT[kind], m = node.matrixWorld.clone().multiply(lean); all.push(m); by[kind].push({ m, p: new THREE.Vector3().setFromMatrixPosition(m), c: new THREE.Color(c[(Math.max(i, 0) * 7 + (i / 11 | 0)) % c.length]) }); });
+    const lean = new THREE.Matrix4().makeRotationX(-.075), by = Object.fromEntries(KINDS.map((k) => [k, []])), all = [], kinds = [], tagAt = {};
+    let i = -1; spots.forEach(({ node, look }) => { node.updateWorldMatrix(true, false); if(!look) i++; const kind = look?.kind || KINDS[(i * 5 + (i / 6 | 0) * 2) % KINDS.length], c = look ? [look.color] : PAINT[kind], m = node.matrixWorld.clone().multiply(lean); all.push(m); kinds.push(kind); by[kind].push({ m, p: new THREE.Vector3().setFromMatrixPosition(m), c: new THREE.Color(c[(Math.max(i, 0) * 7 + (i / 11 | 0)) % c.length]) }); });
     for(const kind of KINDS){ const list = by[kind]; if(!list.length) continue; const lod = [1, 0].map((hi) => { const k = kit(!!hi); MODELS[kind](k);
-      const tags = k.tag.length ? [(() => { const g = new THREE.PlaneGeometry(.184, .144); g.rotateY(-Math.PI / 2); g.translate(-.0042, 0, 0); g.rotateZ(k.tag[2]); g.translate(k.tag[0], k.tag[1], 0); const o = new THREE.InstancedMesh(g, std(0xffffff, .4, .05, plateMap(KINDS.indexOf(kind))), list.length); o.userData.noHit = true; o.receiveShadow = true; G.add(o); return o; })()] : [];
-      return Object.keys(mats).filter((n) => k[n].p.length).map((n) => { const o = new THREE.InstancedMesh(k[n].geometry(), mats[n], list.length); o.castShadow = ['paint', 'trim'].includes(n) || (n === 'shine' && !hi); o.receiveShadow = true; o.userData.noHit = true; if(n === 'paint') list.forEach((s, j) => o.setColorAt(j, s.c)); G.add(o); return o; }).concat(tags); }); sets.push({ list, lod }); }
+      if(hi) tagAt[kind] = k.tag;
+      return Object.keys(mats).filter((n) => k[n].p.length).map((n) => { const o = new THREE.InstancedMesh(k[n].geometry(), mats[n], list.length); o.castShadow = ['paint', 'trim'].includes(n) || (n === 'shine' && !hi); o.receiveShadow = true; o.userData.noHit = true; if(n === 'paint') list.forEach((s, j) => o.setColorAt(j, s.c)); G.add(o); return o; }); }); sets.push({ list, lod }); }
+    if(all.length){ // ป้ายทะเบียนทุกคันรวมเป็น mesh เดียว แต่ละคันใช้ช่องของตัวเองในแผ่นรวม
+      const { t, rows } = plateAtlas(all.length), P = [], N = [], U = [], I = [];
+      all.forEach((m, i) => { const [x, y, a] = tagAt[kinds[i]], g = new THREE.PlaneGeometry(.184, .144); g.rotateY(-Math.PI / 2); g.translate(-.0042, 0, 0); g.rotateZ(a); g.translate(x, y, 0); g.applyMatrix4(m); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array);
+        const uv = g.attributes.uv; for(let k = 0; k < 4; k++) U.push((i % COLS + uv.getX(k)) / COLS, 1 - ((i / COLS | 0) + 1 - uv.getY(k)) / rows); for(const k of g.index.array) I.push(i * 4 + k); g.dispose(); });
+      const g = new THREE.BufferGeometry(); for(const [n, a, s] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(I);
+      const o = new THREE.Mesh(g, std(0xffffff, .4, .05, t)); o.name = 'moto-plates'; o.receiveShadow = true; o.userData.noHit = true; G.add(o); }
     if(all.length){ // กล่องมองไม่เห็น ไว้กันคนเดินทะลุรถ
       const one = new THREE.BoxGeometry(1.75, .95, .4).toNonIndexed(), P = [], N = [], v = new THREE.Vector3(); one.translate(-.05, .5, 0);   // รวมเป็น mesh เดียวในพิกัดโลก: ระบบเดินอ่าน InstancedMesh ไม่ได้
       for(const q of all) for(let i = 0; i < one.attributes.position.count; i++){ P.push(...v.fromBufferAttribute(one.attributes.position, i).applyMatrix4(q).toArray()); N.push(...v.fromBufferAttribute(one.attributes.normal, i).transformDirection(q).toArray()); }
