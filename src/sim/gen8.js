@@ -1,6 +1,7 @@
 // ตู้ Generator No.8 (Alanta Power 2000 kVA) แบบรูปถ่าย: ตู้คอนเทนเนอร์ผนังลอน แผงเกล็ดหม้อน้ำ ประตูบริการ ประตูท้ายตู้ก้านล็อก ฝาครอบหม้อน้ำโค้ง กันสาด บันไดปีน และท่อไอเสียหุ้มอะลูมิเนียม
 //   แต่ละด้านสร้างในแกนของตัวเอง: u = ระยะจากปลายประตูท้ายตู้ (0..L), y = สูงจากพื้นตู้, +z = ออกนอกตู้ (ผิวนอกสุดของลอน = 0)
 import * as THREE from 'three';
+import { G8DOOR, doorFrame } from './gen8Engine';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 const DEEP = .036;
@@ -13,6 +14,8 @@ function fold(P, b0, b1, vert, part){
 // เส้นตัดลอนตู้: ยอด/ร่องกว้าง f, ลาด s
 function wave(a, b, f = .074, s = .066, d = DEEP){ const n = Math.max(1, Math.round((b - a - f) / (2 * f + 2 * s))), k = (b - a) / (n * (2 * f + 2 * s) + f), P = [[a, 0]]; let x = a; for(let i = 0; i < n; i++) for(const [dx, z] of [[f, 0], [s, -d], [f, -d], [s, 0]]) P.push([x += dx * k, z]); P.push([b, 0]); return P; }
 
+// ตัดเส้นลอนเอาเฉพาะช่วง a..b (ใช้เว้นช่องประตู)
+const cut = (P, a, b) => { const o = []; for(let i = 0; i < P.length - 1; i++){ const [x, z] = P[i], [u, w] = P[i + 1], f = (c) => [c, z + (w - z) * (c - x) / (u - x)], s = Math.max(x, a), e = Math.min(u, b); if(e - s < 1e-6) continue; if(!o.length) o.push(f(s)); o.push(f(e)); } return o; };
 const folds = (q, P, b0, b1, vert, pos, rot) => { q.put('gw', fold(P, b0, b1, vert, 0), pos, rot); q.put('gwD', fold(P, b0, b1, vert, 1), pos, rot); };
 
 // โลโก้ AP Alanta Power (พื้นใส อัตราส่วน 768:400)
@@ -29,7 +32,8 @@ export function buildGen8({ TF, cv, decal }, root, { x0, y0, z0, z1, L, H }){
   const tag = cv(512, 176, (c, w, h) => { c.fillStyle = '#1f4672'; c.font = '900 138px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GEN.8', w / 2, h / 2 + 6, w - 24); });
 
   // โครงใน พื้น และหลังคาลอนขวาง
-  { const g = frame(x0, y0, (z0 + z1) / 2, 0), q = TF.begin(), h = W / 2; q.span('gw', .03, L - .03, .02, H - .05, -h + .045, h - .045);
+  { const g = frame(x0, y0, (z0 + z1) / 2, 0), q = TF.begin(), h = W / 2; q.span('gw', .03, 6.18, .02, H - .05, -h + .045, h - .045); q.span('gw', 11.32, L - .03, .02, H - .05, -h + .045, h - .045); for(const [c, e] of [[.02, .1], [H - .068, H - .05]]) q.span('gw', 6.18, 11.32, c, e, -h + .045, h - .045); q.span('gw', 6.18, 11.32, .1, H - .06, -h + .045, -h + .06);   // ช่วงกลางกลวง = ห้องเครื่อง (gen8Engine.js)
+   
     folds(q, wave(4.0, L - .1), -h + .06, h - .06, true, V(0, H - .012, 0), Q(-PI / 2, 0, 0)); q.span('gw', .02, 4.0, H - .05, H - .01, -h + .05, h - .05);
     for(const x of [6.3, 8.6, 10.9]) for(const s of [-1, 1]) q.rbox('gw', x - .05, x + .05, H - .02, H + .035, s * h - (s > 0 ? .16 : -.06), s * h - (s > 0 ? .06 : -.16), .006);
     q.end(g); }
@@ -38,7 +42,7 @@ export function buildGen8({ TF, cv, decal }, root, { x0, y0, z0, z1, L, H }){
   for(const d of [1, -1]){
     const g = frame(x0, y0, d > 0 ? z1 : z0, d > 0 ? 0 : PI), q = TF.begin(), S = (m, a, b, c, e, f, k, r) => { const [p, o] = d > 0 ? [a, b] : [-b, -a]; r === undefined ? q.span(m, p, o, c, e, f, k) : q.rbox(m, p, o, c, e, f, k, r); }, P = (u, y, z) => V(d * u, y, z);
     S('gw', 0, L, 0, .15, -.05, .004, .006); S('gw', 0, L, H - .1, H, -.05, .004, .006); S('gwS', 0, L, .145, .152, -.04, .006); for(const u of [0, L - .11]) S('gw', u, u + .11, .1, H - .08, -.05, .003, .008);   // คานล่าง/บน เสามุม
-    folds(q, d > 0 ? wave(4.06, L - .11) : wave(-L + .11, -4.06), .15, H - .1, true);
+    if(d > 0){ const w = wave(4.06, L - .11), { a, b, e } = G8DOOR; folds(q, cut(w, 4.06, a - .05), .15, H - .1, true); folds(q, cut(w, b + .05, L - .11), .15, H - .1, true); folds(q, cut(w, a - .05, b + .05), e + .05, H - .1, true); } else folds(q, wave(-L + .11, -4.06), .15, H - .1, true);   // ด้านเหนือเว้นช่องประตูห้องเครื่อง
     S('gw', .11, 4.06, .15, H - .1, -.045, -.004); S('gwS', 4.03, 4.06, .15, H - .1, -.03, .002); S('dark', .11, .114, .15, H - .1, -.01, -.003);                                                                       // แผ่นเรียบข้างหม้อน้ำ
     for(const u of [0, L]) for(const y of [0, H - .118]){ const a = u ? L - .178 : 0; S('gw', a - .004, a + .182, y - .004, y + .122, -.06, .012, .008); S('dark', a + .05, a + .13, y + .035, y + .085, .008, .0128, .002); }          // มุมหล่อตู้มีรูยึด
     for(const u of [4.9, 6.9]) S('dark', u - .18, u + .18, .025, .125, -.01, .0052);                                                                                                                                     // ช่องงายก
@@ -58,7 +62,7 @@ export function buildGen8({ TF, cv, decal }, root, { x0, y0, z0, z1, L, H }){
     const pair = (a, b) => { const m = (a + b) / 2; leaf(a, m - .003, -1, 0); leaf(m + .003, b, 1, 0); q.put('gw', new THREE.BoxGeometry(b - a + .1, .006, .085), P(m, 2.17, .04), Q(.32, 0, 0)); q.put('gw', new THREE.BoxGeometry(b - a + .1, .03, .005), P(m, 2.145, .08));
       for(const s of [-1, 1]){ const u = m + s * .1; q.rod('zinc', P(u, .15, .055), P(u, 2.13, .055), .011, 12); for(const y of [.17, .62, 1.38, 1.62, 2.1]){ S('zinc', u - .028, u + .028, y - .022, y + .022, .028, .072, .005); q.nut(P(u, y, .072), Z, .006); } paddle(u + s * .1, .98, s); } };
     leaf(4.55, 5.62, -1, 1.18); { S('zinc', 5.47, 5.53, 1.05, 1.17, .028, .04, .008); q.rod('zinc', P(5.5, 1.12, .04), P(5.5, 1.12, .07), .012, 12); S('zinc', 5.33, 5.515, 1.107, 1.133, .06, .076, .008); q.rod('dark', P(5.5, 1.075, .04), P(5.5, 1.075, .043), .007, 10); }
-    pair(7.35, 9.12);
+    if(d > 0) doorFrame(q); else pair(7.35, 9.12);   // ด้านเหนือเปิดได้ (บานอยู่ที่ g8Door ใน createSimulation.js)
     if(d > 0){ pair(9.42, 11.18); S('dark', 10.62, 10.84, 1.42, 1.78, .028, .04, .035); S('smoke', 10.65, 10.81, 1.45, 1.75, .036, .043, .02); S('gw', 11.55, 11.71, 1.2, 1.44, -.036, .05, .01); S('dark', 11.6, 11.66, 1.3, 1.36, .05, .053);          // ช่องกระจก กล่องสวิตช์
       // กันสาดเหล็กขาวขอบหน้าโค้งมน เหนือประตูปลายตู้
       const sh = new THREE.Shape(), D = 1.15; sh.moveTo(0, .1); sh.lineTo(-D + .22, .01); sh.bezierCurveTo(-D + .06, -.01, -D, -.05, -D, -.13); sh.lineTo(-D + .012, -.13); sh.bezierCurveTo(-D + .012, -.06, -D + .07, -.024, -D + .22, -.006); sh.lineTo(0, .08); sh.closePath(); const u0 = 9.28, u1 = L + .1; q.put('gw', new THREE.ExtrudeGeometry(sh, { depth: u1 - u0, bevelEnabled: false, curveSegments: 6 }), V(u0, 2.36, 0), Q(0, PI / 2, 0));
