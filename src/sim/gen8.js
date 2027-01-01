@@ -1,7 +1,7 @@
 // ตู้ Generator No.8 (Alanta Power 2000 kVA) แบบรูปถ่าย: ตู้คอนเทนเนอร์ผนังลอน แผงเกล็ดหม้อน้ำ ประตูบริการ ประตูท้ายตู้ก้านล็อก ฝาครอบหม้อน้ำโค้ง กันสาด บันไดปีน และท่อไอเสียหุ้มอะลูมิเนียม
 //   แต่ละด้านสร้างในแกนของตัวเอง: u = ระยะจากปลายประตูท้ายตู้ (0..L), y = สูงจากพื้นตู้, +z = ออกนอกตู้ (ผิวนอกสุดของลอน = 0)
 import * as THREE from 'three';
-import { G8DOOR, doorFrame } from './gen8Engine';
+import { G8DOORS, G8E, doorFrame } from './gen8Engine';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 const DEEP = .036;
@@ -32,7 +32,7 @@ export function buildGen8({ TF, cv, decal }, root, { x0, y0, z0, z1, L, H }){
   const tag = cv(512, 176, (c, w, h) => { c.fillStyle = '#1f4672'; c.font = '900 138px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GEN.8', w / 2, h / 2 + 6, w - 24); });
 
   // โครงใน พื้น และหลังคาลอนขวาง
-  { const g = frame(x0, y0, (z0 + z1) / 2, 0), q = TF.begin(), h = W / 2; q.span('gw', .03, 6.18, .02, H - .05, -h + .045, h - .045); q.span('gw', 11.32, L - .03, .02, H - .05, -h + .045, h - .045); for(const [c, e] of [[.02, .1], [H - .068, H - .05]]) q.span('gw', 6.18, 11.32, c, e, -h + .045, h - .045); q.span('gw', 6.18, 11.32, .1, H - .06, -h + .045, -h + .06);   // ช่วงกลางกลวง = ห้องเครื่อง (gen8Engine.js)
+  { const g = frame(x0, y0, (z0 + z1) / 2, 0), q = TF.begin(), h = W / 2; for(const [c, e] of [[.02, .1], [H - .068, H - .05]]) q.span('gw', .03, L - .03, c, e, -h + .045, h - .045);   // ข้างในกลวง = ห้องเครื่อง (gen8Engine.js)
    
     folds(q, wave(4.0, L - .1), -h + .06, h - .06, true, V(0, H - .012, 0), Q(-PI / 2, 0, 0)); q.span('gw', .02, 4.0, H - .05, H - .01, -h + .05, h - .05);
     for(const x of [6.3, 8.6, 10.9]) for(const s of [-1, 1]) q.rbox('gw', x - .05, x + .05, H - .02, H + .035, s * h - (s > 0 ? .16 : -.06), s * h - (s > 0 ? .06 : -.16), .006);
@@ -42,7 +42,7 @@ export function buildGen8({ TF, cv, decal }, root, { x0, y0, z0, z1, L, H }){
   for(const d of [1, -1]){
     const g = frame(x0, y0, d > 0 ? z1 : z0, d > 0 ? 0 : PI), q = TF.begin(), S = (m, a, b, c, e, f, k, r) => { const [p, o] = d > 0 ? [a, b] : [-b, -a]; r === undefined ? q.span(m, p, o, c, e, f, k) : q.rbox(m, p, o, c, e, f, k, r); }, P = (u, y, z) => V(d * u, y, z);
     S('gw', 0, L, 0, .15, -.05, .004, .006); S('gw', 0, L, H - .1, H, -.05, .004, .006); S('gwS', 0, L, .145, .152, -.04, .006); for(const u of [0, L - .11]) S('gw', u, u + .11, .1, H - .08, -.05, .003, .008);   // คานล่าง/บน เสามุม
-    if(d > 0){ const w = wave(4.06, L - .11), { a, b, e } = G8DOOR; folds(q, cut(w, 4.06, a - .05), .15, H - .1, true); folds(q, cut(w, b + .05, L - .11), .15, H - .1, true); folds(q, cut(w, a - .05, b + .05), e + .05, H - .1, true); } else folds(q, wave(-L + .11, -4.06), .15, H - .1, true);   // ด้านเหนือเว้นช่องประตูห้องเครื่อง
+    { const w = d > 0 ? wave(4.06, L - .11) : wave(-L + .11, -4.06); let x = w[0][0]; for(const D of G8DOORS.filter((o) => o.d === d).sort((o, p) => d * (o.a - p.a))){ const a = Math.min(d * D.a, d * D.b) - .05, b = Math.max(d * D.a, d * D.b) + .05; folds(q, cut(w, x, a), .15, H - .1, true); folds(q, cut(w, a, b), G8E + .05, H - .1, true); x = b; } folds(q, cut(w, x, w.at(-1)[0]), .15, H - .1, true); }   // เว้นช่องประตู
     S('gw', .11, 4.06, .15, H - .1, -.045, -.004); S('gwS', 4.03, 4.06, .15, H - .1, -.03, .002); S('dark', .11, .114, .15, H - .1, -.01, -.003);                                                                       // แผ่นเรียบข้างหม้อน้ำ
     for(const u of [0, L]) for(const y of [0, H - .118]){ const a = u ? L - .178 : 0; S('gw', a - .004, a + .182, y - .004, y + .122, -.06, .012, .008); S('dark', a + .05, a + .13, y + .035, y + .085, .008, .0128, .002); }          // มุมหล่อตู้มีรูยึด
     for(const u of [4.9, 6.9]) S('dark', u - .18, u + .18, .025, .125, -.01, .0052);                                                                                                                                     // ช่องงายก
@@ -54,38 +54,23 @@ export function buildGen8({ TF, cv, decal }, root, { x0, y0, z0, z1, L, H }){
     slats(.3, 2.0, .32, 2.08, .046); slats(2.16, 3.86, .32, 2.08, .046); slats(6.15, 6.98, 1.86, 2.68, .062, .04);
     for(const u of [1.02, 2.94]){ S('dark', u - .068, u + .068, 2.2, 2.44, -.004, .014, .032); S('smoke', u - .045, u + .045, 2.225, 2.415, .01, .016, .02); S('zinc', u - .008, u + .008, 2.27, 2.37, .014, .024, .004); }          // มือจับฝังแผงเกล็ด
 
-    // ประตูบริการ: บานเรียบ ร่องซีลดำ คิ้วกันฝน บานพับ และปุ่มยางดำ
-    const leaf = (a, b, hinge, lip = 1) => { const c = .2, e = 2.1; S('gw', a - .05, b + .05, c - .05, e + .05, -.04, .004, .004); S('dark', a - .006, b + .006, c - .006, e + .006, 0, .0055); S('gw', a, b, c, e, .002, .03, .008);
-      const u = hinge > 0 ? b : a; for(const y of [.34, 1.12, 1.94]){ S('zinc', u - .075, u + .055, y - .02, y + .02, .026, .038, .003); q.rod('dark', P(u, y - .032, .036), P(u, y + .032, .036), .011, 10); for(const k of [-.055, .036]) q.nut(P(u + k, y, .038), Z, .005); if(y !== 1.12) q.rod('dark', P(u - hinge * .075, y - (y > 1 ? .1 : -.1), .03), P(u - hinge * .075, y - (y > 1 ? .1 : -.1), .046), .019, 14); }
-      if(lip){ q.put('gw', new THREE.BoxGeometry(lip, .006, .085), P((a + b) / 2, 2.17, .04), Q(.32, 0, 0)); q.put('gw', new THREE.BoxGeometry(lip, .03, .005), P((a + b) / 2, 2.145, .08)); } };
-    const paddle = (u, y, s) => { S('dark', u - .1, u + .1, y - .036, y + .036, .03, .044, .012); S('zinc', u - .085, u + .085, y - .022, y + .022, .042, .058, .01); q.rod('zinc', P(u + s * .06, y, .056), P(u + s * .06, y, .066), .012, 12); };
-    const pair = (a, b) => { const m = (a + b) / 2; leaf(a, m - .003, -1, 0); leaf(m + .003, b, 1, 0); q.put('gw', new THREE.BoxGeometry(b - a + .1, .006, .085), P(m, 2.17, .04), Q(.32, 0, 0)); q.put('gw', new THREE.BoxGeometry(b - a + .1, .03, .005), P(m, 2.145, .08));
-      for(const s of [-1, 1]){ const u = m + s * .1; q.rod('zinc', P(u, .15, .055), P(u, 2.13, .055), .011, 12); for(const y of [.17, .62, 1.38, 1.62, 2.1]){ S('zinc', u - .028, u + .028, y - .022, y + .022, .028, .072, .005); q.nut(P(u, y, .072), Z, .006); } paddle(u + s * .1, .98, s); } };
-    leaf(4.55, 5.62, -1, 1.18); { S('zinc', 5.47, 5.53, 1.05, 1.17, .028, .04, .008); q.rod('zinc', P(5.5, 1.12, .04), P(5.5, 1.12, .07), .012, 12); S('zinc', 5.33, 5.515, 1.107, 1.133, .06, .076, .008); q.rod('dark', P(5.5, 1.075, .04), P(5.5, 1.075, .043), .007, 10); }
-    if(d > 0) doorFrame(q); else pair(7.35, 9.12);   // ด้านเหนือเปิดได้ (บานอยู่ที่ g8Door ใน createSimulation.js)
-    if(d > 0){ pair(9.42, 11.18); S('dark', 10.62, 10.84, 1.42, 1.78, .028, .04, .035); S('smoke', 10.65, 10.81, 1.45, 1.75, .036, .043, .02); S('gw', 11.55, 11.71, 1.2, 1.44, -.036, .05, .01); S('dark', 11.6, 11.66, 1.3, 1.36, .05, .053);          // ช่องกระจก กล่องสวิตช์
+    for(const D of G8DOORS) if(D.d === d) doorFrame(q, D);   // กรอบประตู (บานเปิดได้อยู่ที่ g8Door ใน createSimulation.js)
+    if(d > 0){ S('gw', 11.55, 11.71, 1.2, 1.44, -.036, .05, .01); S('dark', 11.6, 11.66, 1.3, 1.36, .05, .053);          // กล่องสวิตช์
       // กันสาดเหล็กขาวขอบหน้าโค้งมน เหนือประตูปลายตู้
       const sh = new THREE.Shape(), D = 1.15; sh.moveTo(0, .1); sh.lineTo(-D + .22, .01); sh.bezierCurveTo(-D + .06, -.01, -D, -.05, -D, -.13); sh.lineTo(-D + .012, -.13); sh.bezierCurveTo(-D + .012, -.06, -D + .07, -.024, -D + .22, -.006); sh.lineTo(0, .08); sh.closePath(); const u0 = 9.28, u1 = L + .1; q.put('gw', new THREE.ExtrudeGeometry(sh, { depth: u1 - u0, bevelEnabled: false, curveSegments: 6 }), V(u0, 2.36, 0), Q(0, PI / 2, 0));
       for(const u of [u0 + .02, (u0 + u1) / 2, u1 - .02]){ q.put('gw', new THREE.BoxGeometry(.012, .05, D - .1), P(u, 2.375, D / 2 - .04), Q(.092, 0, 0)); q.rod('zinc', P(u, 2.1, .01), P(u, 2.36, .62), .012, 8); }
       q.wire('dark', [P(8.55, .1, 0), P(8.55, .1, .12), P(8.95, .1, .14), P(9.12, .07, .15), P(9.15, -.13, .15)], .022, 24); q.rod('zinc', P(8.75, .1, .13), P(8.85, .1, .135), .032, 10); for(const y of [-.1, -.04]) q.rod('yellow', P(9.147, y, .15), P(9.15, y + .03, .15), .0235, 10); }   // ท่อถ่าย
-    else { leaf(11.12, 11.88, 1, .86); S('zinc', 11.17, 11.23, 1.05, 1.17, .028, .04, .008); S('zinc', 11.18, 11.36, 1.107, 1.133, .06, .076, .008); q.rod('zinc', P(11.2, 1.12, .04), P(11.2, 1.12, .07), .012, 12);
-      S('gwS', 9.5, 9.96, .16, H - .1, -.045, -.03); for(const u of [9.47, 9.96]) S('gw', u, u + .035, .15, H - .1, -.04, .012, .005); for(let y = .4; y < H - .2; y += .31){ S('gw', 9.5, 9.965, y - .014, y + .014, -.02, .008, .004); S('dark', 9.505, 9.96, y - .022, y - .015, -.03, -.004); } }   // บันไดปีนฝังผนัง
+    else { S('gwS', 9.5, 9.96, .16, H - .1, -.045, -.03); for(const u of [9.47, 9.96]) S('gw', u, u + .035, .15, H - .1, -.04, .012, .005); for(let y = .4; y < H - .2; y += .31){ S('gw', 9.5, 9.965, y - .014, y + .014, -.02, .008, .004); S('dark', 9.505, 9.96, y - .022, y - .015, -.03, -.004); } }   // บันไดปีนฝังผนัง
     q.end(g);
-    decal(g, web, 1.75, .137, d * 1.86, 2.63, .001); decal(g, logo, .96, .5, d * 8.12, 2.47, .008); decal(g, name, 1.2, .1875, d * (d > 0 ? 10.4 : 10.78), 2.66, .008); if(d > 0) decal(g, tag, .2, .07, 10.86, 1.98, .0315);
+    decal(g, web, 1.75, .137, d * 1.86, 2.63, .001); decal(g, logo, .96, .5, d * 8.12, 2.47, .008); decal(g, name, 1.2, .1875, d * (d > 0 ? 10.4 : 10.78), 2.66, .008);
   }
 
   // ปลายตู้ด้านประตู (หันทิศตะวันออก): บานคู่ลอนนอน ขอบยางดำ ก้านล็อก 4 เส้นพร้อมหูจับ บานพับ มุมหล่อ
-  { const g = frame(x0, y0, (z0 + z1) / 2, -PI / 2), q = TF.begin(), w = W / 2; q.span('dark', -w + .06, w - .06, .1, H - .1, -.03, -.004); q.rbox('gw', -w, w, 0, .13, -.05, .012, .006); q.rbox('gw', -w, w, H - .14, H, -.05, .012, .006);
-    for(const s of [-1, 1]){ const R = (m, a, b, c, e, f, k, r) => { const [p, o] = s > 0 ? [a, b] : [-b, -a]; r === undefined ? q.span(m, p, o, c, e, f, k) : q.rbox(m, p, o, c, e, f, k, r); }, a = .02, b = w - .1, c = .155, e = H - .165; R('gw', w - .075, w, .1, H - .1, -.05, .014, .008);
-      for(const [m, n, o, r] of [[a, b, c, c + .06], [a, b, e - .06, e], [a, a + .055, c, e], [b - .055, b, c, e]]) R('gw', m, n, o, r, -.01, .034, .006);
-      const P = [], n = 5, h0 = c + .055, step = (e - .055 - h0) / n; P.push([h0, .032]); for(let k = 0; k < n; k++){ const y = h0 + k * step; P.push([y + step * .34, .032], [y + step * .34 + .035, -.002], [y + step * .82, -.002], [y + step * .82 + .035, .032]); } P.push([e - .055, .032]); folds(q, P, s > 0 ? a + .05 : -b + .05, s > 0 ? b - .05 : -a - .05, false);   // แผ่นบานปั๊มลอนนอน
-      for(const x of [.23, .72]){ const at = (y, z = .075, dx = 0) => V(s * (x + dx), y, z), o = x < .5 ? 1 : -1; q.rod('gwR', at(.06), at(H - .05), .0165, 12); for(const y of [.075, H - .075]){ q.rbox('zinc', s * x - .045, s * x + .045, y - .045, y + .045, .01, .06, .006); q.rod('zinc', at(y - .03), at(y + .03), .026, 12); q.span('zinc', s * x - .012, s * x + .04, y - .012, y + .012, .06, .11); }   // หัวล็อกบน/ล่าง
-        for(const y of [.5, .92, 1.72, 2.3]){ q.rbox('gwR', s * x - .042, s * x + .042, y - .026, y + .026, .03, .056, .005); q.rod('gwR', at(y - .024), at(y + .024), .025, 12); for(const k of [-.032, .032]) q.nut(at(y, .056, k), Z, .006); }
-        const hy = 1.3; q.rod('zinc', at(hy - .035), at(hy + .035), .024, 12); const h = V(s * (x + o * .2), hy - .012, .105); q.wire('zinc', [at(hy, .09), at(hy, .112, o * .05), h, V(s * (x + o * .27), hy - .02, .1)], .0105, 12); q.rbox('zinc', h.x - .028, h.x + .028, hy - .06, hy + .035, .03, .052, .005); q.rbox('zinc', h.x - .012, h.x + .012, hy - .07, hy + .04, .05, .122, .005); }   // มือโยกและหูล็อก
-      for(const y of [.3, 1.02, 1.8, 2.52]){ R('gw', b - .06, w + .012, y - .05, y + .05, .012, .044, .008); q.rod('gwR', V(s * (w - .035), y - .062, .036), V(s * (w - .035), y + .062, .036), .017, 12); }
+  { const g = frame(x0, y0, (z0 + z1) / 2, -PI / 2), q = TF.begin(), w = W / 2; q.rbox('gw', -w, w, 0, .13, -.05, .012, .006); q.rbox('gw', -w, w, H - .14, H, -.05, .012, .006);
+    for(const s of [-1, 1]){ const R = (m, a, b, c, e, f, k, r) => { const [p, o] = s > 0 ? [a, b] : [-b, -a]; r === undefined ? q.span(m, p, o, c, e, f, k) : q.rbox(m, p, o, c, e, f, k, r); }; R('gw', w - .075, w, .1, H - .1, -.05, .014, .008); R('dark', w - .092, w - .074, .12, H - .13, -.03, -.006); for(const [c, e] of [[.13, .148], [H - .158, H - .14]]) R('dark', 0, w - .07, c, e, -.03, -.006);
       for(const y of [0, H - .118]){ R('gw', w - .162, w + .012, y - .004, y + .122, -.02, .024, .008); R('dark', w - .115, w - .045, y + .035, y + .085, .02, .0248, .002); } R('dark', .55, .85, .02, .1, 0, .0128);
-      q.rivets('zinc', [0, 1, 2, 3, 4].map((k) => V(s * (.15 + k * .22), H - .03, .012)), Z, .006); decal(g, tag, .36, .124, s * .93, H - .255, .0355); }
-    q.rbox('gw', .0, .075, 1.44, 1.5, .034, .046, .004); q.end(g); }
+      q.rivets('zinc', [0, 1, 2, 3, 4].map((k) => V(s * (.15 + k * .22), H - .03, .012)), Z, .006); }
+    q.end(g); }
   // ปลายตู้ด้านห้อง MDB
   { const g = frame(x0 + L, y0, (z0 + z1) / 2, PI / 2), q = TF.begin(), w = W / 2; q.rbox('gw', -w, w, 0, .15, -.05, .004, .006); q.rbox('gw', -w, w, H - .1, H, -.05, .004, .006); for(const s of [-1, 1]) q.rbox('gw', s > 0 ? w - .11 : -w, s > 0 ? w : -w + .11, .1, H - .08, -.05, .003, .008); folds(q, wave(-w + .11, w - .11), .15, H - .1, true); q.end(g); }
 
@@ -103,7 +88,22 @@ export function buildGen8({ TF, cv, decal }, root, { x0, y0, z0, z1, L, H }){
     const e = .065, W3 = (u1 - u0 - 2 * e) / 3; bx('dark', um, 0, u1 - u0 - .06, len - .06, .009, .004); for(let k = 0; k < 3; k++){ const pg = new THREE.PlaneGeometry(W3 - .04, len - 2 * e), uv = pg.attributes.uv; for(let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W3 / .16, uv.getY(i) * len / .16); q.put('net', pg, at(u0 + e + (k + .5) * W3, 0, .014), qt); }
     for(const s of [-1, 1]){ bx('gw', um, s * (len / 2 - e / 2), u1 - u0 + .016, e, .02, .03); bx('gw', um + s * ((u1 - u0) / 2 - e / 2), 0, e, len, .02, .03); bx('gw', um + s * W3 / 2, 0, .05, len - .1, .02, .03); }
     q.end(g); }
+  return { tag };
 }
+
+/** บานท้ายตู้ 1 บาน (s = ±1) จุดกำเนิดที่แกนบานพับ (ห่างกึ่งกลาง w + .02): ลอนนอน ก้านล็อก 2 เส้น ขอบยาง และหน้าในเรียบ */
+export function buildG8EndLeaf({ TF, decal, tag }, root, { W, H }, s, no){
+  const w = W / 2, Z = V(0, 0, 1), g = new THREE.Group(), q = TF.begin(); g.position.set(-s * (w + .02), 0, -.03); root.add(g);
+  { const R = (m, a, b, c, e, f, k, r) => { const [p, o] = s > 0 ? [a, b] : [-b, -a]; r === undefined ? q.span(m, p, o, c, e, f, k) : q.rbox(m, p, o, c, e, f, k, r); }, a = .02, b = w - .1, c = .155, e = H - .165; 
+      for(const [m, n, o, r] of [[a, b, c, c + .06], [a, b, e - .06, e], [a, a + .055, c, e], [b - .055, b, c, e]]) R('gw', m, n, o, r, -.01, .034, .006);
+      const P = [], n = 5, h0 = c + .055, step = (e - .055 - h0) / n; P.push([h0, .032]); for(let k = 0; k < n; k++){ const y = h0 + k * step; P.push([y + step * .34, .032], [y + step * .34 + .035, -.002], [y + step * .82, -.002], [y + step * .82 + .035, .032]); } P.push([e - .055, .032]); folds(q, P, s > 0 ? a + .05 : -b + .05, s > 0 ? b - .05 : -a - .05, false);   // แผ่นบานปั๊มลอนนอน
+      for(const x of [.23, .72]){ const at = (y, z = .075, dx = 0) => V(s * (x + dx), y, z), o = x < .5 ? 1 : -1; q.rod('gwR', at(.06), at(H - .05), .0165, 12); for(const y of [.075, H - .075]){ q.rbox('zinc', s * x - .045, s * x + .045, y - .045, y + .045, .01, .06, .006); q.rod('zinc', at(y - .03), at(y + .03), .026, 12); q.span('zinc', s * x - .012, s * x + .04, y - .012, y + .012, .06, .11); }   // หัวล็อกบน/ล่าง
+        for(const y of [.5, .92, 1.72, 2.3]){ q.rbox('gwR', s * x - .042, s * x + .042, y - .026, y + .026, .03, .056, .005); q.rod('gwR', at(y - .024), at(y + .024), .025, 12); for(const k of [-.032, .032]) q.nut(at(y, .056, k), Z, .006); }
+        const hy = 1.3; q.rod('zinc', at(hy - .035), at(hy + .035), .024, 12); const h = V(s * (x + o * .2), hy - .012, .105); q.wire('zinc', [at(hy, .09), at(hy, .112, o * .05), h, V(s * (x + o * .27), hy - .02, .1)], .0105, 12); q.rbox('zinc', h.x - .028, h.x + .028, hy - .06, hy + .035, .03, .052, .005); q.rbox('zinc', h.x - .012, h.x + .012, hy - .07, hy + .04, .05, .122, .005); }   // มือโยกและหูล็อก
+      for(const y of [.3, 1.02, 1.8, 2.52]){ R('gw', b - .06, w + .012, y - .05, y + .05, .012, .044, .008); q.rod('gwR', V(s * (w - .035), y - .062, .036), V(s * (w - .035), y + .062, .036), .017, 12); }
+      R('dark', s > 0 ? a - .03 : a - .008, b, c - .008, e + .008, -.02, -.006); R('gi' + no, a + .01, b - .012, c + .012, e - .012, -.045, -.018, .006); for(const y of [.75, 1.45, 2.15]) R('gi' + no, a + .05, b - .05, y - .02, y + .02, -.06, -.044, .005); if(s > 0) q.rbox('gw', .0, .075, 1.44, 1.5, .034, .046, .004);
+      decal(g, tag, .36, .124, s * .93, H - .255, .0355); }
+  q.end(g); }
 
 // ท่อไอเสียหุ้มแผ่นอะลูมิเนียม: ตะเข็บรัดทุกช่วง ข้องอเป็นปล้องถี่  curve = แนวท่อ, r = รัศมี
 export function cladding(q, curve, r){

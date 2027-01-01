@@ -41,8 +41,8 @@ import { buildPole, buildArm, buildSpan, buildStreetLines, poleCanvas, grimeCanv
 import { buildBridge, buildStairs, buildCornerWall, buildPavement, buildRamp, buildDrums, buildRackPole, wallStain, paveCanvas, deckCanvas, drumCanvas, tarpCanvas, heightSign, paperCanvas } from './mscCorner';
 import { buildFirePump, buildPumpCage, agedWall, doorSigns, linkCanvas, blockStain, pumpSticker } from './firePump';
 import { buildExtinguisher, buildGasRow, labelCanvas, gaugeCanvas, cardCanvas, signCanvas, gasCanvas } from './extinguisher';
-import { buildGen8, cladding } from './gen8';
-import { G8DOOR, buildGen8Engine, buildG8Leaf, wrapCanvas } from './gen8Engine';
+import { buildGen8, buildG8EndLeaf, cladding } from './gen8';
+import { G8C, G8DOORS, G8E, G8PIN, buildGen8Engine, buildG8Leaf, wrapCanvas } from './gen8Engine';
 import { buildCummins, buildFan, buildSkid } from './cummins';
 import { buildMobileGen, perfCanvas, filmCanvas } from './mobileGen';
 import { createGolfCart, golfLamps } from './golfcart';
@@ -519,7 +519,8 @@ const TFM = {tank:std(0x403e3e,.48,.2,gRain,1.6), finD:std(0x484342,.46,.25,gRai
 // ห้องเครื่องในตู้ GEN8 (gen8Engine.js): ไฟในตู้ติดเองตอนกลางคืน (glow)
 { const g=(c,r,m,...a)=>{ const k=glow(std(c,r,m,...a),.34); k.vertexColors=true; return k; };   // สีจุดยอด = เงาตามซอก
  
-  Object.assign(TFM, {ge:g(0xa2b0b5,.36,.22), geD:g(0x8a999f,.42,.22), geP:g(0xb2bfc3,.3,.35), geW:g(0x77736e,.6,.15), geK:g(0x1a1b1d,.5,.08), geN:g(0x08090a,.8,0), geZ:g(0xbcc2c4,.3,.75), geS:g(0xc9c6c0,.34,.6,gRain,.6), geV:g(0x6f6d69,.55,.4), geF:g(0x9c9a98,.55,.12,tex(wrapCanvas(cv),true)), geR:g(0xa62a30,.5,0), geB:g(0xb08f4c,.34,.7), geC:g(0xc08a6a,.4,.45), geY:g(0xe0c81e,.5,0), geO:g(0xc64a28,.5,0), geU:g(0x2b6fc0,.5,0), geL:g(0xe9edee,.25,0), gePf:g(0xa7b4b9,.45,.15,tex(perfCanvas(cv),true))}); TFM.geL.defines.USE_GLOW='1.60'; }
+  Object.assign(TFM, {ge:g(0xa2b0b5,.36,.22), geD:g(0x8a999f,.42,.22), geP:g(0xb2bfc3,.3,.35), geW:g(0x77736e,.6,.15), geK:g(0x1a1b1d,.5,.08), geN:g(0x08090a,.8,0), geM:g(0x34383b,.5,.3), geZ:g(0xbcc2c4,.3,.75), geS:g(0xc9c6c0,.34,.6,gRain,.6), geV:g(0x6f6d69,.55,.4), geF:g(0x9c9a98,.55,.12,tex(wrapCanvas(cv),true)), geR:g(0xa62a30,.5,0), geB:g(0xb08f4c,.34,.7), geC:g(0xc08a6a,.4,.45), geY:g(0xe0c81e,.5,0), geO:g(0xc64a28,.5,0), geU:g(0x2b6fc0,.5,0), geL:g(0xe9edee,.25,0), gePf:g(0xa7b4b9,.45,.15,tex(perfCanvas(cv),true))}); TFM.geL.defines.USE_GLOW='1.60';
+  const pf=tex(perfCanvas(cv),true); G8DOORS.forEach((_,i)=>{ TFM['gi'+i]=std(0xd9dcda,.5,.12); TFM['gp'+i]=std(0xf1f2ef,.45,.1,pf); }); }   // หน้าในของประตูแต่ละชุด
 // เครื่อง Cummins GEN No.5–7 (cummins.js)
 Object.assign(TFM, {mt:std(0x2c67ab,.36,.18), mtD:std(0x23538c,.42,.18), cu:std(0x149a86,.36,.18), cuD:std(0x107a6b,.42,.18), rad:std(0x191b1d,.46,.25), core:std(0x0d0e0f,.85,.2), wireB:std(0x232628,.45,.4), blade:std(0x2f3336,.45,.35), hoseR:std(0xb8322a,.55,0), gold:std(0xb9a57c,.34,.65), chrome:std(0xd3d6d6,.2,.85), alum:std(0xb9bdbd,.42,.6),
   foil:std(0xc3c6c5,.44,.55,gHard,.35), rust:std(0x7d4f37,.7,.35), ivory:std(0xdcd8c6,.5,.05), filt:std(0x1d1f20,.5,.1), rubber:std(0x17181a,.75,0), bowl:std(0xc9b878,.12,.05,null,0,{transparent:true,opacity:.6})});
@@ -1775,8 +1776,8 @@ function buildingBack(p){
     underfloor(gx0,gx1,gz0,gz1, ph, [[gx0+.05,gz0+.05,gx1,gz0+.05],[gx0+.05,gz1-.05,gx1,gz1-.05],[gx0+.05,gz0+1.9,gx0+.05,gz1-.05]]);   // แท่นปูน มีใต้ถุน
     span(p, M.galv, cx0,cx1, ph,cy0, cz0,cz1);                                         // แท่นเหล็กรองตู้
     const q=new THREE.Group(); p.add(q); GENS.push({q});   // ตัวตู้ GEN No.8: สั่นตอนเดินเครื่อง Generator (ดู genMov) แท่นเหล็ก/แท่นปูน/ราวอยู่นิ่ง
-    buildGen8({TF,cv,decal}, q, {x0:cx0,y0:cy0,z0:cz0,z1:cz1,L:cx1-cx0,H:cy1-cy0});
-    { const e=new THREE.Group(), g=new THREE.Group(); p.add(e); e.add(g); g.position.set(cx0,cy0,cz1); GENS.push({q:e,g8:true}); buildGen8Engine({TF,cv,decal}, g, {L:cx1-cx0,H:cy1-cy0,W:cz1-cz0}); GENRM.g8.o=V(cx0,cy0,cz1); }   // ห้องเครื่องในตู้: แสดงเฉพาะตอนประตูเปิด (ดู g8Door)
+    const g8s=buildGen8({TF,cv,decal}, q, {x0:cx0,y0:cy0,z0:cz0,z1:cz1,L:cx1-cx0,H:cy1-cy0});
+    { const e=new THREE.Group(), g=new THREE.Group(); p.add(e); e.add(g); g.position.set(cx0,cy0,cz1); GENS.push({q:e,g8:true}); buildGen8Engine({TF,cv,decal}, g, {L:cx1-cx0,H:cy1-cy0,W:cz1-cz0}); GENRM.g8.o=V(cx0,cy0,cz1); GENRM.g8.tag=g8s.tag; }   // ห้องเครื่องในตู้: แสดงเฉพาะตอนประตูเปิด (ดู g8Door)
     // ราวกันตกรอบแท่น เว้นช่องบันไดปลายด้าน -x
     const sz0=gz0+.05, sz1=gz0+1.9;                                                     // ช่องบันไดชิดมุมด้านใต้ (-z) ของปลาย -x
     const rail=(ax,az,bx,bz)=>{ const n=Math.max(1,Math.round(Math.hypot(bx-ax,bz-az)/1.6));
@@ -6609,15 +6610,20 @@ const padGate = (() => { const G=CB.gate, src=new THREE.Group(), at=z=>PADGATE.p
   buildPadGate({TF}, src); const g=bake(src); g.userData.autoDoor=true; g.position.copy(W); g.rotation.y=-Math.PI/2;
   const hit=new THREE.Mesh(new THREE.BoxGeometry(.12,G.h-.1,w)); hit.position.set(0,G.y+G.h/2,w/2); hit.visible=false; hit.userData.i=PG_HIT; g.add(hit);
   return {g, hit, open:false, near(){ const q=shared.player?.(); return !!q && q.y>G.y-.75 && q.y<G.y+.8 && Math.hypot(q.x-c.x,q.z-c.z)<2; }}; })();
-// ประตูคู่ห้องเครื่องตู้ GEN No.8 ด้านทิศเหนือ (gen8Engine.js): เปิดออกเองเมื่อผู้เล่นเดินมาถึงหน้าประตู หรือคลิกเพื่อเปิด/ปิดค้าง  ปิดสนิทแล้วซ่อนเครื่องข้างใน
+// ประตูทุกชุดของตู้ GEN No.8 (G8DOORS ใน gen8Engine.js): ประตูข้างเปิดเองเมื่อผู้เล่นเดินมาถึงหน้าประตู หรือคลิกเพื่อเปิด/ปิดค้าง  บานท้ายตู้เปิดด้วยการคลิก  ปิดสนิททุกบานแล้วซ่อนเครื่องข้างใน
 const G8_HIT = TR.length+18;
-const g8Door = (() => { const {a,b,c,e,pin}=G8DOOR, o=GENRM.g8.p.localToWorld(GENRM.g8.o.clone()), eng=genMov[GENS.findIndex(g=>g.g8)].o; eng.traverse(m=>{ m.castShadow=false; }); eng.visible=false;
-  const hitBox=(w,x)=>{ const h=new THREE.Mesh(new THREE.BoxGeometry(w,e-c,.1)); h.position.set(x,(c+e)/2,.02); h.visible=false; h.userData.i=G8_HIT; return h; };
-  const L=[-1,1].map(s=>{ const src=new THREE.Group(); buildG8Leaf({TF}, src, s); const g=bake(src), w=(b-a)/2; g.userData.autoDoor=true; g.position.set(o.x+(s<0?a:b),o.y,o.z+pin); const hit=hitBox(w,-s*w/2); g.add(hit); return {g,s,hit}; });
-  const mid=hitBox(b-a,0); mid.position.add(V(o.x+(a+b)/2,o.y,o.z)); scene.add(mid); mid.updateMatrixWorld();
-  const d={L, hits:[...L.map(q=>q.hit),mid], open:false, k:0, c:V(o.x+(a+b)/2,o.y,o.z), near(){ const q=shared.player?.(); return !!q && q.y>o.y-.6 && q.y<o.y+1 && Math.abs(q.x-d.c.x)<1.5 && q.z>o.z-.9 && q.z<o.z+1.6; },
-    show(v){ for(const q of L) q.g.visible=v; eng.visible=v && d.k>.001; },
-    step(now){ const t=d.open||d.near()?1:0, r=t-d.k; if(!r) return false; d.k=now||Math.abs(r)<.002?t:d.k+r*.12; for(const q of L) q.g.rotation.y=q.s*d.k*2.05; const v=bldG.visible && d.k>.001; if(v!==eng.visible){ eng.visible=v; walker.stale(); } return true; } }; return d; })();
+const g8Door = (() => { const G=GENRM.g8, o=G.p.localToWorld(G.o.clone()), W=G.w, H=G.h, kit={TF,decal,tag:G.tag}, eng=genMov[GENS.findIndex(g=>g.g8)].o; eng.traverse(m=>{ m.castShadow=false; }); eng.visible=false;
+  const hitBox=(w,x,y,h,k)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.1)); m.position.set(x,y,.03); m.visible=false; m.userData.i=G8_HIT; m.userData.k=k; return m; };
+  const D=G8DOORS.map((q,no) => { const end=!q.d, base=end?-Math.PI/2:q.d>0?0:Math.PI, pair=!q.h, yc=end?H/2:(G8C+G8E)/2, h=end?H-.3:G8E-G8C, w=end?W/2:pair?(q.b-q.a)/2:q.b-q.a, c=end?V(o.x,o.y,o.z-W/2):V(o.x+(q.a+q.b)/2,o.y,q.d>0?o.z:o.z-W);
+    const L=(pair?[-1,1]:[q.h]).map((s,i)=>{ const src=new THREE.Group(), ls=end?s:s*q.d; if(end) buildG8EndLeaf(kit, src, {W,H}, s, no); else buildG8Leaf(kit, src, q, ls, no, q.win && s>0);
+      const g=bake(src); if(!end) g.userData.autoDoor=true; g.position.copy(end?V(o.x-.03,o.y,c.z+s*(W/2+.02)):V(o.x+(s<0?q.a:q.b),o.y,c.z+q.d*G8PIN)); g.rotation.y=base; const hit=hitBox(w,-ls*w/2,yc,h,no); g.add(hit); return {g,s:ls,hit,a:q.ang[i]}; });
+    const mg=new THREE.Group(), mid=hitBox(pair?2*w:w,0,yc,h,no); mg.position.copy(c); mg.rotation.y=base; mg.add(mid); scene.add(mg); mg.updateMatrixWorld(true);
+    const m=[['gi',.26],['gp',.26]].map(([k,f])=>({m:TFM[k+no],c:TFM[k+no].color.clone(),f})), r={q,L,end,base,c,hits:[...L.map(l=>l.hit),mid],open:false,k:0, tint(){ for(const e of m) e.m.color.copy(e.c).multiplyScalar(e.f+(1-e.f)*Math.min(1,r.k*1.6)); },
+      near(){ const p=shared.player?.(); if(end || !p || p.y<o.y-.6 || p.y>o.y+1) return false; const z=(p.z-c.z)*q.d; return Math.abs(p.x-c.x)<(q.b-q.a)/2+.6 && z>-.9 && z<1.6; }}; r.tint(); return r; });
+  const any=()=>D.some(d=>d.k>.001);
+  return {D, hits:D.flatMap(d=>d.hits), show(v){ for(const d of D) for(const l of d.L) l.g.visible=v; eng.visible=v && any(); },
+    step(now){ let ch=false; for(const d of D){ const t=d.open||d.near()?1:0, r=t-d.k; if(!r) continue; const k0=d.k; ch=true; d.k=now||Math.abs(r)<.006?t:d.k+Math.sign(r)*Math.max(.005,Math.abs(r)*(d.end?.06:.12)); for(const l of d.L) l.g.rotation.y=d.base+l.s*d.k*l.a; d.tint(); if(d.k===t || d.end && (k0<.7)!==(d.k<.7)) walker.stale(); }
+      if(ch){ const v=bldG.visible && any(); if(v!==eng.visible){ eng.visible=v; walker.stale(); } } return ch; } }; })();
 const mdbDoors = [[MDB.x0,MDB.dz,1],[MDB.x1,MDB.ez,-1]].map(([x,z,s],k) => {   // ประตูห้อง MDB 2 บาน (ด้านแท่น Generator และด้านนอก) เปิดเข้าด้านใน
   const src=new THREE.Group(), {y0,dw,dh}=MDB, w=dw-.02, dm=std(0x6f7880,.5,.4), u=v=>s*v;
   span(src, dm, Math.min(u(.02),u(.07)),Math.max(u(.02),u(.07)), y0,y0+dh-.02, 0,w);
@@ -6788,7 +6794,7 @@ const genRoomGo = () => { const c=GENRM.c;
   fitView(() => ({x:c.x, y:.6, z:c.z, az:Math.PI/2, el:1.0, r:clamp(19/Math.min(1,camera.aspect*1.1),19,36)})); genCut.set(true); };
 $('bGen').onclick = () => { if(genCut.on && genCut.R===GENRM && !GC){ select(-1); return; } genRoomGo(); };
 // ปุ่ม GEN No.5–7: ดูเครื่องในห้อง Generator อาคารเดิมใกล้ ๆ พร้อมการ์ด / GEN No.8 ยังไม่มีในโมเดล: แสดงการ์ดอย่างเดียว
-const g8Look = () => { const c=g8Door.c; fitView(() => ({x:c.x+.05, y:c.y+1.2, z:c.z-.55, az:0, el:.06, r:2.75*Math.max(1,.82/camera.aspect)})); GC=8; gcText(); };   // เปิดประตูตู้ GEN No.8: เข้าไปดูเครื่องใกล้ๆ
+const g8Look = d => { const c=d.c, n=d.q.d, w=d.end?2.5:d.q.b-d.q.a, as=.82*Math.max(1,w/1.77); fitView(() => ({x:c.x+(d.end?1:.05), y:c.y+(d.end?1.35:1.2), z:c.z-n*(d.q.near?1.15:.55), az:d.end?-Math.PI/2:n>0?0:Math.PI, el:.06, r:(d.end?4.4:d.q.h?2.6:2.75)*(d.q.near?1:Math.max(1,as*(d.end?1.1:1)/camera.aspect))})); GC=8; gcText(); };   // เปิดประตูตู้ GEN No.8: เข้าไปดูข้างในใกล้ๆ
 const genGo = no => { if(no===8){ const g=GENRM.g8, c=g.p.localToWorld(V(g.x,g.y,g.z));
     fitView(() => ({x:c.x, y:c.y+1, z:c.z, az:.35, el:.42, r:15*Math.max(1,1.2/camera.aspect)})); GC=8; gcText(); return; }
   const g=GENRM.gs[no], c=GENRM.p.localToWorld(V(g.x,GENRM.fl,g.z));
@@ -6874,7 +6880,7 @@ function up(e){
   if(!pts.delete(e.pointerId)) return;
   if(e.type==='pointerup' && e.button===0 && moved<6 && (svPlace || sv.on && pick(e)<0)){ pinch=0; if(!pts.size) canvas.classList.remove('drag'); svDrop(e.clientX,e.clientY); return; }   // วางหุ่นคน / คลิกพื้นเพื่อเดินไปจุดนั้น
   pinch = 0; if(!pts.size) canvas.classList.remove('drag');
-  if(e.type==='pointerup' && e.button===0 && moved<6){ const i=pick(e,true); if(i!==SHRINE_HIT) kata(false); if(i!==NP_HIT) nplate(false); if(i===NP_HIT) nplate(true, npPick); else if(i===GEN_HIT){ if(npPick<5) mscGo(MSC.gens.findIndex(g=>g.no===npPick)); else genGo(npPick); } else if(i===SHRINE_HIT) kata(true); else if(i===GOLF_HIT) golfGo(); else if(i===GATE_HIT) toggleGate(); else if(i===SHED_HIT){ shedOpen=!shedOpen; dirty=true; } else if(i===ENT_HIT){ entOpen=!entOpen; dirty=true; } else if(i===FD_HIT){ fdOpen=!fdOpen; dirty=true; } else if(i===LIFT_HIT){ liftOpen=!liftOpen; dirty=true; } else if(i===BOOM_HIT){ boomOpen=!boomOpen; dirty=true; } else if(i===SLIDE_HIT||i===SLIDE2_HIT){ const q=slideGates.find(g=>g.hit.userData.i===i); q.on=!q.on; dirty=true; } else if(i===WALK_HIT){ walkOpen=!walkOpen; dirty=true; } else if(i===INV_HIT){ const q=invDoors[npPick]; q.open=!q.open; dirty=true; } else if(i===GD_HIT){ genDoor.open=!genDoor.open; dirty=true; } else if(i===G8_HIT){ g8Door.open=!g8Door.open; if(g8Door.open && !sv.on) g8Look(); dirty=true; } else if(i===PG_HIT){ padGate.open=!padGate.open; dirty=true; } else if(i===MDB_HIT||i===MDB_HIT+1){ const d=mdbDoors[i-MDB_HIT]; d.open=!d.open; dirty=true; } else if(i>=0) select(i); }
+  if(e.type==='pointerup' && e.button===0 && moved<6){ const i=pick(e,true); if(i!==SHRINE_HIT) kata(false); if(i!==NP_HIT) nplate(false); if(i===NP_HIT) nplate(true, npPick); else if(i===GEN_HIT){ if(npPick<5) mscGo(MSC.gens.findIndex(g=>g.no===npPick)); else genGo(npPick); } else if(i===SHRINE_HIT) kata(true); else if(i===GOLF_HIT) golfGo(); else if(i===GATE_HIT) toggleGate(); else if(i===SHED_HIT){ shedOpen=!shedOpen; dirty=true; } else if(i===ENT_HIT){ entOpen=!entOpen; dirty=true; } else if(i===FD_HIT){ fdOpen=!fdOpen; dirty=true; } else if(i===LIFT_HIT){ liftOpen=!liftOpen; dirty=true; } else if(i===BOOM_HIT){ boomOpen=!boomOpen; dirty=true; } else if(i===SLIDE_HIT||i===SLIDE2_HIT){ const q=slideGates.find(g=>g.hit.userData.i===i); q.on=!q.on; dirty=true; } else if(i===WALK_HIT){ walkOpen=!walkOpen; dirty=true; } else if(i===INV_HIT){ const q=invDoors[npPick]; q.open=!q.open; dirty=true; } else if(i===GD_HIT){ genDoor.open=!genDoor.open; dirty=true; } else if(i===G8_HIT){ const d=g8Door.D[npPick]; d.open=!d.open; if(d.open && !sv.on) g8Look(d); dirty=true; } else if(i===PG_HIT){ padGate.open=!padGate.open; dirty=true; } else if(i===MDB_HIT||i===MDB_HIT+1){ const d=mdbDoors[i-MDB_HIT]; d.open=!d.open; dirty=true; } else if(i>=0) select(i); }
 }
 listen(canvas, 'pointerup', up); listen(canvas, 'pointercancel', up);
 listen(canvas, 'contextmenu', e => e.preventDefault());
@@ -7614,7 +7620,7 @@ function frame(now){
   }
   { const d=genDoor, gd=(d.open||d.near()?1.5:0)-d.g.rotation.y;            // ประตูห้อง Generator
     if(gd){ d.g.rotation.y += Math.abs(gd)<.003||still ? gd : gd*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
-  if(g8Door.step(still)){ if(g8Door.k===0||g8Door.k===1) walker.stale(); dirty=true; renderer.shadowMap.needsUpdate=true; }                 // ประตูห้องเครื่องตู้ GEN No.8
+  if(g8Door.step(still)){ dirty=true; renderer.shadowMap.needsUpdate=true; }                 // ประตูห้องเครื่องตู้ GEN No.8
   { const d=padGate, gd=(d.open||d.near()?0:-Math.PI/2)-d.g.rotation.y;      // ประตูรั้วลานหม้อแปลง
     if(gd){ d.g.rotation.y += Math.abs(gd)<.003||still ? gd : gd*.09; dirty=renderer.shadowMap.needsUpdate=true; } }
   for(const d of mdbDoors){ const md=(d.open?d.s*1.45:0)-d.g.rotation.y;   // ประตูห้อง MDB
