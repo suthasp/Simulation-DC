@@ -7633,7 +7633,7 @@ function frame(now){
   if(show !== bldG.visible){ bldG.visible = parked.yard.visible = show; genMov.forEach(m => m.o.visible = show); entDoors.forEach(d => d.g.visible = show); genDoor.g.visible = show; padGate.g.visible = show; mdbDoors.forEach(d => d.g.visible = show); fdDoors.forEach(d => d.g.visible = show); liftDoors.forEach(d => { if(d.g) d.g.visible = show; }); renderer.shadowMap.needsUpdate = true; }
   rain.visible = wxNow.rain>0 && !inOff && !camIn;                                       // ฝนไม่ตกในอาคาร
   if(lampGlow.visible){ lampGlow.material.uniforms.h.value=candleU.h.value=headU.h.value=renderer.domElement.height; candleU.t.value=still?0:now/1000%1000; }
-  treeKit.update(camera.position, still?0:now/1000%1000); lawn.update(renderer, scene, camera, still?0:now/1000, svMeshes, bldG.visible);                                 // ใบไม้ไหวลม (ไม่ต้องคำนวณเงาใหม่: ทรงพุ่มแบบละเอียด/เบาใกล้เคียงกัน)
+  northCity.look(camera.position); treeKit.update(camera.position, still?0:now/1000%1000); lawn.update(renderer, scene, camera, still?0:now/1000, svMeshes, bldG.visible);                                 // ใบไม้ไหวลม (ไม่ต้องคำนวณเงาใหม่: ทรงพุ่มแบบละเอียด/เบาใกล้เคียงกัน)
   if(rain.visible){ rainU.t.value=still?0:now/1000%1000; rainU.c.value.copy(camera.position); }
   golfHead();
   renderer.render(scene,camera);

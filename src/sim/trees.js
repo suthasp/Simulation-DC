@@ -74,7 +74,8 @@ export function leafMaterial(){
 
 // ── ตัวสร้างรูปทรง ──
 class Plant {
-  constructor(hi, seed){ this.hi = hi; this.r = random(seed); this.P = []; this.N = []; this.U = []; this.C = []; this.L = []; this.I = []; }
+  constructor(hi, seed, lite){ this.hi = hi; this.lite = lite;   // lite = เบามากสำหรับระยะกลางบนมือถือ: ช่อใบน้อยแต่ใหญ่ ไม่มีกิ่ง
+    this.r = random(seed); this.P = []; this.N = []; this.U = []; this.C = []; this.L = []; this.I = []; }
   // แผ่นช่อใบ: โคนที่ p ชี้ไปทาง d ขนาด s (กว้าง s*w), nr = normal ของทรงพุ่ม, c = สี, mid = ยึดกลางแผ่น, sd = แกนข้างที่กำหนดเอง
   card(p, d, s, tile, nr, c, o = {}){
     const r = this.r, side = (o.sd ? o.sd.clone() : V(r(-1, 1), r(-1, 1), r(-1, 1)).cross(d)).normalize().multiplyScalar(s * (o.w || 1) / 2), b = this.P.length / 3, k0 = o.mid ? -.5 : -.06, u = r() < .5 ? 0 : 1;
@@ -103,9 +104,9 @@ function crown(k, lobes, from, o){
   const { hi, r } = k, mid = V(0, 0, 0); let lo = 1e9, top = -1e9; for(const [c, R] of lobes){ mid.add(c); lo = Math.min(lo, c.y - R); top = Math.max(top, c.y + R); } mid.multiplyScalar(1 / lobes.length); mid.y = lerp(lo, top, .38); let far = 0; for(const [c, R] of lobes) far = Math.max(far, c.distanceTo(mid) + R);
   const flat = o.flat || .78, sq = (c, R) => (p) => Math.hypot(p.x - c.x, (p.y - c.y) / flat, p.z - c.z) / R;
   lobes.forEach(([c, R], i) => {
-    const s = from(c, i), rl = o.limb * (.75 + .5 * R / lobes[0][1]), pts = k.limb(s, c, rl, rl * .3, hi ? 7 : 3, o.bark, o.sag ?? .1, hi ? 6 : 2);
+    const s = from(c, i), rl = o.limb * (.75 + .5 * R / lobes[0][1]), pts = k.lite ? null : k.limb(s, c, rl, rl * .3, hi ? 7 : 3, o.bark, o.sag ?? .1, hi ? 6 : 2);
     if(hi) for(let j = 0; j < 6; j++){ const a = r(0, TAU), e = c.clone().add(V(Math.cos(a) * R * .72, r(-.3, .65) * R, Math.sin(a) * R * .72)); k.limb(pts[3 + j % 3], e, rl * .32, rl * .08, 4, o.bark, .06, 3); }
-    const n = Math.round((hi ? o.n : o.n * .27) * (R / lobes[0][1]) ** 2), size = hi ? o.s : o.s * 1.95, inO = lobes.filter((_, j) => j !== i).map(([a, b]) => sq(a, b)), ln = r(.9, 1.1);
+    const n = Math.round((hi ? o.n : o.n * (k.lite ? .085 : .27)) * (R / lobes[0][1]) ** 2), size = hi ? o.s : o.s * (k.lite ? 3.1 : 1.95), inO = lobes.filter((_, j) => j !== i).map(([a, b]) => sq(a, b)), ln = r(.9, 1.1);
     for(let j = 0; j < n; j++){
       const d = V(r(-1, 1), r(-.85, 1), r(-1, 1)).normalize(), q = R * (hi ? lerp(.55, 1.06, Math.sqrt(r())) : lerp(.62, .92, r())), p = V(c.x + d.x * q, c.y + d.y * q * flat, c.z + d.z * q); if(inO.some((f) => f(p) < .62)) continue;
       const out = p.clone().sub(mid), dep = clamp(out.length() / far), yy = clamp((p.y - lo) / (top - lo)), ao = lerp(.36, 1.1, clamp(dep * .55 + yy * .35 + d.y * .22)) * ln * r(.88, 1.12); out.normalize();
