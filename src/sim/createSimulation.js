@@ -19,6 +19,7 @@ import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
 import { SA_SIZE, plantSolarRows, saCellCanvas, saSoilCanvas } from './solarArray';
 import { RSOL, roofRise, buildRoofSolar, rsCellCanvas, rsSheetCanvas, rsGrateCanvas, rsTrayCanvas } from './roofSolar';
+import { buildNorthCity } from './northCity';
 import { buildSouthRoof, rdLidCanvas, rdDuctCanvas, rdWallCanvas, rdFloorCanvas, rdRustPipeCanvas, rdDishCanvas, rdLogoCanvas } from './southRoof';
 import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
@@ -105,7 +106,7 @@ const RACK = {x:20.15, y:5, z:i => i===6 ? 26 : 32.4};
 renderer.toneMappingExposure = .8;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 scene.environmentIntensity = .8;          // ค่าเดียวกับ std() สำหรับวัสดุที่ยังไม่ได้ผูก envMap เอง (ดู syncEnv)
-scene.fog = new THREE.Fog(0xc3d5e6, 300, 1250);
+scene.fog = new THREE.Fog(0xc3d5e6, 450, 3300);
 const ANISO = renderer.capabilities.getMaxAnisotropy();
 
 // random แบบคงที่ ให้ฉากเหมือนเดิมทุกครั้ง
@@ -5170,7 +5171,6 @@ function canal(p){
   for(let x=-L+10+CR_OFF;x<L;x+=HWY_LP){ if(Math.abs(x-WB.u)<10) continue;
     cyl(g, M.galv, .09,8, x,4,CR_VP); bar(g, M.galv, V(x,7.9,CR_VP), V(x,8.2,CR_VP-CR_ARM), .05); span(g, M.white, x-.18,x+.18, 8.06,8.2, CR_VP-CR_ARM-.35,CR_VP-CR_ARM+.25);
     lampAt(g, x,8.04,CR_VP-CR_ARM, 16); if(Math.abs(x)>=HWY_LM) LAMPS[LAMPS.length-1].far=1; }
-  span(g, M.field, -L,L, -.5,-.06, r3,L);
   span(g, M.conc, -L,L, -.5,-.03, r3,r3+2.2);                                                        // ทางเท้าฝั่งเหนือ
   // ถนนเข้าหมู่บ้านต่อขึ้นไปบรรจบถนนเลียบคลอง และสะพานข้ามคลองไปถนนสายหลัก
   const vx=WCX-(VR.r1+VR.r2)/2, [bx]=toL(vx,0);
@@ -7360,6 +7360,8 @@ const heli = (() => { const PAD0=HELI_PAD.y;
     const on=(t%1.2)<.12; B[0].visible=on; B[1].visible=((t+.6)%1.2)<.12; heliSnd.step(q,t,rs); };
   step(0); return {g,step};
 })();
+// เมืองฝั่งเหนือของถนนรังสิต-นครนายก ตามแผนที่ (northCity.js)
+const northCity = buildNorthCity({std,tex,cv}, CN, (p,x,y,z) => { lampAt(p,x,y,z,0); LAMPS[LAMPS.length-1].far=1; }, treeKit.material(), [[HELI_PAD.x,HELI_PAD.z,42]]); scene.add(northCity.g); for(const [x,z,h] of northCity.near) treeKit.at('broad', x,z, h);
 scene.add(motos.build(carKit.vw)); const parked = carKit.build(); scene.add(...Object.values(parked), treeKit.build());   // รถจอด: yard = ลานจอดในโครงการ (ซ่อนพร้อมอาคาร), road = ร้านค้า/บ้าน/ริมถนน
 const lampGlow = (() => {
   const P=[], Z=[]; for(const q of LAMPS){ q.p.updateWorldMatrix(true,false); q.w=q.v.clone().applyMatrix4(q.p.matrixWorld); if(q.low===2) continue; P.push(q.w.x,q.w.y,q.w.z); Z.push(q.low?1.1:3.4, q.low?.05:.5); }   // low = 2: แสงจากป้าย ไม่มีดวงไฟ
@@ -7452,8 +7454,8 @@ function wxApply(){
   sun.intensity=LU*2.5*(1-.8*o.gry)*(1-.88*o.nt); sun.color.setHex(0xfff1da).lerp(new THREE.Color(0xffa860),o.dsk*.6).lerp(new THREE.Color(0x9fb8ff),o.nt);
   amb.intensity=LU*(.38+.3*o.gry)*(1-.62*o.nt); amb.color.setHex(0xffdcb4).lerp(new THREE.Color(0xc8d4e4),Math.max(o.gry,o.nt));
   renderer.toneMappingExposure=.8+.35*o.nt; carKit.night(o.nt);
-  lampU.lmA.value=1.5*ss(.25,.5,o.nt); lampGlow.visible=candleGlow.visible=nightOn=lampU.lmA.value>0; parkHL.visible=nightOn; driveYard(yardCar.clk); if(still){ roadDrive.step(0); hwyDrive.step(0); heli.step(0); } carTube.emissiveIntensity=1.6*lampU.lmA.value; for(const m of SIGNLIT) m.emissiveIntensity=.8*lampU.lmA.value;                 // ไฟถนนติดหลังดวงอาทิตย์ตก ดับตอนเช้า
-  const h=Math.max(fg, R*.45); scene.fog.near=300-285*h; scene.fog.far=1250-1000*h;
+  lampU.lmA.value=1.5*ss(.25,.5,o.nt); lampGlow.visible=candleGlow.visible=nightOn=lampU.lmA.value>0; parkHL.visible=nightOn; driveYard(yardCar.clk); if(still){ roadDrive.step(0); hwyDrive.step(0); heli.step(0); } carTube.emissiveIntensity=1.6*lampU.lmA.value; northCity.night(lampU.lmA.value); for(const m of SIGNLIT) m.emissiveIntensity=.8*lampU.lmA.value;                 // ไฟถนนติดหลังดวงอาทิตย์ตก ดับตอนเช้า
+  const h=Math.max(fg, R*.45); scene.fog.near=450-435*h; scene.fog.far=3300-3050*h;
   lampGlow.material.uniforms.n.value=scene.fog.near; lampGlow.material.uniforms.f.value=scene.fog.far;
   wxNow.rain=R; rainU.a.value=(.25+.35*R)*(1-.45*o.nt); rain.geometry.setDrawRange(0, Math.round(3200*(.3+.7*R))*2);
   dirty=true;

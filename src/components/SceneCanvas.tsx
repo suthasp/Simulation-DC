@@ -3,7 +3,7 @@
 import { Canvas } from '@react-three/fiber';
 import { Simulation, type SceneProps } from './Simulation';
 
-const CAMERA = { fov: 48, near: 0.1, far: 1800 };
+const CAMERA = { fov: 48, near: 0.1, far: 5200 };
 const GL = { antialias: true, alpha: false };
 const DPR: [number, number] = [1, 2];
 
