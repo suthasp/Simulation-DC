@@ -3949,7 +3949,7 @@ function village(p){
   for(let r=0;r<3;r++) for(let c=0;c<5;c++) house(44+c*13+rnd(-1,1),-30-r*21,c%2?Math.PI/2:0,1.2);
   // หมู่บ้านหลังกำแพงด้านข้าง: ถนนเลียบกำแพง แล้วบ้านเรียงแถว หันหน้าเข้าถนนซอย
   span(p, M.grass, EW+.2,EW+1.4, -.3,.04, -11.8,126); span(p, M.soi, EW+1.4,EW+7, -.3,0, -11.8,15); span(p, M.soi, EW+1.4,EW+7, -.3,0, 37,43);   // เว้นช่วงบล็อกทาวน์เฮาส์หันหลังชนกัน
-  for(let k=0;k<3;k++) span(p, M.soi, k<2?EW+7:EW+24,130, -.3,0, 9+k*28,15+k*28);
+  for(let k=0;k<3;k++) span(p, M.soi, k<2?EW+7:EW+24,[171,169,166][k], -.3,0, 9+k*28,15+k*28);   // ยาวไปบรรจบถนนใหญ่ของเมืองฝั่งตะวันตก
   for(let k=0;k<3;k++) for(let c=0;c<7;c++) for(const side of [-1,1]){
     const z=12+k*28+side*9.5; if(c<2 && z>40) continue;                    // ชิดกำแพงเป็นทาวน์เฮาส์และบ้านสวน
     if(c<2 && z>20 && z<32){ rnd(); rnd(); continue; }                       // บล็อกนี้เปลี่ยนเป็นทาวน์เฮาส์หันหลังชนกัน (คงลำดับสุ่มสีบ้านหลังอื่น)
@@ -5142,7 +5142,12 @@ function canal(p){
   const L=800, asphalt=std(0x55585a,.9,0,gHard,8), bank=std(0x7a7458,1,0,gHard,6), rev=std(0x9d9a90,.9,0,gHard,4);
   const water=std(0x4f6f5c,.12,.25); water.userData.noCast=true;
   // พื้นทุ่งสองฝั่งคลอง
-{ const o=prism(g, M.field, NM_KEEP.map(([x,z],i,A)=>{ const e=i===0||i===A.length-1, [u,v]=toL(x, e?canalEdgeZ(x):z); return [u,-v]; }), -.5,-.06); o.position.set(0,-.5,0); o.rotation.x=-Math.PI/2; }   // เฉพาะในกรอบฉากเดิม รอบนอกเป็นเมืองตามแผนที่ (northCity.js)
+{ const KP=NM_KEEP.map(([x,z],i,A)=>new THREE.Vector2(x, i===0||i===A.length-1?canalEdgeZ(x):z)), EM=lawn.dress(std(0xffffff,1,0),1), base=EM.onBeforeCompile, n=KP.length;
+  // ขอบหญ้าจางหายเข้ากับผิวดินของเมือง: จางเฉพาะขอบที่ติดเมือง ขอบริมคลองคมเหมือนเดิม
+  EM.blending=THREE.CustomBlending; EM.blendSrcAlpha=THREE.ZeroFactor; EM.blendDstAlpha=THREE.OneFactor;
+  EM.onBeforeCompile=s=>{ base(s); s.uniforms.kEd={value:KP}; s.fragmentShader=s.fragmentShader.replace('#include <common>',`uniform vec2 kEd[${n}];\n#include <common>`).replace('#include <opaque_fragment>',`#include <opaque_fragment>
+    { vec2 p=vLw.xz; float d=1e4; for(int i=0;i<${n-1};i++){ vec2 a=kEd[i], e=kEd[i+1]-a; d=min(d,distance(p,a+e*clamp(dot(p-a,e)/dot(e,e),0.,1.))); } gl_FragColor.a=smoothstep(.5,17.,d+(ln(p*.13)-.5)*9.*smoothstep(0.,6.,d)); }`); }; EM.onBeforeCompile.key='lawnEdge';
+  const o=prism(g, EM, KP.map(q=>{ const [u,v]=toL(q.x,q.y); return [u,-v]; }), -.5,-.06); o.position.set(0,-.5,0); o.rotation.x=-Math.PI/2; }   // เฉพาะในกรอบฉากเดิม รอบนอกเป็นเมืองตามแผนที่ (northCity.js)
   // ถนนเลียบคลองฝั่งใต้ (กว้าง 6 ม.) และไหล่ทางหญ้า
   span(g, asphalt, -L,L, -.5,-.055, -hw-6.5,-hw-.5);                                                  // ผิวลาดยางแบบรูปถ่าย
   for(let x=-L;x<L;x+=6) span(g, M.paint, x,x+3, -.055,-.035, -hw-3.56,-hw-3.44);                   // เส้นประกึ่งกลางสีขาว
