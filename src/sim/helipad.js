@@ -24,7 +24,7 @@ export const padCanvas = (cv) => cv(2048, 2048, (c, w) => {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eceae2'; g.font = `700 ${.95 * k}px Arial, sans-serif`; g.fillText('TOC-RST', w / 2, X(8.15)); g.fillStyle = '#b32a22'; g.font = `700 ${.9 * k}px Arial, sans-serif`; g.fillText('1.5t', X(7.6), X(-7.95)); g.strokeStyle = '#eceae2'; g.lineWidth = .08 * k; g.strokeRect(X(6.55), X(-8.5), 2.1 * k, 1.1 * k);
     g.globalCompositeOperation = 'destination-out'; for(let i = 0; i < 15000; i++){ const x = r() * w, y = r() * w, s = r(); g.fillStyle = `rgba(0,0,0,${.15 + r() * .6})`; g.beginPath(); g.ellipse(x, y, .8 + s * s * 7, .6 + s * s * 3, r() * 3, 0, 7); g.fill(); } for(let i = 0; i < 90; i++) blot(g, r() * w, r() * w, 30 + r() * 120, .15 + r() * .4, '0,0,0');
     for(let i = 0; i < 1300; i++){ g.strokeStyle = `rgba(0,0,0,${.1 + r() * .4})`; g.lineWidth = .8 + r() * 1.6; const y = r() * w, x = r() * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20 + r() * 130, y + (r() - .5) * 3); g.stroke(); } });
-  c.globalAlpha = .93; c.drawImage(paint, 0, 0); c.globalAlpha = 1;
+  c.globalAlpha = .93; c.drawImage(paint, 0, 0, w, w); c.globalAlpha = 1;
   // รอยต่อแผ่นอุดยาง รอยร้าวฝอย
   for(const m of [-5, 0, 5]) for(const v of [0, 1]){ c.fillStyle = 'rgba(28,27,25,.88)'; const p = X(m) - 1.6; v ? c.fillRect(p, 0, 3.2, w) : c.fillRect(0, p, w, 3.2); c.fillStyle = 'rgba(225,220,208,.2)'; v ? c.fillRect(p + 4, 0, 2, w) : c.fillRect(0, p + 4, w, 2); }
   for(let i = 0; i < 9; i++){ let x = r() * w, y = r() * w, a = r() * 6.3; c.strokeStyle = 'rgba(32,30,27,.6)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); for(let j = 0; j < 26; j++){ a += (r() - .5) * .9; x += Math.cos(a) * 13; y += Math.sin(a) * 13; c.lineTo(x, y); } c.stroke(); }

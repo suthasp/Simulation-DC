@@ -24,6 +24,7 @@ import { NM_KEEP } from './northMap';
 import { buildSouthRoof, rdLidCanvas, rdDuctCanvas, rdWallCanvas, rdFloorCanvas, rdRustPipeCanvas, rdDishCanvas, rdLogoCanvas } from './southRoof';
 import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { buildFrontFence, frontMats, FF } from './frontFence';
+import { LITE, VOID, finishLite, slim, squeeze, track, wantsUV } from './lite';
 import { buildLaundry, laundryMats, LN } from './laundry';
 import { buildTemfah, temfahMats, mainRoof } from './temfah';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
@@ -127,7 +128,7 @@ const SKY0 = {cov:.5, gry:0, nt:0, dsk:0, side:1};                       // ท�
 const envMats = new Set();
 const syncEnv = () => { for(const m of envMats) m.envMap = scene.environment; };
 const drawSky = (function sky(){
-  const rt = new THREE.WebGLRenderTarget(4096, 2048, {depthBuffer:false, generateMipmaps:false});
+  const rt = new THREE.WebGLRenderTarget(LITE?2048:4096, LITE?1024:2048, {depthBuffer:false, generateMipmaps:false});
   rt.texture.colorSpace = THREE.SRGBColorSpace;
   const uni = {cov:{value:.5}, gry:{value:0}, nt:{value:0}, dsk:{value:0}, side:{value:1}, hz:{value:new THREE.Vector3()}};
   const mat = new THREE.ShaderMaterial({
@@ -190,7 +191,7 @@ yield .06;
 const sun = new THREE.DirectionalLight(0xfff1da, 2.5*LU);
 sun.position.set(12, 27, 19); sun.target.position.set(-5, 0, -1);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.set(LITE?2048:4096, LITE?2048:4096);
 Object.assign(sun.shadow.camera, {left:-44, right:44, top:32, bottom:-38, near:-40, far:80});   // กว้างพอเมื่อแสงแดดเปลี่ยนทิศตามเวลาจริง
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025;
 const amb = new THREE.AmbientLight(0xffdcb4, .38*LU);
@@ -235,9 +236,9 @@ const skyBody = (() => {
 // ══════════════════════════════════════════════════
 //  TEXTURES & MATERIALS
 // ══════════════════════════════════════════════════
-function cv(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+function cv(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return draw.length ? squeeze(c) : c; }   // draw ว่าง = ผู้เรียกวาดเองทีหลัง ยังย่อไม่ได้ (lite.js)
 function tex(c, repeat){
-  const t = new THREE.CanvasTexture(c);
+  const t = track(new THREE.CanvasTexture(c));
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
   if(repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
@@ -448,11 +449,11 @@ function bake(root){
   for(const o of ppl){ o.matrixWorld.decompose(o.position,o.quaternion,o.scale); o.parent.remove(o); out.add(o); }
   root.traverse(o => { if(o.isMesh){ if(!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
   by.forEach((list, mat) => {
-    const gs = list.map(o => (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld));
-    const cnt = gs.map(g => g.attributes.position.count), n = cnt.reduce((s,c) => s + c, 0);
+    const cnt = list.map(({geometry:g}) => (g.index || g.attributes.position).count), n = cnt.reduce((s,c) => s + c, 0);
     const P = new Float32Array(n*3), N = new Float32Array(n*3), U = new Float32Array(n*2);
+    const C = mat.vertexColors && list.every(o => o.geometry.attributes.color) ? new Float32Array(n*3) : null;          // เงาตามซอกที่อบไว้ (gen8Engine.js)
     let k = 0;
-    gs.forEach(g => { P.set(g.attributes.position.array, k*3); N.set(g.attributes.normal.array, k*3); U.set(g.attributes.uv.array, k*2); k += g.attributes.position.count; g.dispose(); });
+    list.forEach((o,i) => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); P.set(g.attributes.position.array, k*3); N.set(g.attributes.normal.array, k*3); U.set(g.attributes.uv.array, k*2); if(C) C.set(g.attributes.color.array, k*3); k += cnt[i]; g.dispose(); if(LITE && cnt[i]>36) o.geometry = VOID; });
     const s = mat.userData.uv;
     if(s) for(let i=0;i<n;i+=3){           // ปูลายตามขนาดจริง แยกตามทิศของผิว
       const ax=Math.abs(N[i*3]), ay=Math.abs(N[i*3+1]), az=Math.abs(N[i*3+2]);
@@ -465,15 +466,15 @@ function bake(root){
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P,3));
     g.setAttribute('normal', new THREE.BufferAttribute(N,3));
-    g.setAttribute('uv', new THREE.BufferAttribute(U,2));
-    if(mat.vertexColors && gs.every(q => q.attributes.color)){ const C=new Float32Array(n*3); let j=0; for(const q of gs){ C.set(q.attributes.color.array,j); j+=q.attributes.color.array.length; } g.setAttribute('color', new THREE.BufferAttribute(C,3)); }   // เงาตามซอกที่อบไว้ (gen8Engine.js)
+    if(!LITE || wantsUV(mat)) g.setAttribute('uv', new THREE.BufferAttribute(U,2));
+    if(C) g.setAttribute('color', new THREE.BufferAttribute(C,3));
     if(mat.userData.win){ const {p,k:wk,cool}=mat.userData.win, A=new Float32Array(n*3); let i=0;             // win = (ความสว่าง, โทนสี, บานใหญ่ 0/1)
       const ha=(a,b,c,d)=>{ const v=Math.sin(a*12.9898+b*78.233+c*37.719+d*11.13)*43758.5453; return v-Math.floor(v); };
       cnt.forEach(c => { let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9; for(let j=i;j<i+c;j++){ const x=P[j*3],y=P[j*3+1],z=P[j*3+2]; x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z); }
         const X=Math.round((x0+x1)*5), Y=Math.round((y0+y1)*5), Z=Math.round((z0+z1)*5), ar=(y1-y0)*Math.hypot(x1-x0,z1-z0), big=ar>14, on=ar>.25 && (big||ha(X,Y,Z,1)<p);
         const b=on?wk*(.6+.5*ha(X,Y,Z,2)):0, t=Math.min(1,Math.max(0,cool+(ha(X,Y,Z,3)-.5)*.5)); for(let j=i;j<i+c;j++){ A[j*3]=b; A[j*3+1]=t; A[j*3+2]=big?1:0; } i+=c; });
       g.setAttribute('win', new THREE.BufferAttribute(A,3)); }
-    const o = new THREE.Mesh(g, mat);
+    const o = new THREE.Mesh(slim(g), mat);
     o.castShadow = !mat.userData.noCast; o.receiveShadow = true; out.add(o);
   });
   scene.add(out); return out;
@@ -4826,7 +4827,7 @@ function royalStand(){
     else { const c=q.createRadialGradient(x+a/2,y+b*.42,20,x+a/2,y+b/2,b*.62); c.addColorStop(0,'#fffbe9'); c.addColorStop(1,'#ecd28a'); q.fillStyle=c; q.fillRect(x,y,a,b); }
     q.fillStyle='#d9ab3c'; q.fillRect(0,h-150,w,10); q.fillStyle='#1d3f7c'; q.fillRect(0,h-140,w,140); };
   paint(null); const fm=decal(g, face, 1.38,2.01, 0,3.015,-.09).material;
-  if(PORTRAIT){ const im=new Image(); im.onload=()=>{ paint(im); fm.map.needsUpdate=true; dirty=true; }; im.src=PORTRAIT; }
+  if(PORTRAIT){ fm.map.userData.live=true; const im=new Image(); im.onload=()=>{ paint(im); fm.map.needsUpdate=true; dirty=true; }; im.src=PORTRAIT; }
   for(const s of [-1,1]){ span(g, gold, s*.72-.04,s*.72+.04, 1.98,4.05, -.12,-.04); cyl(g, gold, .06,.16, s*.72,4.2,-.08,'',.01); }
   // พานพุ่มทอง-เงิน และแจกันดอกไม้
   for(const [x,m] of [[-.42,gold],[.42,silver]]){ cyl(g, m, .1,.1, x,2.03,.08,'',.045); cyl(g, m, .05,.05, x,2.1,.08,'',.12); cyl(g, m, .115,.3, x,2.27,.08,'',.015); }
@@ -6432,7 +6433,7 @@ function drawLed(g, w, h, t){
   } });
 }
 const temps = TR.map((tr,i) => {
-  const c = cv(256,128,()=>{}), map = tex(c);
+  const c = cv(256,128,()=>{}), map = tex(c); map.userData.live = true;
   const o = new THREE.Mesh(new THREE.PlaneGeometry(.206,.103), new THREE.MeshBasicMaterial({map, toneMapped:false}));
   if(i<6) o.position.set(trX(i)-(i<4?1.35:1.75), PLINTH+1.06, 1.72+.1405);
   else { o.position.set(RACK.x+DX+.398, 1.66, RACK.z(i)+DZ+2.5); o.rotation.y = Math.PI/2; }
@@ -7314,7 +7315,7 @@ const lampGlow = (() => {
     for(const {w:o,R,low,far} of LAMPS){ if(far) continue; const x=(o.x-LMAP.x)*k, y=(o.z-LMAP.z)*k, q=g.createRadialGradient(x,y,0,x,y,R*k);
       for(const [t,a] of [[0,200],[.2,170],[.4,105],[.6,48],[.8,14],[1,0]]) q.addColorStop(t, low?`rgb(0,${a*.6|0},0)`:`rgb(${a},0,0)`);   // แดง = โคมสูง, เขียว = โคมใต้หลังคา
       g.fillStyle=q; g.fillRect(x-R*k,y-R*k,2*R*k,2*R*k); } }));
-  const t=lampU.lmT.value; t.flipY=false; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter;
+  const t=lampU.lmT.value; track(t); t.flipY=false; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter;
   const patch = sh => { Object.assign(sh.uniforms, lampU, {lmI:IN_U, hlP:headU.hlP, hlD:headU.hlD});
     sh.vertexShader = sh.vertexShader.replace('#include <common>',`#include <common>
       varying vec3 vLm;
@@ -7590,6 +7591,7 @@ function aimCamera(){
 }
 // เตรียมการ์ดจอก่อนภาพแรก: คอมไพล์ shader แบบขนาน แล้ววาดทีละส่วนเพื่อส่ง geometry/texture ขึ้นการ์ดจอ (หน้าจอไม่ค้างยาว และรู้ % จริง)
 function* warmUp(){
+  finishLite(scene, renderer, signal);
   aimCamera(); camera.updateMatrixWorld();
   yield .52;
   renderer.compile(scene, camera);

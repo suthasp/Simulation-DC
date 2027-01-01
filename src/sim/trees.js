@@ -2,6 +2,7 @@
 //   ลำต้นและกิ่งเป็นท่อเรียวมีเปลือกไม้ ใบเป็นแผ่นช่อใบจากภาพรวมแผ่นเดียว ทั้งหมดใช้วัสดุเดียว
 //   แต่ละแบบมีแบบละเอียด (ใกล้กล้อง) และแบบเบา (ไกล) วางซ้ำด้วย InstancedMesh
 import * as THREE from 'three';
+import { liteData } from './lite';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -43,7 +44,7 @@ function atlas(){
   for(let t = 0; t < 8; t++){ const x0 = t % 4 * TILE, y0 = (t >> 2) * TILE, s = [0, 0, 0]; let n = 0; for(let y = 0; y < TILE; y += 3) for(let x = 0; x < TILE; x += 3){ const i = ((y0 + y) * AW + x0 + x) * 4; if(d[i + 3] > 200){ n++; for(let k = 0; k < 3; k++) s[k] += d[i + k]; } }
     for(let y = 0; y < TILE; y++) for(let x = 0; x < TILE; x++){ const i = ((y0 + y) * AW + x0 + x) * 4; if(d[i + 3] < 40) for(let k = 0; k < 3; k++) d[i + k] = s[k] / n; } }
   const flip = new Uint8Array(d.length), row = AW * 4; for(let y = 0; y < AH; y++) flip.set(d.subarray(y * row, y * row + row), (AH - 1 - y) * row);
-  const m = new THREE.DataTexture(flip, AW, AH, THREE.RGBAFormat); m.colorSpace = THREE.SRGBColorSpace; m.generateMipmaps = true; m.minFilter = THREE.LinearMipmapLinearFilter; m.magFilter = THREE.LinearFilter; m.anisotropy = 4; m.needsUpdate = true; return m;
+  const m = new THREE.DataTexture(flip, AW, AH, THREE.RGBAFormat); m.colorSpace = THREE.SRGBColorSpace; m.generateMipmaps = true; m.minFilter = THREE.LinearMipmapLinearFilter; m.magFilter = THREE.LinearFilter; m.anisotropy = 4; m.needsUpdate = true; return liteData(m);
 }
 
 const wind = { value: 0 };

@@ -1,13 +1,14 @@
 // ผิวถนนและลานปูนทั้งโครงการ: ปูนปัดลายไม้กวาด คราบดำ รอยร้าว รอยน้ำมัน รอยล้อ / ยางมะตอยเห็นเม็ดหิน รอยปะ / หินคลุก / สีจราจรซีดลอก
 //   คำนวณจากพิกัดโลก ลายจึงไม่ซ้ำและต่อเนื่องข้ามแผ่น  ใช้เฉพาะหน้าที่หงายขึ้น ผนังและหลังคาที่ใช้วัสดุเดียวกันคงเดิม
 import * as THREE from 'three';
+import { liteData } from './lite';
 
 const seq = (s) => { const f = (lo = 0, hi = 1) => { s = (s * 16807) % 2147483647; return lo + (hi - lo) * s / 2147483647; }; f(); return f; };   // สุ่มของตัวเอง ไม่กระทบลำดับสุ่มของฉาก
 const W = 1024;
 /** รวมภาพขาวดำ 3 ภาพเป็นช่องสี R G B ของ texture เดียว (ปูซ้ำได้) */
 function pack(aniso, ...draw){
   const D = new Uint8Array(W * W * 4).fill(255); draw.forEach((f, k) => { const c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d', { willReadFrequently: true }); f(g); const q = g.getImageData(0, 0, W, W).data; for(let i = 0; i < q.length; i += 4) D[i + k] = q[i]; });
-  const t = new THREE.DataTexture(D, W, W, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(D, W, W, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return liteData(t);
 }
 const fill = (g, v) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, 0, W, W); };
 const wrap = (x, y, R, f) => { for(const X of x < R ? [x, x + W] : x > W - R ? [x, x - W] : [x]) for(const Y of y < R ? [y, y + W] : y > W - R ? [y, y - W] : [y]) f(X, Y); };
