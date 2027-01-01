@@ -44,7 +44,7 @@ export function frontMats({ cv, tex, std }){
 }
 
 /* ── ใบไม้ (สีในจุดยอด) ── */
-class Leaves { constructor(){ this.P = []; this.N = []; this.C = []; }
+export class Leaves { constructor(){ this.P = []; this.N = []; this.C = []; }
   /** ใบเดี่ยวพับกลาง: จุดโคน p ทิศปลาย d ทิศหน้าใบ n ยาว L กว้าง w */
   add(p, d, n, L, w, c){ const s = d.clone().cross(n).normalize(), up = n.clone().multiplyScalar(w * .22), t = p.clone().addScaledVector(d, L), m = p.clone().addScaledVector(d, L * .45), a = m.clone().addScaledVector(s, w / 2).add(up), b = m.clone().addScaledVector(s, -w / 2).add(up); for(const [x, y, z, k] of [[p, a, t, 1], [p, t, b, .84]]) for(const q of [x, y, z]){ this.P.push(q.x, q.y, q.z); this.N.push(n.x, n.y, n.z); this.C.push(c[0] * k, c[1] * k, c[2] * k); } }
   mesh(mat){ const g = new THREE.BufferGeometry(); for(const [k, a] of [['position', this.P], ['normal', this.N], ['color', this.C]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.castShadow = true; o.userData.noHit = true; return o; } }
