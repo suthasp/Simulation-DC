@@ -32,7 +32,7 @@ const KIND = { a7a59c: 0, '8d8a81': 0, b4b1a9: 0, a9a69d: 0, b3ab9a: 0, b9b5ab: 
  * village = [cx, cz, รัศมีกลางถนน] ถนนเข้าหมู่บ้าน, canal = [z, มุม, ครึ่งกว้าง]
  */
 export function dressPaving(scene, aniso, { yard, front, village, canal }){
-  const A = { value: pack(aniso, grain, broom, crack) }, C = { value: pack(aniso, stones, chips, drops) }, f = (v) => { const s = v.toFixed(3); return v < 0 ? `(${s})` : s; }, seen = new Set(), done = [];
+  const A = { value: pack(aniso, grain, broom, crack) }, C = { value: pack(aniso, stones, chips, drops) }, f = (v) => { const s = v.toFixed(3); return v < 0 ? `(${s})` : s; }, seen = new Set();
   const [cz, ca, hw] = canal, r0 = hw + 3, lw = 11 / 3, HEAD = `varying vec3 vPv, vPn; uniform sampler2D pA, pC; uniform float pK, pG;
     float qh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     float qn(vec2 p){ vec2 i=floor(p), u=fract(p); u=u*u*(3.-2.*u); return mix(mix(qh(i),qh(i+vec2(1.,0.)),u.x),mix(qh(i+vec2(0.,1.)),qh(i+1.),u.x),u.y); }
@@ -60,11 +60,13 @@ export function dressPaving(scene, aniso, { yard, front, village, canal }){
       else if(pK<2.5){ float s=mix(texture2D(pC,p*.7).r,texture2D(pC,mat2(.8,.6,-.6,.8)*p*.47+.3).r,smoothstep(.35,.65,qn(p*.9))); n=(.1+1.35*s*s)*(.7+.5*a)*(.8+.4*c); t=mix(vec3(1.06,1.,.9),vec3(.94,.97,1.02),qn(p*13.)); t*=mix(vec3(1.),vec3(.86,.8,.68),smoothstep(.5,.72,qf(p*.27+33.))); }
       else { float w=smoothstep(.45,.62,qn(p*7.)*.34+fine.r*.36+qf(p*.9+15.)*.42); base=mix(diffuse*.86,vPv.y<-.015?vec3(.085,.09,.092):vec3(.23,.226,.2),w*.85); n=(.8+.2*b)*(1.+(fine.r-.5)*.25); t=mix(vec3(1.),vec3(.7,.68,.64),exp(-tr.x*tr.x*16.)*.5); }
       diffuseColor.rgb=mix(diffuseColor.rgb,base*t*n,up); } }`;
-  scene.traverse((o) => { for(const m of o.material ? [].concat(o.material) : []){ if(seen.has(m)) continue; seen.add(m); if(!m.isMeshStandardMaterial || m.transparent || m.roughness < .8 || Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) continue; const h = m.color.clone().convertLinearToSRGB().getHexString(), K = KIND[h]; if(K === undefined || !m.map) continue; done.push(m);
-    const uK = { value: K }, uG = { value: h === 'a7a59c' ? 1 : 0 };
+  /** ใส่ผิวถนนให้วัสดุหนึ่งชิ้น K = ชนิดผิว (ดู KIND), G = ลานในโครงการ */
+  const paint = (m, K, G = 0) => { const uK = { value: K }, uG = { value: G };
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { pA: A, pC: C, pK: uK, pG: uG }); s.vertexShader = s.vertexShader.replace('#include <common>', 'varying vec3 vPv, vPn;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPv=(modelMatrix*vec4(position,1.)).xyz; vPn=normalize(mat3(modelMatrix)*normal);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', HEAD + '\n#include <common>').replace('#include <map_fragment>', MAP).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float fd=distance(cameraPosition,vPv), up=pUp()*(1.-smoothstep(5.,16.,fd)); if(up>0.&&pK<2.5){ vec2 p=vPv.xz; float h=pH(p); vec2 g=vec2(pH(p+vec2(.004,0.))-h,pH(p+vec2(0.,.004))-h); normal=normalize(normal+(viewMatrix*vec4(-g.x,0.,-g.y,0.)).xyz*up*.55); } }`); };
-    m.onBeforeCompile.key = 'pave'; } });
-  return done;
+    m.onBeforeCompile.key = 'pave'; return m; };
+  scene.traverse((o) => { for(const m of o.material ? [].concat(o.material) : []){ if(seen.has(m)) continue; seen.add(m); if(!m.isMeshStandardMaterial || m.transparent || m.roughness < .8 || Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) continue; const h = m.color.clone().convertLinearToSRGB().getHexString(), K = KIND[h]; if(K === undefined || !m.map) continue;
+    paint(m, K, h === 'a7a59c' ? 1 : 0); } });
+  return paint;
 }

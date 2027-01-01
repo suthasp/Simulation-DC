@@ -49,9 +49,34 @@ export const ncSlabCanvas = (cv) => cv(1024, 512, (c, w, h) => { const r = ncSeq
 /** หลังคา: ลอนกระเบื้องและคราบ */
 export const ncRoofCanvas = (cv) => cv(512, 512, (c, w, h) => { const r = ncSeq(7304); c.fillStyle = '#eceae6'; c.fillRect(0, 0, w, h); for(let x = 0; x < w; x += 16){ c.fillStyle = 'rgba(40,38,36,.26)'; c.fillRect(x, 0, 5, h); } for(let y = 0; y < h; y += 64){ c.fillStyle = 'rgba(40,38,36,.2)'; c.fillRect(0, y, w, 4); }
   for(let i = 0; i < 130; i++){ c.fillStyle = `rgba(${r() < .5 ? '52,46,40' : '240,236,228'},${r(.04, .13)})`; c.fillRect(r(0, w), r(-40, h), r(8, 50), r(30, 160)); } });
-/** หน้าตัดถนนสายหลักช่วงต่อออกไปไกล (v = 16..43.2 ม. ซ้ำทุก 12 ม.) */
-export const ncHwyCanvas = (cv) => cv(256, 1024, (c, w, h) => { const k = h / 27.2, f = (a, b, col, x = 0, d = w) => { c.fillStyle = col; c.fillRect(x, h - (b - 16) * k, d, (b - a) * k); }; f(16, 43.2, '#5a5d5f'); f(27, 30, '#66743a'); for(const z of [27, 29.8]) f(z, z + .2, '#b9b6ae'); f(41, 43.2, '#aaa79f');
-  for(const a of [16, 30]){ for(const z of [a + .4, a + 10.6]) f(z - .09, z + .09, '#d8d8d2'); for(const t of [1, 2]) f(a + t * 11 / 3 - .08, a + t * 11 / 3 + .08, '#d8d8d2', 0, w / 3); } });
+/** ผิวถนนในเมืองต่อจาก pave.js  uv = [ระยะจากกลางถนน, ระยะตามถนน] ม., สี = [ครึ่งกว้าง/16, ชนิดเส้นจราจร/8, สุ่ม]
+ *  ชนิด 0 ไม่มีเส้น, 1 ถนนรอง, 2 ถนนเมน, 3 ถนนใหญ่เส้นคู่เหลือง, 4 ซอยในหมู่บ้าน (ฝาท่อสองข้าง), 5 ทางด่วนทิศเดียว, 7 หัวมนและปากทาง */
+const ncRoad = (m, key, { soft = 0, conc = 0, track = 0, deck = 0 } = {}) => { const base = m.onBeforeCompile; m.vertexColors = true; if(!deck) m.blending = THREE.CustomBlending, m.blendSrcAlpha = THREE.ZeroFactor, m.blendDstAlpha = THREE.OneFactor;
+  m.onBeforeCompile = (s) => { base(s); s.vertexShader = s.vertexShader.replace('#include <common>', 'varying vec2 vRu;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRu=uv;');
+    if(deck) s.fragmentShader = s.fragmentShader.replace('(pK<.5?1.-smoothstep(.62,.7,vPv.y):1.)', '1.').replace(/float pUp\(\)\{[^}]*\}/, 'float pUp(){ return 1.; }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `varying vec2 vRu; float rA=1.;
+      float rl(float d, float w){ float f=max(fwidth(vRu.x),.004); return clamp((w-d)/f+.5,0.,1.)*min(1.,2.*w/f+.25); }   // เส้นจราจรครึ่งกว้าง w
+      float rd(float s, float len, float per){ float f=max(fwidth(s),.004), k=abs(mod(s,per)-len*.5); return mix(clamp((len*.5-k)/f+.5,0.,1.),len/per,smoothstep(per*.3,per,f)); }
+      #include <common>`).replace('#include <color_fragment>', `{ vec2 p=vPv.xz; float x=vRu.x, ax=abs(x), sv=vRu.y, hw=vColor.r*16., ty=floor(vColor.g*8.+.5), sd=vColor.b*97., e=hw-ax, fd=distance(cameraPosition,vPv), na=qf(p*.9+3.), nb=qn(p*3.7), nc=qf(p*.13+50.);
+      ${soft ? `rA=smoothstep(.05,1.15,e+(na-.5)*1.5+(nb-.5)*.4); diffuseColor.rgb*=mix(vec3(1.02,.92,.72),vec3(.8,.86,.5),smoothstep(.42,.66,na));`
+      : track ? `rA=smoothstep(0.,.5,e+(na-.5)*.9)*mix(1.,.25+.5*nb,exp(-ax*ax*9.)*smoothstep(.3,.6,nc+.1)); diffuseColor.rgb*=vec3(1.12,.94,.7)*(1.-.28*exp(-pow(abs(ax-.8)/.28,2.)));`
+      : `${deck ? '' : `rA=smoothstep(0.,.1,e+(nb-.5)*${conc ? '.05' : '.3'}-.04);`}
+      diffuseColor.rgb*=(.9+.2*nc)*(.94+.12*fract(sd));
+      if(ty<6.5){ float two=step(2.6,hw), lc=ty>4.5?(hw>6.?abs(mod(x+5.4,3.6)-1.8):hw>4.5?abs(ax-1.8):ax):ty>2.5?abs(abs(ax-hw*.5)-hw*.22):abs(ax-hw*.5*two), tk=abs(lc-.78);
+        diffuseColor.rgb*=1.${conc ? '-.2' : '+.13'}*exp(-tk*tk*10.)*(.4+na); diffuseColor.rgb*=1.-.26*exp(-lc*lc*7.)*(.25+.9*nc);
+        ${conc ? `float js=abs(mod(sv+1.5,6.)-3.), fj=max(fwidth(sv),.01); diffuseColor.rgb*=.9+.2*qh(vec2(floor((sv+1.5)/6.),sd)+step(0.,x)*3.); diffuseColor.rgb*=1.-.55*clamp((.018-js)/fj+.5,0.,1.)*(1.-smoothstep(30.,120.,fd)); diffuseColor.rgb*=1.-.45*rl(ax,.012)*two*(1.-smoothstep(30.,120.,fd));
+        if(ty>3.5){ float g=e-.28; if(abs(g)<.24){ float q=abs(mod(sv,1.)-.5); diffuseColor.rgb*=.86*(1.-.6*smoothstep(.47,.49,q)*(1.-smoothstep(25.,90.,fd)))*(1.-.5*smoothstep(.2,.24,abs(g))); } }`
+        : `float cell=floor(sv/46.), hh=qh(vec2(cell,sd)), yy=fract(sv/46.); if(hh>.62&&ty<4.5){ float b=abs(x-hw*(.15+.5*fract(hh*13.)))-.55; diffuseColor.rgb*=1.-.3*(1.-smoothstep(0.,.06,b))*step(.08,yy)*step(yy,.3+.6*fract(hh*29.)); }`}
+        if(ty<4.5){ float c2=floor(sv/38.), h2=qh(vec2(c2,sd+9.)); vec2 q=vec2(x-hw*.42*(h2>.5?1.:-1.),mod(sv,38.)-19.-8.*(h2-.5)); float d=length(q); if(d<.5&&fd<90.) diffuseColor.rgb*=mix(1.,.5+.25*step(.5,fract((q.x+q.y)*9.))*step(d,.3),1.-smoothstep(.36,.46,d)); } }   // ฝาท่อ
+      ${deck ? '' : `diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.165,.105)*(.7+.6*nb),.72*(1.-smoothstep(0.,${conc ? '.35' : '.95'},e+(na-.5)*.9)));`}
+      { float wl=0., yl=0., wear=smoothstep(.3,.55,qn(p*6.)*.4+na*.6+.1); vec3 W=vec3(.66,.66,.62), Y=vec3(.62,.4,.06);
+        if(ty==1.) wl=max(rl(ax,.055)*rd(sv,3.,9.),rl(abs(e-.3),.05)*.8);
+        else if(ty==2.){ yl=rl(ax,.06)*rd(sv,3.,9.); wl=rl(abs(e-.4),.06); }
+        else if(ty==3.){ yl=rl(abs(ax-.16),.06); wl=max(rl(abs(e-.45),.07),rl(abs(ax-hw*.5),.06)*rd(sv,3.,9.)); }
+        else if(ty==5.){ wl=max(rl(abs(e-1.6),.08),(hw>6.?rl(abs(ax-1.8),.07):hw>4.5?rl(ax,.07):0.)*rd(sv,4.,12.)); }
+        diffuseColor.rgb=mix(diffuseColor.rgb,Y*(.85+.3*nc),yl*(.35+.6*wear)); diffuseColor.rgb=mix(diffuseColor.rgb,W*(.85+.3*nc),wl*(.3+.62*wear)); }`} }`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>${deck ? '' : '\ngl_FragColor.a=rA;'}`); };
+  m.onBeforeCompile.key = key; return m; };
 
 // ── วัสดุ ──
 const NC_NOISE = `float nh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -67,7 +92,7 @@ function ncCrown(level, v){ const r = ncSeq(7400 + v * 31), P = [], N = [], C = 
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return o; }
 
 /** @returns {{g: THREE.Group, night:(k:number)=>void, near:number[][]}}  near = ต้นไม้ริมถนนใกล้โครงการ [x,z,สูง] พิกัดโลก ปลูกด้วยต้นไม้แบบละเอียด */
-export function buildNorthCity({ std, tex, cv }, CN, lampAt, leafMat, keep = []){
+export function buildNorthCity({ std, tex, cv, pave }, CN, lampAt, leafMat, keep = []){
   const C0 = new THREE.Group(), G = new THREE.Group(); C0.name = 'north-city'; C0.position.set(0, 0, CN.z); C0.rotation.y = CN.a; G.position.set(NC_U, 0, NC_V); G.rotation.y = Math.atan2(NC_N, -NC_C); C0.add(G);   // C0 = พิกัดตามแนวคลอง, G = พิกัดแผนที่
   const phone = matchMedia('(pointer: coarse)').matches, r = ncSeq(7311), grid = ncGrid(), B = new NcBuf(), W1 = [1, 1, 1];
   const flat = (m) => Object.assign(m, { depthWrite: false }), vc = { vertexColors: true }, site = ncPt(1085, 640);
@@ -83,7 +108,7 @@ export function buildNorthCity({ std, tex, cv }, CN, lampAt, leafMat, keep = [])
   { const g = new THREE.PlaneGeometry(2 * 4200, 2 * 4200, 12, 1).rotateX(-Math.PI / 2), a = g.attributes.position, u = g.attributes.uv; for(let i = 0; i < a.count; i++){ const x = a.getX(i), z = a.getZ(i); u.setXY(i, (x / NC_S + NC_X) / (NM_GRID.w * NM_GRID.s), 1 - (z / NC_S + NC_Y) / (NM_GRID.h * NM_GRID.s)); }
     const o = new THREE.Mesh(g, land); o.position.y = -.1; o.renderOrder = -.9; o.userData.noHit = true; G.add(o);
     const fm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), f = new THREE.Mesh(new THREE.PlaneGeometry(2 * NC_R, 2600).rotateX(-Math.PI / 2), fm); f.position.set(0, 0, 41 + 1300); C0.add(f);
-    const dm = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 16 }), q = new THREE.Mesh(new THREE.PlaneGeometry(2 * NC_L, 700).rotateX(-Math.PI / 2), dm); q.position.set(0, -.12, 43.3 + 350); q.renderOrder = -.3; C0.add(q);
+    const dm = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 16 }), q = new THREE.Mesh(new THREE.PlaneGeometry(2 * NC_R, 700).rotateX(-Math.PI / 2), dm); q.position.set(0, -.12, 43.3 + 350); q.renderOrder = -.3; C0.add(q);
     const R3 = NC_R, sh = new THREE.Shape([[-R3, -19.6], [R3, -19.6], [R3, -2700], [-R3, -2700]].map(([u, v]) => new THREE.Vector2(u, -v))); sh.holes.push(new THREE.Path(K.map(([x, z]) => { const [u, v] = uw(x, z); return new THREE.Vector2(u, -Math.min(v, -19.7)); }))); const sg = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), f2 = new THREE.Mesh(sg, fm), d2 = new THREE.Mesh(sg, dm); d2.position.y = -.12; d2.renderOrder = -.3; C0.add(f2, d2); }   // พื้นล่องหนให้คนเดินยืนได้
 
   // ── น้ำ ──
@@ -93,30 +118,41 @@ export function buildNorthCity({ std, tex, cv }, CN, lampAt, leafMat, keep = [])
   for(const [k, p] of waters){ poly(swell(p, 2.6), bank, -.8, -.09); poly(p, [lake, khl, alg][k], -.78, -.08); } poly(isle, soil, -.76, -.07);
 
   // ── ถนน ──
-  const road = flat(std(0xffffff, .95, 0, null, 0, vc)), paint = flat(std(0xffffff, .8, 0, null, 0, vc)), RB = new NcBuf(), PB = new NcBuf(), lampP = [], segs = [];
-  const AS = ncLin(0x6b6d6c), CO = ncLin(0x9c9a92), SH = ncLin(0x7e7a5f), WH = ncLin(0xc9c9c2);
-  const strip = (buf, mat, P, w, col, y, caps) => { for(let i = 0; i + 1 < P.length; i++){ const [a, b] = [P[i], P[i + 1]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2, t = buf.get(mat, a[0], a[1]);
-      buf.quad(t, [a[0] + nx, y, a[1] + nz], [b[0] + nx, y, b[1] + nz], [b[0] - nx, y, b[1] - nz], [a[0] - nx, y, a[1] - nz], col);
-      if(caps) for(let k = 0; k < 8; k++){ const A = k / 8 * NC_TAU, E = (k + 1) / 8 * NC_TAU, R = w / 2; t.P.push(b[0], y, b[1], b[0] + Math.cos(E) * R, y, b[1] + Math.sin(E) * R, b[0] + Math.cos(A) * R, y, b[1] + Math.sin(A) * R); for(let q = 0; q < 3; q++){ t.N.push(0, 1, 0); t.C.push(...col); t.U.push(0, 0); } } } };
-  const join = (P) => P.map((q) => { const [u, v] = ncUV(...q); if(v > 62 || v < 30) return q; const d = v - 42.5; return [q[0] + NC_N * d, q[1] + NC_C * d]; });   // ปลายซอยแตะขอบถนนสายหลักพอดี
-  const joinS = (P) => P.map((q) => { const [, v] = ncUV(...q); if(v < -42 || v > 24) return q; const d = v + 19; return [q[0] + NC_N * d, q[1] + NC_C * d]; }), roads = [...NM_ROADS.map(([w, ...p]) => [w, join(ncPts(p))]), ...NM_ROADS_S.map(([w, ...p]) => [w, joinS(ncPts(p))])], SB = new NcBuf();
-  for(const [w, P] of roads) if(w > 0) strip(SB, road, P, w + 3, SH, -.06, true);
-  for(const [w0, P] of roads){ const w = Math.abs(w0); if(w0 > 0) strip(RB, road, P, w, w >= 9 ? AS : w >= 6 ? AS.map((t, i) => ncLerp(t, CO[i], .35)) : CO, -.05, true); if(w >= 6) strip(PB, paint, P, w >= 12 ? .8 : .14, WH, -.04);
+  const ROAD = (c, kind, key, o) => ncRoad(pave(std(c, .95, 0), kind), key, o), asp = flat(ROAD(0x55585a, 1, 'ncAsp')), con = flat(ROAD(0xa7a59c, 0, 'ncCon', { conc: 1 })), gvl = flat(ROAD(0xa39b8c, 2, 'ncGvl', { soft: 1 })), dirt = flat(ROAD(0xa39b8c, 2, 'ncDirt', { track: 1 })), mth = ROAD(0x55585a, 1, 'ncAsp'), dck = ROAD(0x55585a, 1, 'ncDck', { deck: 1 }), pnt = pave(std(0xe4e3dc, .85, 0), 3);
+  for(const m of [mth, pnt]) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const RB = new NcBuf(), lampP = [], segs = [];
+  /** ลบมุมหักของแนวถนนให้โค้ง */
+  const bend = (P) => { const o = [P[0]]; for(let i = 1; i + 1 < P.length; i++){ const [a, b, c] = [P[i - 1], P[i], P[i + 1]], l1 = Math.hypot(a[0] - b[0], a[1] - b[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]); if(l1 < 1 || l2 < 1) continue; const k = Math.min(8, l1 * .45, l2 * .45), p = [b[0] + (a[0] - b[0]) * k / l1, b[1] + (a[1] - b[1]) * k / l1], q = [b[0] + (c[0] - b[0]) * k / l2, b[1] + (c[1] - b[1]) * k / l2]; for(let j = 0; j <= 4; j++){ const t = j / 4, u = 1 - t; o.push([0, 1].map(n => u * u * p[n] + 2 * u * t * b[n] + t * t * q[n])); } } o.push(P[P.length - 1]); return o; };
+  /** แถบถนนต่อเนื่องตามแนว P กว้าง w  ty = ชนิดเส้นจราจร (ดู ncRoad) */
+  const strip = (buf, mat, P0, w, ty, y, caps) => { const P = bend(P0), h = w / 2, n = P.length, sd = Math.abs(Math.sin(P0[0][0] * 1.7 + P0[0][1])) % 1, C = [h / 16, ty / 8, sd], K = [h / 16, 7 / 8, sd]; let s = sd * 50;
+    const N = P.map((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], d = (p, r) => { const l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [-(r[1] - p[1]) / l, (r[0] - p[0]) / l]; }, u = i ? d(a, q) : d(q, b), v = i < n - 1 ? d(q, b) : u, m = [u[0] + v[0], u[1] + v[1]], l = Math.hypot(...m) || 1, k = Math.min(1.6, 2 / l); return [m[0] / l * k, m[1] / l * k]; });
+    for(let i = 0; i + 1 < n; i++){ const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), cut = Math.ceil(l / 350);   // ช่วงยาวแบ่งย่อยให้อยู่ในแปลงที่ถูกต้อง
+      for(let c = 0; c < cut; c++){ const f = (t) => { const p = [ncLerp(a[0], b[0], t), ncLerp(a[1], b[1], t)], m = t === 0 ? N[i] : t === 1 ? N[i + 1] : [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; return [[p[0] + m[0] * h, y, p[1] + m[1] * h], [p[0] - m[0] * h, y, p[1] - m[1] * h]]; }, t0 = c / cut, t1 = (c + 1) / cut, A = f(t0), E = f(t1), s0 = s + l * t0, s1 = s + l * t1; buf.quad(buf.get(mat, A[0][0], A[0][2]), A[0], E[0], E[1], A[1], C, [h, s0, h, s1, -h, s1, -h, s0]); } s += l; }
+    if(caps) for(const [q, o] of [[P[0], P[1]], [P[n - 1], P[n - 2]]]){ const t = buf.get(mat, q[0], q[1]), a0 = Math.atan2(q[1] - o[1], q[0] - o[0]) - Math.PI / 2; for(let k = 0; k < 8; k++){ const A = a0 + k / 8 * Math.PI, E = a0 + (k + 1) / 8 * Math.PI; t.P.push(q[0], y, q[1], q[0] + Math.cos(E) * h, y, q[1] + Math.sin(E) * h, q[0] + Math.cos(A) * h, y, q[1] + Math.sin(A) * h); for(let j = 0; j < 3; j++){ t.N.push(0, 1, 0); t.C.push(...K); } t.U.push(0, s, h, s, h, s); } } };
+  /** ปลายถนนที่ล้ำเข้าไปในถนนสายหลัก ตัดให้จบที่ขอบทางเท้า */
+  const trim = (P) => { P = P.slice(); for(const e of [0, 1]){ const at = (i) => P[e ? P.length - 1 - i : i]; let v = ncUV(...at(0))[1]; if(v < 5 || v >= 30) continue; while(P.length > 2 && ncUV(...at(1))[1] < 46) e ? P.pop() : P.shift(); v = ncUV(...at(0))[1]; const a = at(0), b = at(1), w = ncUV(...b)[1]; if(v < 42.5 && w > 42.5){ const t = (42.5 - v) / (w - v); P[e ? P.length - 1 : 0] = [ncLerp(a[0], b[0], t), ncLerp(a[1], b[1], t)]; } } return P; };
+  const join = (P) => trim(P).map((q) => { const [u, v] = ncUV(...q); if(v > 62 || v < 30) return q; const d = v - 42.5; return [q[0] + NC_N * d, q[1] + NC_C * d]; });   // ปลายซอยแตะขอบถนนสายหลักพอดี
+  const joinS = (P) => P.map((q) => { const [, v] = ncUV(...q); if(v < -42 || v > 24) return q; const d = v + 19; return [q[0] + NC_N * d, q[1] + NC_C * d]; }), roads = [...NM_ROADS.map(([w, ...p]) => [w, join(ncPts(p))]), ...NM_ROADS_S.map(([w, ...p]) => [w, joinS(ncPts(p))])], SB = new NcBuf(), SC = new NcBuf();
+  const order = roads.filter(q => q[0] > 0).sort((a, b) => a[0] - b[0]), kindOf = (w) => w >= 12 ? 3 : w >= 8 ? 2 : w >= 6 ? 1 : 0;   // ถนนใหญ่ทับถนนเล็กตรงทางแยก
+  for(const [w, P] of order) strip(SB, gvl, P, w + 3.2, 0, -.06, true);
+  for(const [w, P] of order) strip(w >= 6 ? RB : SC, w >= 6 ? asp : con, P, w, kindOf(w), -.05, true);
+  for(const [w0, P] of roads){ const w = Math.abs(w0);
     let s = 20; for(let i = 0; i + 1 < P.length; i++){ const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; segs.push([a[0], a[1], b[0], b[1], w / 2, l]); for(; s < l; s += w >= 9 ? 40 : 52){ const x = a[0] + (b[0] - a[0]) * s / l + nx * (w / 2 + .8), z = a[1] + (b[1] - a[1]) * s / l + nz * (w / 2 + .8); if(!wet(x, z) && !corridor(x, z, 6) && !own(x, z)) lampP.push([x, z, -nx, -nz]); } s -= l; } }
   // หมู่บ้านจัดสรร: ซอยขวางระหว่างถนนสองข้าง และจุดวางบ้านสองฝั่งซอย [x, z, มุม, แบบ, สีหลังคา]
-  const lots = [], TN = ncLin(0x9c8a68), busy = new Set(), bk2 = (x, z) => Math.round(x / 3) + '|' + Math.round(z / 3), lane = (P, w) => { strip(SB, road, P, w + 1.5, SH, -.06, false); strip(RB, road, P, w, CO, -.05, false); const [a, b] = P, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; segs.push([a[0], a[1], b[0], b[1], w / 2, l]); for(let s = 26; s < l; s += 52) lampP.push([a[0] + (b[0] - a[0]) * s / l + nx * (w / 2 + .6), a[1] + (b[1] - a[1]) * s / l + nz * (w / 2 + .6), -nx, -nz]); };
+  const lots = [], busy = new Set(), bk2 = (x, z) => Math.round(x / 3) + '|' + Math.round(z / 3), lane = (P, w) => { strip(SB, gvl, P, w + 2, 0, -.06, false); strip(SC, con, P, w, 4, -.05, false); const [a, b] = P, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; segs.push([a[0], a[1], b[0], b[1], w / 2, l]); for(let s = 26; s < l; s += 52) lampP.push([a[0] + (b[0] - a[0]) * s / l + nx * (w / 2 + .6), a[1] + (b[1] - a[1]) * s / l + nz * (w / 2 + .6), -nx, -nz]); };
   for(const [a0, b0, y0, a1, b1, y1, pitch, kind, ...cols] of NM_VILLAGES){ const n = Math.max(1, Math.round((y1 - y0) / pitch)), P0 = [ncPt(a0, y0), ncPt(b0, y0)], P1 = [ncPt(a1, y1), ncPt(b1, y1)], tl = (P1[0][0] - P0[0][0]) / (P1[0][1] - P0[0][1]);
     for(let i = 0; i < n; i++){ const t = (i + .5) / n, f = (k) => { const e = k ? .5 : -.5, x = ncLerp(P0[k][0], P1[k][0], t), z = ncLerp(P0[k][1], P1[k][1], t), w = ncLerp(P0[1][0] - P0[0][0], P1[1][0] - P1[0][0], t); return [x, z - w * tl * e]; }, A = f(0), E = f(1), L = Math.hypot(E[0] - A[0], E[1] - A[1]), dx = (E[0] - A[0]) / L, dz = (E[1] - A[1]) / L, ang = Math.atan2(-dz, dx), cm = ncPt((a0 + b0) / 2, y0);
       if(own(A[0], A[1]) && own(E[0], E[1])) continue; lane([A, E], 4.6); const fr = kind ? 5 : 10.2, dep = Math.min(11, pitch * NC_S / 2 - 5.5), col = cols[Math.min(cols.length - 1, t * cols.length | 0)]; void cm;
       for(const s of [-1, 1]) for(let d = fr / 2 + 1; d < L - fr / 2; d += fr) lots.push([A[0] + dx * d - dz * s * (4.6 + dep / 2), A[1] + dz * d + dx * s * (4.6 + dep / 2), s > 0 ? ang + Math.PI : ang, kind, cols[r() < .78 ? cols.indexOf(col) : r() * cols.length | 0], fr, dep]); } }
   for(const [p, c0, c1, ...q] of NM_ROWS){ const P = ncPts(q); for(let i = 0; i + 1 < P.length; i++){ const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, ang = Math.atan2(-dz, dx); for(const s of [-1, 1]) for(let d = p / 2; d < L; d += p) lots.push([a[0] + dx * d - dz * s * 10.5, a[1] + dz * d + dx * s * 10.5, s > 0 ? ang + Math.PI : ang, p < 9 ? 1 : 0, r() < .6 ? c0 : c1, p, 11]); } }
-  for(const p of NM_TRACKS) strip(RB, road, ncPts(p), 3.4, TN, -.05, true);
+  for(const p of NM_TRACKS) strip(SC, dirt, ncPts(p), 3.4, 0, -.05, true);
   for(const [ax, az, bx, bz, hw, l] of segs){ const nx = -(bz - az) / l, nz = (bx - ax) / l; for(let s = 0; s <= l; s += 2) for(let o = -hw; o <= hw; o += 1.5) busy.add(bk2(ax + (bx - ax) * s / l + nx * o, az + (bz - az) * s / l + nz * o)); }
-  SB.end(G, -.72, { noHit: true }); RB.end(G, -.7, { noHit: true }); PB.end(G, -.68, { noHit: true });
-  // คลองและถนนสายหลักช่วงเลยจากของเดิมออกไปถึงขอบแผนที่ (พิกัดตามแนวคลอง)
-  { const hw = tex(ncHwyCanvas(cv), true), hm = flat(std(0xffffff, .92, 0, hw)), as = flat(std(0x5a5d5f, .92, 0)), bk = flat(std(0x8a877c, .95, 0)), L = NC_R - NC_L;
-    const s = (m, a, b, o, uv) => { for(const e of [-1, 1]){ const g = new THREE.PlaneGeometry(L, b - a).rotateX(-Math.PI / 2); if(uv) for(let i = 0; i < 4; i++) g.attributes.uv.setX(i, g.attributes.uv.getX(i) * L / 12), g.attributes.uv.setY(i, 1 - g.attributes.uv.getY(i)); const q = new THREE.Mesh(g, m); q.position.set(e * (NC_L + L / 2), -.05, (a + b) / 2); q.renderOrder = o; q.userData.noHit = true; C0.add(q); } };
-    s(as, -19.5, -13.5, -.66); s(bk, -13.5, 13.5, -.66); s(khl, -10.7, 10.7, -.65); s(hm, 16, 43.2, -.66, true); }
+  SB.end(G, -.72, { noHit: true }); SC.end(G, -.71, { noHit: true }); RB.end(G, -.7, { noHit: true });
+  // ปากทางเชื่อมถนนรังสิต-นครนายก: ลาดยางผายออกข้ามทางเท้า มีเส้นหยุด
+  { const MB = new NcBuf(), LB = new NcBuf(), WH = ncLin(0xffffff); for(const [w, P] of roads) for(const [q, o] of [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]]){ const a = ncUV(...q); if(w < 0 || Math.abs(a[1] - 42.5) > .2) continue; const b = ncUV(...o), k = ncClamp((b[0] - a[0]) / ((b[1] - a[1]) || 1), -1.2, 1.2), n = 8, V = (t) => 40.9 + 5.4 * t, hf = (t) => w / 2 + 3.6 * (1 - t) ** 2.4, c = (v) => a[0] + (v - 42.5) * k, C = [w / 32, 7 / 8, .37];
+      for(let i = 0; i < n; i++){ const t0 = i / n, t1 = (i + 1) / n, v0 = V(t0), v1 = V(t1), h0 = hf(t0), h1 = hf(t1); MB.quad(MB.get(mth, c(v0), v0), [c(v0) - h0, -.02, v0], [c(v1) - h1, -.02, v1], [c(v1) + h1, -.02, v1], [c(v0) + h0, -.02, v0], C, [0, v0, 0, v1, 0, v1, 0, v0]); }
+      if(w >= 6) LB.quad(LB.get(pnt, c(45), 45), [c(44.6) - w / 2 + .4, -.014, 44.6], [c(45) - w / 2 + .4, -.014, 45], [c(45) - .15, -.014, 45], [c(44.6) - .15, -.014, 44.6], WH); }
+    MB.end(C0, .05, { noHit: true }); LB.end(C0, .06, { noHit: true }); }
 
   // ── อาคาร ──
   const facade = (c, key) => ncHook(std(0xffffff, .82, .02, tex(c, true), 0, vc), key, (s) => { ncVary(s); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `if(lmA>0.){ vec2 uq=vMapUv*vec2(4.,2.); float w=1.-smoothstep(.02,.07,texture2D(map,vMapUv).r), h=nh(floor(uq)+.5); totalEmissiveRadiance+=w*step(.58,h)*lmA*mix(vec3(.85,.52,.24),vec3(.6,.7,.78),step(.86,h))*(.35+.5*fract(h*37.)); }\n#include <emissivemap_fragment>`); });   // หน้าต่างติดไฟกลางคืนเป็นบาน ๆ
@@ -185,11 +221,11 @@ export function buildNorthCity({ std, tex, cv }, CN, lampAt, leafMat, keep = [])
 
   // ── ทางพิเศษกาญจนาภิเษก: ยกข้ามถนนสายหลักและคลอง ──
   { const H = (x, z, k = 1) => { const v = ncUV(x, z)[1]; return k * 8 * (ncSm(-330, -60, v) * (1 - ncSm(120, 400, v))) + .25; }, dense = (P, st) => { const c = new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'), n = Math.ceil(c.getLength() / st); return c.getSpacedPoints(n).map(q => [q.x, q.z]); };
-    const AP = ncLin(0x74767a), CR = ncLin(0xb6b3aa), deck = (L, off, w, k) => { const e = L.map((q, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, o = typeof off === 'function' ? off(i / L.length) : off; return { x: q[0] + nx * o, z: q[1] + nz * o, nx, nz }; });
-      e.forEach(q => { q.y = H(q.x, q.z, k); }); let s = 0;
+    const CR = ncLin(0xb6b3aa), deck = (L, off, w, k) => { const e = L.map((q, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, o = typeof off === 'function' ? off(i / L.length) : off; return { x: q[0] + nx * o, z: q[1] + nz * o, nx, nz }; });
+      e.forEach(q => { q.y = H(q.x, q.z, k); }); let s = 0, run = 0;
       for(let i = 0; i + 1 < e.length; i++){ const a = e[i], b = e[i + 1], p = (q, o, dy) => [q.x + q.nx * o, q.y + dy, q.z + q.nz * o], h = w / 2, t = B.get(MP, a.x, a.z), lo = Math.max(a.y, b.y) < 1 ? -.3 : -1.3;
-        B.quad(t, p(a, h, 0), p(b, h, 0), p(b, -h, 0), p(a, -h, 0), AP); for(const o of [-h, h]){ const g = Math.sign(o), A = p(a, o, lo), D = p(b, o, lo), E = p(b, o, .9), F = p(a, o, .9), I = p(a, o - g * .25, .9), J = p(b, o - g * .25, .9), K = p(a, o - g * .25, 0), M = p(b, o - g * .25, 0); if(g > 0){ B.quad(t, A, D, E, F, CR); B.quad(t, F, E, J, I, CR); B.quad(t, M, K, I, J, CR); } else { B.quad(t, D, A, F, E, CR); B.quad(t, E, F, I, J, CR); B.quad(t, K, M, J, I, CR); } }
-        if(lo < -1){ B.quad(t, p(a, -h, lo), p(b, -h, lo), p(b, h, lo), p(a, h, lo), CR); } if(i % 2 === 0) for(const o of w > 12 ? [-w / 6, w / 6] : [0]) B.quad(t, p(a, o + .1, .05), p(b, o + .1, .05), p(b, o - .1, .05), p(a, o - .1, .05), WT);
+        { const C = [h / 16, 5 / 8, .31], s1 = run + Math.hypot(b.x - a.x, b.z - a.z); B.quad(B.get(dck, a.x, a.z), p(a, h, 0), p(b, h, 0), p(b, -h, 0), p(a, -h, 0), C, [h, run, h, s1, -h, s1, -h, run]); run = s1; } for(const o of [-h, h]){ const g = Math.sign(o), A = p(a, o, lo), D = p(b, o, lo), E = p(b, o, .9), F = p(a, o, .9), I = p(a, o - g * .25, .9), J = p(b, o - g * .25, .9), K = p(a, o - g * .25, 0), M = p(b, o - g * .25, 0); if(g > 0){ B.quad(t, A, D, E, F, CR); B.quad(t, F, E, J, I, CR); B.quad(t, M, K, I, J, CR); } else { B.quad(t, D, A, F, E, CR); B.quad(t, E, F, I, J, CR); B.quad(t, K, M, J, I, CR); } }
+        if(lo < -1){ B.quad(t, p(a, -h, lo), p(b, -h, lo), p(b, h, lo), p(a, h, lo), CR); }
         s += Math.hypot(b.x - a.x, b.z - a.z); if(s > 28 && a.y > 2.4){ s = 0; const v = ncUV(a.x, a.z)[1]; if(Math.abs(v) > 12 && !(v > 15 && v < 27) && !(v > 30 && v < 42) && !(v < -13 && v > -20)) for(const o of w > 12 ? [-w / 4, w / 4] : [0]) block(MP, a.x + a.nx * o - .8, a.x + a.nx * o + .8, a.z + a.nz * o - .8, a.z + a.nz * o + .8, -.2, a.y - 1.2, CR); } } };
     const M0 = dense([ncPt(66, -200), ...ncPts(NM_XWAY)], 16); for(const o of [-11, 11]) deck(M0, o, 15, 1); for(const g of [-1, 1]) deck(M0.slice(M0.length * .24 | 0, M0.length * .72 | 0), (t) => g * ncLerp(27, 41, ncSm(0, .2, t) * (1 - ncSm(.82, 1, t))), 10, 1);
     NM_RAMPS.forEach((p, i) => deck(dense(ncPts(p), 10), 0, 7.5, i % 2)); }
@@ -221,6 +257,7 @@ export function buildNorthCity({ std, tex, cv }, CN, lampAt, leafMat, keep = [])
   const plant = (x, z, h) => { if(occ.has(kk(x, z)) || corridor(x, z, 5) || own(x, z, 5) || wet(x, z) || (x < -700 && (by(XW, x, z, 52) || RW.some(p => by(p, x, z, 9))))) return; const d = Math.hypot(x - site[0], z - site[1]), v = ncUV(x, z); if(v[1] > 0 && v[1] < 105 && Math.abs(v[0]) < 260 && near.length < 110){ wp.set(x, 0, z); G.localToWorld(wp); near.push([wp.x, wp.z, h]); } else trees.push([x, z, h, d]); };
   for(let j = -90; j < NM_GRID.h; j++) for(let i = 0; i < NM_GRID.w; i++){ const k = grid[(j < 0 ? -1 - j : j) * NM_GRID.w + i], q = r(), a = r(), b = r(), c = r(); if(j < 0 && (j * S > -130 && i * S > 820 && i * S < 1395)) continue; const p = k === 1 ? (Math.hypot(i * S - 1085, j * S - 640) < 640 ? .95 : .62) : k === 5 ? .004 : k === 2 ? .035 : k === 4 ? .07 : .02; if(q < p * (phone ? .6 : 1)){ const [x, z] = ncPt((i + a) * S, (j + b) * S); plant(x, z, k === 1 ? ncLerp(7, 14.5, c * c * .5 + c * .5) : ncLerp(4, 9, c)); } }
   for(let i = 0; i < 2600; i++){ const a = r(0, NC_TAU), d = r(1700, 3300), x = site[0] + Math.sin(a) * d, z = site[1] - Math.cos(a) * d, [px, py] = [x / NC_S + NC_X, z / NC_S + NC_Y]; if(px > 0 && px < 2341 && py > -440 && py < 1366) continue; plant(x, z, r(9, 17)); }   // แนวไม้ไกลรอบขอบแผนที่
+  for(const e of [-1, 1]) for(let u = 312; u < 3250; u += 16 + r() * 18){ const v = 14.6 + r() * .9, h = 4.8 + r() * 3; if(Math.abs(((e * u + 790) % 36 + 36) % 36 - 18) < 1.5) continue; const [x, z] = loc(...wu(e * u, v)); if(x < -700 && by(XW, x, z, 50)) continue; trees.push([x, z, h, Math.hypot(x - site[0], z - site[1])]); }   // แนวต้นไม้ริมคลองต่อจากหน้าโครงการไปสุดถนน
   const cl = new THREE.Color(), LV = phone ? [0, 300, 900] : [620, 900, 1500], lod = (d) => d < LV[0] ? 3 : d < LV[1] ? 2 : d < LV[2] ? 1 : 0;   // ใกล้โครงการใช้ต้นไม้ใบจริงแบบเบา (trees.js) ไกลออกไปเป็นทรงพุ่ม
   const TK = ['broad', 'broad', 'tall', 'broad', 'hukwang'], hash = (x, z) => Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1;
   const leafy = (n, lite) => { const K = NC_TREE.KINDS[TK[n]], k = new NC_TREE.Plant(false, 500 + n, lite); K.make(k, n % K.v); return k.geometry(); };
@@ -228,11 +265,11 @@ export function buildNorthCity({ std, tex, cv }, CN, lampAt, leafMat, keep = [])
   const putBlob = (o, i, q) => { const [x, z, h] = q, s = hash(x, z), t = s * 7 % 1, w = h * ncLerp(1.05, 1.5, t); q[4] = o; q[5] = i; o.setMatrixAt(i, M.compose(T.set(x, -.2, z), Q.setFromAxisAngle(UP, s * NC_TAU), Z.set(w, h, w))); o.setColorAt(i, cl.setRGB(ncLerp(.045, .105, s), ncLerp(.085, .155, t * .6 + s * .4), ncLerp(.022, .042, t))); };
   TK.forEach((kind, n) => { const L = trees.filter((t, i) => lod(t[3]) === 3 && i % TK.length === n); if(L.length) scatter(L, leafy(n), leafMat, 0, putLeafy(n), 450); });
   for(let l = 0; l < 3; l++) for(let v = 0; v < 3; v++) scatter(trees.filter((t, i) => i % 3 === v && lod(t[3]) === l), geo[l][v], leaf, 0, putBlob);
-  /** มือถือ: ต้นไม้รอบกล้องสลับเป็นต้นใบจริง (ใกล้ = แบบเบา, ระยะกลาง = เบามาก) ไกลกว่านั้นคงเป็นทรงพุ่ม */
-  let look = () => {};
-  if(phone){ const RAD = [130, 700], CAP = [90, 640], pools3 = RAD.map((_, l) => TK.map((_, n) => { const o = new THREE.InstancedMesh(leafy(n, l > 0), leafMat, CAP[l]); o.count = 0; o.frustumCulled = false; o.userData.noHit = true; o.setColorAt(0, cl.setRGB(1, 1, 1)); G.add(o); return o; })), last = new THREE.Vector3(1e9, 0, 0), e = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0), put = TK.map((_, n) => putLeafy(n));
+  /** ต้นไม้รอบกล้องสลับเป็นต้นใบจริง (ใกล้ = แบบเบา, ระยะกลาง = เบามาก) ไกลกว่านั้นคงเป็นทรงพุ่ม */
+  let look;
+  { const RAD = phone ? [130, 700] : [200, 900], CAP = phone ? [90, 640] : [160, 1000], pools3 = RAD.map((_, l) => TK.map((_, n) => { const o = new THREE.InstancedMesh(leafy(n, l > 0), leafMat, CAP[l]); o.count = 0; o.frustumCulled = false; o.userData.noHit = true; o.setColorAt(0, cl.setRGB(1, 1, 1)); G.add(o); return o; })), last = new THREE.Vector3(1e9, 0, 0), e = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0), put = TK.map((_, n) => putLeafy(n));
     look = (eye) => { if(eye.distanceToSquared(last) < 64) return; last.copy(eye); G.updateWorldMatrix(true, false); G.worldToLocal(e.copy(eye)); const used = RAD.map(() => TK.map(() => 0));
-      trees.forEach((q, i) => { const n = i % TK.length, d = Math.hypot(q[0] - e.x, q[1] - e.z, e.y - 5); let l = d < RAD[0] ? 0 : d < RAD[1] ? 1 : 2; while(l < 2 && used[l][n] >= CAP[l]) l++; if(l < 2) put[n](pools3[l][n], used[l][n]++, q);
+      trees.forEach((q, i) => { if(!q[4]) return; const n = i % TK.length, d = Math.hypot(q[0] - e.x, q[1] - e.z, e.y - 5); let l = d < RAD[0] ? 0 : d < RAD[1] ? 1 : 2; while(l < 2 && used[l][n] >= CAP[l]) l++; if(l < 2) put[n](pools3[l][n], used[l][n]++, q);
         const hide = l < 2; if(hide !== !!q[6]){ q[6] = hide; if(hide) q[4].setMatrixAt(q[5], none); else putBlob(q[4], q[5], q); q[4].instanceMatrix.needsUpdate = true; } });
       pools3.forEach((A, l) => A.forEach((o, n) => { o.count = used[l][n]; o.visible = o.count > 0; o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = true; })); }; }
 
@@ -240,7 +277,7 @@ export function buildNorthCity({ std, tex, cv }, CN, lampAt, leafMat, keep = [])
   { const P = new NcBuf(), b = P.get(MP, 0, 0), t = B.m; B.m = P.m; block(MP, -.07, .07, -.07, .07, 0, 7.4, CEM); block(MP, -.04, .04, 0, 1.9, 7.3, 7.4, CEM); block(MP, -.14, .14, 1.5, 2.2, 7.22, 7.32, WT); B.m = t; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2));
     const ok = lampP.filter(([x, z]) => !own(x, z) && !corridor(x, z)); scatter(ok.filter(([x, z]) => Math.hypot(x - site[0], z - site[1]) < 1500), g, MP, 0, (o, i, [x, z, nx, nz]) => o.setMatrixAt(i, M.compose(T.set(x, 0, z), Q.setFromAxisAngle(UP, Math.atan2(nx, nz)), Z.set(1, 1, 1))));
     Q.identity(); scatter(ok, quad, pool, -.4, (o, i, [x, z, nx, nz]) => o.setMatrixAt(i, M.compose(T.set(x + nx * 2, 0, z + nz * 2), Q.identity(), Z.set(30, 1, 30)))); for(const [x, z, nx, nz] of ok) lampAt(G, x + nx * 1.9, 7.2, z + nz * 1.9);
-    for(const e of [-1, 1]) for(let u = NC_L + 30; u < 2700; u += 36) lampAt(C0, e * u, 9.3, NC_V); }
+    }
   G.traverse(o => { if(o.isMesh){ o.castShadow = false; o.receiveShadow = false; } }); FB.m.clear();
   return { g: C0, near, look(eye){ look(eye); }, night(k){ const a = Math.min(1, k / 1.5); pool.color.setScalar(a * .55); for(const o of pools) o.visible = a > 0; } };
 }
