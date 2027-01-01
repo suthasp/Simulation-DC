@@ -19,6 +19,7 @@ import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
 import { SA_SIZE, plantSolarRows, saCellCanvas, saSoilCanvas } from './solarArray';
 import { RSOL, roofRise, buildRoofSolar, rsCellCanvas, rsSheetCanvas, rsGrateCanvas, rsTrayCanvas } from './roofSolar';
+import { buildSouthRoof, rdLidCanvas, rdDuctCanvas, rdWallCanvas, rdFloorCanvas, rdRustPipeCanvas, rdDishCanvas, rdLogoCanvas } from './southRoof';
 import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
 import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanvas } from './motoPark';
@@ -602,6 +603,9 @@ Object.assign(TFM, {saP:std(0xffffff,.1,.25,tex(saCellCanvas(cv))), saA:std(0xc9
 // แผงโซลาร์เซลล์บนดาดฟ้าตึก MSC (roofSolar.js)
 Object.assign(TFM, {rsP:Object.assign(std(0xffffff,.2,0,tex(rsCellCanvas(cv))),{envMapIntensity:.42}), rsA:std(0xcdd3d6,.38,.65), rsR:std(0xffffff,.62,.25,tex(rsSheetCanvas(cv),true)), rsF:std(0xa9a18c,.6,.25,gSoft,1.5), rsK:std(0xdedcd2,.8,0), rsj:std(0x5f5c53,.7,.1), rsG:std(0xffffff,.4,.55,tex(rsGrateCanvas(cv),true),0,{side:THREE.DoubleSide,alphaTest:.4}), rsT:std(0xffffff,.42,.5,tex(rsTrayCanvas(cv),true)),
   rsr:std(0xc0182f,.45,.02), rsk:std(0x17181a,.5,.02), rsg:std(0x2f7a3c,.5,.02), rsC:std(0x6d7275,.6,.1)});
+// บ่อคอยล์ร้อนและจานดาวเทียมขอบใต้ดาดฟ้า (southRoof.js)
+Object.assign(TFM, {rdT:std(0xffffff,.6,.15,tex(rdLidCanvas(cv))), rdD:std(0xffffff,.45,.45,tex(rdDuctCanvas(cv),true)), rdW:std(0xffffff,.92,0,tex(rdWallCanvas(cv),true)), rdX:std(0xffffff,.92,0,tex(rdWallCanvas(cv,6),true)), rdF:std(0xffffff,.9,0,tex(rdFloorCanvas(cv),true)), rdP:std(0xffffff,.7,.1,tex(rdRustPipeCanvas(cv),true)), rdA:std(0xffffff,.55,0,tex(rdDishCanvas(cv))), rdV:std(0xffffff,.4,0,tex(rdLogoCanvas(cv))),
+  rdI:std(0x1d1a17,.95,0), rdB:std(0xc3c5c1,.5,.15), rdG:std(0x8e979c,.5,.5), rdS:std(0x8b8d89,.45,.4,gSoft,1), rdR:std(0x6b402a,.9,.1), rdr:std(0x8d6f58,.8,.2), rdL:std(0xa59b8d,.6,.25), rdO:std(0x66453a,.9,.1), rdm:std(0x86b3a0,.6,.05), rdk:std(0x1a1b1c,.6,.1), rdC:std(0xada593,.95,0,gHard,1.5), rdH:std(0xdad5c7,.55,.02)});
 // รั้วตะแกรงรอบลาน Solar farm (siteFence.js)
 { const m=std(0xffffff,.42,.5,tex(sfMeshCanvas(cv),true),0,{side:THREE.DoubleSide,transparent:true,depthWrite:false,alphaTest:.04}); m.userData.noCast=true; if(m.map) m.map.anisotropy=8;
   Object.assign(TFM, {sfM:m, sfG:std(0x9aa2a6,.45,.5), sfC:std(0xb4b0a6,.95,0,gHard,2)}); }
@@ -1377,41 +1381,10 @@ function roofTop(p){
   }
   // ล่อฟ้าสั้นตามขอบหลังคา
   for(let x=x0+.15;x<11.4;x+=7.8) for(const z of [z0+.15,ZN-.15]) cyl(p, M.galv, .02,1.6, z>ZN-1?Math.max(x,-16.85):x,H+.8+(z>ZN-1?.8:0),z, '', .012);   // ด้านหน้า: ต้นมุมตั้งบนขอบผนัง ไม่ใช่เหนือมุมเปิดวางคอยล์ร้อน
-  // จานดาวเทียม บนขาตั้งสามขา
-  const d = new THREE.Group(); d.position.set(8.3,y+roofRise(8.3)+.04,29.4); d.rotation.y=2.6; p.add(d);
-  for(let k=0;k<3;k++){ const a=k*2.09; bar(d, M.galv, V(0,1.25,0), V(Math.cos(a)*.75,0,Math.sin(a)*.75), .03); }
-  cyl(d, M.galv, .08,1.4, 0,.7,0); box(d, M.galv, .3,.25,.3, 0,1.45,0);
-  const R=1.9, T=.55, dish = new THREE.Group(); dish.position.set(0,1.7,0); dish.rotation.x=-.95; d.add(dish);
-  const cap = new THREE.SphereGeometry(R,28,6,0,Math.PI*2,0,T).translate(0,-R,0);
-  mesh(dish, cap, M.dish, 0,0,0);
-  const rr=R*Math.sin(T), f=R*.5;
-  bar(dish, M.galv, V(0,-R*(1-Math.cos(T))+.05,0), V(0,f,0), .025);
-  for(const a of [0,2.09,4.19]) bar(dish, M.galv, V(Math.cos(a)*rr*.95,-.01,Math.sin(a)*rr*.95), V(0,f,0), .018);
-  box(dish, M.white, .16,.24,.16, 0,f+.05,0);
   // แผงโซลาร์เซลล์วางแนบหลังคาเมทัลชีทจั่วเตี้ย ทางเดินตะแกรง รางสาย DC แบบรูปถ่าย (roofSolar.js)
-  buildRoofSolar({TF}, p, {y, xe:x0+.3, xw:11.4, xW:WW.ex-.3, zw:39.8, z0:PIT.z+.35, z1:56.5, guys, dish:{x:6, z:33.2}, box:[10.1,57.05]});
-  // แถวหน้าสุด: ชุด CDU ทรงเตี้ยพัดลมเป่าขึ้น 2×3 ใบ (ตามรูปถ่าย) บนขาเหล็ก มีท่อน้ำยาสีเขียวเดินด้านหน้า
-  const cduF = (x,z) => {
-    const y=h-PIT.d+.02, w=1.95, d=1.25, b=y+.35, t=y+1.35;
-    for(const sx of [-1,1]) for(const sz of [-1,1]) span(p, M.galv, x+sx*(w-.15)-.05,x+sx*(w-.15)+.05, y,b, z+sz*(d-.15)-.05,z+sz*(d-.15)+.05);
-    for(const sz of [-1,1]) span(p, M.galv, x-w+.05,x+w-.05, b-.08,b, z+sz*(d-.15)-.05,z+sz*(d-.15)+.05);
-    span(p, M.cduB, x-w,x+w, b,t, z-d,z+d);
-    for(const sx of [-1.3,0,1.3]) span(p, M.cduD, x+sx+.64,x+sx+.66, t,t+.01, z-d,z+d);   // รอยต่อแผ่นฝา
-    span(p, M.cduD, x-w,x+w, t,t+.01, z-.01,z+.01);
-    for(const fx of [-1.3,0,1.3]) for(const fz of [-.62,.62]){
-      const cx=x+fx, cz=z+fz;
-      cyl(p, M.fanG, .55,.08, cx,t+.04,cz); cyl(p, M.black, .5,.1, cx,t+.06,cz);   // ปากลม
-      for(const [rr,hh] of [[.52,.14],[.4,.2],[.27,.24],[.14,.26]]){ const g=mesh(p, new THREE.TorusGeometry(rr,.012,4,22), M.fanG, cx,t+hh,cz); g.rotation.x=Math.PI/2; }
-      for(let k=0;k<8;k++){ const a=k*Math.PI/4; bar(p, M.fanG, V(cx+Math.cos(a)*.54,t+.12,cz+Math.sin(a)*.54), V(cx+Math.cos(a)*.06,t+.27,cz+Math.sin(a)*.06), .01); }
-      for(let k=0;k<5;k++){ const a=k*Math.PI*.4+fx; const bl=box(p, M.cduD, .36,.015,.13, cx+Math.cos(a)*.22,t+.12,cz-Math.sin(a)*.22); bl.rotation.y=a; }
-      cyl(p, M.fanG, .06,.06, cx,t+.13,cz);
-    }
-    // ท่อเข้าเครื่องด้านหน้า พร้อมวาล์ว
-    for(const k of [0,1]){ const px=x-.8+k*.3; cyl(p, M.pipeG, .045,.9, px,y+.62,z-d-.3); cyl(p, M.pipeG, .045,.3, px,y+1.05,z-d-.15,'z'); cyl(p, M.rust, .07,.08, px,y+.85,z-d-.3); }
-  };
-  for(let x=-15.9;x<9;x+=4.8) cduF(x,26.15);
-  for(const k of [0,1]) cyl(p, M.pipeG, .05,28.5, -3.9,h-PIT.d+.22,24.6+k*.15,'x');                 // ท่อน้ำยาเมนตามแนวขอบหน้า
-  for(let x=-18;x<10.5;x+=2.4) span(p, M.galv, x-.05,x+.05, h-PIT.d,h-PIT.d+.15, 24.5,24.9);
+  buildRoofSolar({TF}, p, {y, xe:x0+.3, xw:11.4, xW:WW.ex-.3, zw:39.8, z0:PIT.z+.35, z1:56.5, guys, dish:{x:99, z:0}, box:[10.1,57.05]});
+  // บ่อขอบใต้: ชุดคอยล์ร้อนมีปล่อง Liebert 6 พัดลม ห้องปูน และจานดาวเทียม แบบรูปถ่าย (southRoof.js)
+  buildSouthRoof({TF}, p, {y0:h-PIT.d+.02, yh:h, H, x0:x0+.3, x1:11.1, zs:z0+.3, zn:PIT.z-.04});
   // ชุดคอนเดนซิ่งยูนิต (CDU) พัดลมบนหลังคา: ตู้บนขาเหล็ก พัดลม 2 ตัวมีตะแกรงครอบ
   const cdu = (x,z) => {
     for(const [a,b] of [[-1.05,-.45],[1.05,-.45],[-1.05,.45],[1.05,.45]]) span(p, M.galv, x+a-.04,x+a+.04, y,y+.6, z+b-.04,z+b+.04);
