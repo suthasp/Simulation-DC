@@ -24,6 +24,7 @@ import { NM_KEEP } from './northMap';
 import { buildSouthRoof, rdLidCanvas, rdDuctCanvas, rdWallCanvas, rdFloorCanvas, rdRustPipeCanvas, rdDishCanvas, rdLogoCanvas } from './southRoof';
 import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { buildFrontFence, frontMats, FF } from './frontFence';
+import { buildLaundry, laundryMats, LN } from './laundry';
 import { buildTemfah, temfahMats, mainRoof } from './temfah';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
 import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanvas } from './motoPark';
@@ -621,6 +622,7 @@ Object.assign(TFM, {rdT:std(0xffffff,.6,.15,tex(rdLidCanvas(cv))), rdD:std(0xfff
 { const m=std(0xffffff,.42,.5,tex(sfMeshCanvas(cv),true),0,{side:THREE.DoubleSide,transparent:true,depthWrite:false,alphaTest:.04}); m.userData.noCast=true; if(m.map) m.map.anisotropy=8;
   Object.assign(TFM, {sfM:m, sfG:std(0x9aa2a6,.45,.5), sfC:std(0xb4b0a6,.95,0,gHard,2)}); }
 Object.assign(TFM, temfahMats({cv,tex,std,glow}));                                       // ร้าน TEMFAH café & bistro (temfah.js)
+Object.assign(TFM, laundryMats({cv,tex,std,glow}));                                      // ร้านซักอบ 24 ชม. (laundry.js)
 Object.assign(TFM, frontMats({cv,tex,std}));                                          // รั้วหน้าและเสาไฟริมถนนเลียบคลอง (frontFence.js)
 // โรงเรือน Inverter และหม้อแปลงนั่งร้านของ Solar farm (solarHouse.js)
 { const two={side:THREE.DoubleSide}, see=m=>{ m.transparent=true; m.userData.noCast=true; return m; }, gz=tex(shGalvCanvas(cv),true);
@@ -4149,77 +4151,10 @@ const carKit = createCars(std); let carAt = null; let plN=0; const PLB=new Set()
 // ── ร้านซักอบ 24 ชม. หัวมุมถนนเลียบคลองกับถนนเข้าหมู่บ้าน (แบบรูปถ่าย) ──
 // พิกัดตามแนวคลอง: +x = ไปทางถนนเข้าหมู่บ้าน, +z = ไปทางคลอง  ด้านยาวเปิดโล่งหาถนนเลียบคลอง ด้านที่จอดรถหันหาถนนเข้าหมู่บ้าน
 function laundry(){
-  const g=new THREE.Group(); g.position.set(0,0,CN.z); g.rotation.y=CN.a;
-  const X0=-74.1, X1=-66.7, Z0=-28.3, Z1=-20.9, ZW=-25.9, F=.3, C=3.3;                    // ZW = ผนังวางเครื่องซัก (ด้านหลังเป็นห้องเครื่อง)
-  const ribV=tex(cv(64,64,(c,w,h)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,h); for(let x=0;x<w;x+=16){ c.fillStyle='#a4a4a4'; c.fillRect(x,0,3,h); c.fillStyle='#d6d6d6'; c.fillRect(x+3,0,3,h); } }), true);
-  const blu=std(0x2a78dc,.45,.15,ribV,.9), bluF=std(0x5b9bd6,.5,.1), navy=std(0x24408f,.6,.05), wht=std(0xf3f3ef,.6,0), dk=std(0x565a66,.7,0), flo=std(0xc9ccce,.12,.15),
-    ss=std(0xc3c7ca,.28,.7), ssD=std(0x8d9296,.35,.6), gl=std(0x20262c,.1,.4), wd=std(0xb57a3e,.55,0), org=std(0xe8742a,.7,0), terra=std(0xb5623c,.8,0), leaf=std(0x4d7a3c,.8,0), lamp=std(0xffffff,.5,0,null,0,{emissive:0xffffff,emissiveIntensity:.9});
-  const slab=std(0xb4b1a9,.92,0,gHard,6);
-  // ลานปูนรอบร้านถึงทางเท้า เส้นช่องจอดสีส้ม
-  span(g, slab, X0-.4,-61.9, -.3,.145, Z0-.5,-19.65);
-  for(const z of [-21.2,-24.35,-25.3,-28.45]) span(g, org, X1+.5,-62.5, .145,.152, z-.05,z+.05);
-  for(const z of [-22.8,-26.9]) span(g, wht, X1+.28,X1+.42, .145,.27, z-.8,z+.8);                // ขอบกั้นล้อ
-  // พื้น ผนัง ฝ้า
-  span(g, flo, X0,X1, .1,F, ZW,Z1); span(g, wht, X0-.02,X1+.02, .1,F-.02, Z1-.1,Z1+.03); span(g, wht, X1-.1,X1+.03, .1,F-.02, ZW,Z1+.03);
-  span(g, wht, X0,X1, .1,C+.5, Z0,Z0+.12); span(g, wht, X0,X0+.12, .1,C+.5, Z0,Z1); span(g, dk, X0+.12,X0+.14, F,C, ZW,Z1-.02);
-  span(g, wht, X1-.12,X1, .1,C+.5, Z0,ZW); span(g, navy, X0+.12,X1-.12, F,C, ZW-.1,ZW);
-  span(g, wht, X0,X1, C,C+.06, ZW-.1,Z1);
-  for(const [z0,z1,x0,x1] of [[Z1-.12,Z1+.04,X0,X1+.04],[Z0,Z1+.04,X1-.1,X1+.04]]) span(g, bluF, x0,x1, C,C+.5, z0,z1);   // คานฟ้าอ่อน
-  // แผงเมทัลชีทสีน้ำเงินบนหลังคา ลาดสูงขึ้นไปทางที่จอดรถ ขอบขาว
-  const ya=4.45, yb=5.15, yP=C+.5;
-  prism(g, blu, [[X0-.1,yP],[X1+.1,yP],[X1+.1,yb],[X0-.1,ya]], Z1-.04,Z1+.1);
-  prism(g, blu, [[X0-.1,yP],[X1+.1,yP],[X1+.1,yb],[X0-.1,ya]], Z0-.06,Z0+.06);
-  span(g, blu, X1,X1+.1, yP,yb, Z0,Z1+.1); span(g, blu, X0-.1,X0, yP,ya, Z0,Z1+.1);
-  prism(g, M.sheet, [[X0,ya-.35],[X1,yb-.35],[X1,yb-.3],[X0,ya-.3]], Z0+.06,Z1-.04);
-  for(const z of [Z1+.04,Z0]) prism(g, wht, [[X0-.16,ya-.05],[X1+.16,yb-.05],[X1+.16,yb+.06],[X0-.16,ya+.06]], z-.12,z+.12);
-  span(g, wht, X1-.04,X1+.16, yb-.05,yb+.06, Z0,Z1); span(g, wht, X0-.16,X0+.04, ya-.05,ya+.06, Z0,Z1);
-  for(const [x,y] of [[X0-.1,ya],[X1+.1,yb]]) span(g, wht, x-.06,x+.06, yP-.05,y, Z1+.02,Z1+.14);
-  span(g, wht, X0-.1,X1+.1, yP-.05,yP+.03, Z1+.02,Z1+.14);
-  // เสาขาวคาดน้ำเงิน
-  const post=(x,z)=>{ span(g, wht, x-.07,x+.07, .1,C, z-.07,z+.07); for(const k of [-1,1]){ span(g, blu, x+k*.045-.02,x+k*.045+.02, .1,C, z-.08,z+.08); span(g, blu, x-.08,x+.08, .1,C, z+k*.045-.02,z+k*.045+.02); } };
-  const bx=(X1-X0-.14)/3; for(let k=0;k<4;k++) post(X0+.07+k*bx, Z1-.07);
-  post(X1-.07,(ZW+Z1)/2); post(X1-.07,ZW);
-  // กันสาดเมทัลชีทสีน้ำเงินด้านที่จอดรถ โครงและค้ำยันเหล็กขาว
-  { const xa=X1+.04, xb=X1+3, za=Z0-.4, zb=Z1+.9, y0=C+.5, y1=C+.22;
-    prism(g, blu, [[xa,y0],[xb,y1],[xb,y1+.05],[xa,y0+.05]], za,zb); span(g, blu, xb-.02,xb+.04, y1-.06,y1+.08, za,zb);
-    for(const t of [.03,.35,.68,.97]){ const x=xa+(xb-xa)*t, y=y0+(y1-y0)*t; span(g, wht, x-.03,x+.03, y-.1,y-.005, za+.05,zb-.05); }
-    for(const z of [Z0+.1,ZW,(ZW+Z1)/2,Z1-.07]){ bar(g, wht, V(xa,y0-.12,z), V(xb,y1-.12,z), .04); bar(g, wht, V(xa,y0-1.25,z), V(xa+2,y0-.3,z), .035); } }
-  // เครื่องซัก-อบสแตนเลสซ้อน 2 ชั้น ฝาหน้ากลม
-  for(let k=0;k<7;k++){ const x=X1-.62-k*.76, zf=ZW+.75;
-    for(const j of [0,1]){ const y=F+.12+j*1.02; span(g, ss, x-.36,x+.36, y,y+.99, ZW,zf); span(g, navy, x-.33,x+.33, y+.84,y+.96, zf,zf+.012);
-      cyl(g, ssD, .28,.05, x,y+.45,zf+.025,'z'); cyl(g, gl, .21,.07, x,y+.45,zf+.03,'z'); mesh(g, new THREE.TorusGeometry(.245,.03,6,22), ss, x,y+.45,zf+.055); span(g, M.black, x+.2,x+.28, y+.41,y+.49, zf+.05,zf+.09); }
-    span(g, M.black, x-.36,x+.36, F,F+.12, ZW,zf-.05); }
-  span(g, wht, X0+.5,X0+1.15, F,F+1.9, ZW,ZW+.6); span(g, bluF, X0+.57,X0+1.08, F+.9,F+1.75, ZW+.6,ZW+.61);       // ตู้แลกเหรียญ/น้ำยา
-  for(const [x,w,c,t] of [[X1-1.5,1.3,'#f2c230','ซัก 20.-'],[X1-3.2,1.3,'#58b7e8','อบแห้ง 24 ชม.'],[X1-4.9,1.3,'#ffffff','วิธีใช้งาน']])
-    decal(g, cv(256,96,(q,W,H)=>{ q.fillStyle=c; q.fillRect(0,0,W,H); q.fillStyle='#1f3484'; q.font='bold 44px Tahoma,"Noto Sans Thai",sans-serif'; q.textAlign='center'; q.textBaseline='middle'; q.fillText(t,W/2,H/2+2,W-16); }), w,.42, x,C-.32,ZW+.02);
-  for(const [z,y,w,h] of [[-22,2.4,.5,.6],[-22.8,2.4,.5,.6],[-23.7,2.35,.7,.5],[-22.4,1.75,.22,.22],[-23,1.75,.22,.22],[-23.6,1.75,.22,.22]]) span(g, wht, X0+.14,X0+.16, y-h/2,y+h/2, z-w/2,z+w/2);   // ป้ายบนผนังเทา
-  cyl(g, wht, .07,.75, X0+.45,F+.37,-21.9); cyl(g, wht, .16,.16, X0+.45,F+.83,-21.9,'',.26);                        // อ่างล้างมือ
-  // โต๊ะไม้ขาเหล็กดำพร้อมม้านั่ง พัดลมเพดาน โคมไฟ
-  for(let k=0;k<3;k++){ const x=X0+1.75+k*2.1, z=-22.9+(k%2)*.35, legs=(hx,hz,y)=>{ for(const a of [-1,1]) for(const b of [-1,1]) span(g, M.black, x+a*hx-.02,x+a*hx+.02, F,y, b*hz+z-.02,b*hz+z+.02); };
-    span(g, wd, x-.35,x+.35, F+.72,F+.77, z-.65,z+.65); legs(.3,.58,F+.72);
-    for(const a of [-1,1]){ span(g, wd, x+a*.62-.14,x+a*.62+.14, F+.42,F+.46, z-.6,z+.6); for(const b of [-1,1]) span(g, M.black, x+a*.62-.1,x+a*.62+.1, F,F+.42, z+b*.52-.02,z+b*.52+.02); }
-    const fx=x, fz=-22.3; cyl(g, wht, .02,.45, fx,C-.22,fz); cyl(g, wht, .1,.12, fx,C-.46,fz); for(let j=0;j<3;j++){ const a=j*2.094+k; box(g, wht, .5,.015,.12, fx+Math.cos(a)*.34,C-.47,fz-Math.sin(a)*.34).rotation.y=a; }
-    span(g, lamp, x-.6,x+.6, C-.04,C-.005, -24.2,-24.08); lampAt(g, x,2.9,-23.6, 5, true); }
-  // พรมเช็ดเท้า กระถางต้นไม้หน้าเสา ลูกโป่งทอง
-  for(const x of [X0+2.4,X0+5]) span(g, navy, x-.45,x+.45, .146,.165, Z1+.15,Z1+.7);
-  const pot=(x,z,s)=>{ cyl(g, terra, .13*s,.32*s, x,.145+.16*s,z,'',.19*s); for(let j=0;j<9;j++){ const a=j*2.4, r=.04+.012*j; bar(g, leaf, V(x+Math.cos(a)*r*s,.145+.3*s,z+Math.sin(a)*r*s), V(x+Math.cos(a)*(r+.14)*s,.145+(.62+.04*(j%4))*s,z+Math.sin(a)*(r+.14)*s), .018*s); } };
-  for(let k=0;k<4;k++) pot(X0+.07+k*bx, Z1+.32, 1); pot(X1+.45,-28,1.2); pot(X1+.4,-25.75,1); pot(-62.5,-20.3,1.4);
-  for(const k of [1,2]){ const x=X0+.35+k*bx; cyl(g, M.galv, .02,1.5, x,F+.75,Z1-.35); mesh(g, new THREE.SphereGeometry(.2,14,10), std(0xd9a52c,.2,.8), x,F+1.65,Z1-.35); }
-  // ป้ายร้าน
-  const arrows=(q,x,y,r,bg,fg,num)=>{ q.fillStyle=bg; q.beginPath(); q.arc(x,y,r*.74,0,7); q.fill(); q.strokeStyle=fg; q.lineWidth=r*.13; q.fillStyle=fg;
-    for(const o of [0,Math.PI]){ q.beginPath(); q.arc(x,y,r*.88,o+.35,o+2.75); q.stroke(); const a=o+2.75, px=x+Math.cos(a)*r*.88, py=y+Math.sin(a)*r*.88; q.save(); q.translate(px,py); q.rotate(a+Math.PI/2); q.beginPath(); q.moveTo(r*.3,0); q.lineTo(-r*.04,-r*.2); q.lineTo(-r*.04,r*.2); q.fill(); q.restore(); }
-    q.fillStyle=num; q.font=`900 ${r*.72}px Arial,sans-serif`; q.textAlign='center'; q.textBaseline='middle'; q.fillText('24',x,y+r*.04); };
-  const th='"Noto Sans Thai",Tahoma,"Leelawadee UI",sans-serif';
-  const sign=cv(1280,440,(q,w,h)=>{ q.fillStyle='#f6f5f1'; q.fillRect(0,0,w,h); q.textBaseline='middle'; q.textAlign='center'; q.fillStyle='#3a3192'; q.font=`900 200px ${th}`; q.fillText('ซัก',190,165,300); q.fillText('อบ',720,165,270);
-    for(const [dx,dy,rx,ry,r,c] of [[-58,-34,62,40,.5,'#f08a3c'],[58,-34,62,40,-.5,'#58b7e8'],[-44,34,44,32,-.5,'#f3b53a'],[44,34,44,32,.5,'#e86fa0']]){ q.fillStyle=c; q.beginPath(); q.ellipse(455+dx,170+dy,rx,ry,r,0,7); q.fill(); }   // ผีเสื้อ
-    q.fillStyle='#f6c84a'; q.beginPath(); q.ellipse(455,172,20,62,0,0,7); q.fill(); q.strokeStyle='#6b4a24'; q.lineWidth=6; for(const k of [-1,1]){ q.beginPath(); q.moveTo(455,116); q.quadraticCurveTo(455+k*12,86,455+k*34,78); q.stroke(); }
-    q.font=`800 60px ${th}`; q.fillStyle='#3a3192'; q.fillText('แฟมิลี่โปรลอนดรี้',250,350,420); q.fillStyle='#e39a1c'; q.fillText('ร้านสะดวกซัก',685,350,360);
-    q.fillStyle='#3a3192'; q.fillRect(905,30,8,380); arrows(q,1095,180,145,'#f5b431','#3a3192','#3a3192'); q.fillStyle='#3a3192'; q.font=`800 54px ${th}`; q.fillText('บริการตัวเอง',1095,385,320); });
-  { const zc=-24.5, w=5.2, y0=4.0, hh=1.79, x=X1+.42; span(g, wht, x-.1,x, y0,y0+hh, zc-w/2,zc+w/2); decal(g, sign, w,hh, x+.01,y0+hh/2,zc, Math.PI/2);
-    for(const z of [zc-2,zc,zc+2]) bar(g, wht, V(x-.12,y0+.1,z), V(X1-.5,yb-.3,z), .03); }
-  decal(g, cv(512,640,(q,w,h)=>{ q.clearRect(0,0,w,h); q.fillStyle='#1b2350'; q.beginPath(); q.arc(256,235,225,0,7); q.fill(); arrows(q,256,235,185,'#1b2350','#f0b52e','#ffffff'); q.fillStyle='#d99a1c'; q.font=`900 150px ${th}`; q.textAlign='center'; q.fillText('ซักอบ',256,560,470); }), 1.5,1.875, X1+.012,2.0,(Z0+ZW)/2, Math.PI/2);
-  const ban=(x,w,bg,a,b,c1)=>decal(g, cv(512,200,(q,W,H)=>{ q.fillStyle=bg; q.fillRect(0,0,W,H); q.fillStyle=c1; q.textAlign='center'; q.textBaseline='middle'; q.font=`900 96px ${th}`; q.fillText(a,W/2,66,W-30); q.font=`800 60px ${th}`; q.fillText(b,W/2,152,W-30); }), w,w*.39, x,C+.12,Z1+.06);
-  ban(X0+bx*1.5-.55,1.7,'#f3d9d2','ซักฟรี','เปิดใหม่','#c8242c'); ban(X0+bx*1.5+1.2,1.7,'#f5cf3a','ซัก-อบ 20.-','เปิด 24 ชั่วโมง','#c8242c');
+  const g=new THREE.Group(), {X0,X1,Z0}=LN; g.position.set(0,0,CN.z); g.rotation.y=CN.a; g.updateMatrixWorld(true);
+  span(g, std(0xb4b1a9,.92,0,gHard,6), X0-.4,-61.9, -.3,LN.G, Z0-.5,-19.65);                          // ลานปูนรอบร้านถึงทางเท้า
+  const leaf=buildLaundry({TF,std,lamp:(x,y,z,R,k)=>lampAt(g,x,y,z,R,k)}, g); leaf.applyMatrix4(g.matrixWorld); scene.add(leaf);   // ตัวร้าน เครื่องซัก ป้าย ของตกแต่ง (laundry.js)
+  folk(spotAt(g, X1-3.6,LN.F,-24.75, Math.PI-.15), {id:'female-adult-14', rest:'forward'}); folk(spotAt(g, X0+4.28,LN.F,-22.15, Math.PI/2), {id:'male-adult-11', clip:'sit', seat:.45, foot:.02});   // ลูกค้ายืนหน้าเครื่องซัก และนั่งรอผ้า
   // รถลูกค้าจอดหัวเข้าร้าน 2 คัน
   const cg=new THREE.Group(); cg.position.y=.145; g.add(cg);
   carAt(X1+2.95,-22.8,Math.PI,'sedan',0xa8977a,cg,plGen()); carAt(X1+2.95,-26.9,Math.PI,'sedan',0x80705f,cg,plGen());
