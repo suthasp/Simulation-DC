@@ -17,6 +17,7 @@ import { HELI, buildHeli, buildRotor, buildTailRotor, bodyCanvas, cowlCanvas, bo
 import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
+import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanvas } from './motoPark';
 import { dressPaving } from './pave';
 import { ASM, WALK, buildAssembly, buildWalkRoof, buildWalkPost, buildWalkFloor, buildAssemblySign, floorCanvas, ribCanvas, pailCanvas, slotCanvas, cartonCanvas as parcelCanvas, paverCanvas as walkCanvas, signCanvas as assemblyCanvas } from './assembly';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
@@ -327,6 +328,7 @@ const M = {
   road:  std(0xa7a59c, .95, 0, gRoad, 5),
   joint: std(0x55534d, 1, 0),
   paint: std(0xe4e3dc, .85, 0, gHard, 3),
+  hedge: std(0x14240f, 1, 0),
   soil:  std(0xa87d5e, 1, 0, gHard, 4),
   grass: std(0x66793c, 1, 0, gHard, 3),
   field: std(0x7d8a58, 1, 0, gHard, 14),
@@ -585,6 +587,12 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
   Object.assign(TFM, {asC:M.conc, asR:M.red, asH:M.white, soil:M.soil, blue:M.blue, bandO:M.bandO, asg:std(0xc4bba9,.92,0,TFM.ccG.map,1), asW:std(0xc3c6c8,.88,0,gSoft,5), asF:std(0xdcdad0,.9,0,gRain,2.6), asS:std(0xd9d9d5,.9,0,gSoft,5), asB:std(0x9a9c99,.95,0,gHard,9), asT:std(0xc2b6a6,.34,0,tex(floorCanvas(cv),true),1.2), asE:std(0xe0ddd2,.55,0), asA:std(0x8f9698,.4,.55),
     asG:std(0x8b9195,.5,.5,gSoft,1.2), asL:glow(std(0xf6f8ff,.4,0),1.5), asV:nc(std(0x1b262b,.06,.3,null,0,{transparent:true,opacity:.42,depthWrite:false})), asv:nc(std(0x24453c,.1,.1,null,0,{transparent:true,opacity:.7,depthWrite:false})), asP:std(0x1a1b1d,.32,.05), asY:std(0x2a7fae,.45,0), asO:std(0xc79a3e,.75,0,gSoft,.5), asM:std(0x6d4f33,.95,0), asU:std(0xd6d4cc,.5,0),
     asK:std(0xffffff,.42,0,tex(pailCanvas(cv))), asQ:std(0xffffff,.6,0,tex(slotCanvas(cv))), asX:std(0xad8558,.88,0,gSoft,.8), asx:std(0xffffff,.88,0,tex(parcelCanvas(cv))), asN:std(0xffffff,.5,0,tex(assemblyCanvas(cv))), asD:std(0xffffff,.92,0,tex(walkCanvas(cv),true)), asI:std(0xaeb1b0,.5,.35,tex(ribCanvas(cv),true),0,two), asJ:std(0xb9ab93,.6,.1)}); }
+// ลานจอดมอเตอร์ไซค์ (motoPark.js)
+{ const two={side:THREE.DoubleSide}, see=m=>{ m.transparent=true; m.userData.noCast=true; return m; }, wire=see(std(0xffffff,.45,.5,tex(meshCanvas(cv),true),0,{...two,alphaTest:.3}));
+  const block=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}); block.userData.noCast=true;
+  Object.assign(TFM, {mpH:block, mpr:M.road, mpp:M.paint, mpj:M.joint, galv:TFM.galv||M.galv, mpW:std(0xf1f2ef,.42,.08), mpR:std(0xdfe3e4,.4,.35,null,0,two), mpS:std(0xe3e6e6,.45,.3,gSoft,.5,two), mpZ:std(0xffffff,.62,.25,tex(zincCanvas(cv),true),0,two), mpg:std(0x565a5b,.7,.3), mpB:std(0xbdbab0,.92,0,gRain,1.4),
+    mpM:wire, mpG:std(0xffffff,.75,0,tex(grateCanvas(cv))), mpF:see(std(0xffffff,.95,0,tex(fadeCanvas(cv)),0,{depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})), mpO:std(0xf08a12,.35,.05), mpk:std(0x141517,.45,.05), mpl:std(0x6b4a2c,.95,0,null,0,two), mpL:std(0x94683c,.95,0,null,0,two),
+    mph:std(0x5d9fc4,.14,.05), mpw:std(0xeeeeec,.25,0), mpq:std(0xb01420,.2,.05), mpv:see(std(0x20262a,.06,.2,null,0,{opacity:.55,depthWrite:false,...two}))}); }
 // ลานจอดเฮลิคอปเตอร์ (helipad.js)
 Object.assign(TFM, {hpC:std(0x8d8a81,.95,0,gHard,4), hpG:std(0xa39b8c,1,0,gHard,3), hpY:std(0xd2a021,.5,.1), hpR:std(0xc0392b,.5,.05), hpr:glow(std(0xc8281f,.3,0),1.6), hpg:std(0x1c7a45,.12,.1), hpL:glow(std(0xe9eef0,.2,.1),1.8), hpS:std(0xffffff,.5,0,tex(padSignCanvas(cv)))});
 // เฮลิคอปเตอร์ (helicopter.js)
@@ -932,7 +940,7 @@ function site(p){
     } }
   // ศาลพระพรหมบนสนามหญ้าหน้าตึก Call Center (แบบรูปถ่าย): ลานหินขัด 2 ชั้นมีบันไดด้านเหนือ แท่นเสาหินอ่อนขาวคาดทอง ศาลทรงปราสาทยอดทอง
   //   องค์พระพรหมสีทอง โต๊ะหมู่บูชาด้านหน้า ป้ายประวัติดำขอบทองบนเสาสแตนเลส พุ่มไม้ตัดแต่งโค้งล้อมด้านหลังและด้านข้าง (หันหน้าทิศเหนือ)
-  { const sx=-55, sz=119.6, hedge=std(0x14240f,1,0);
+  { const sx=-55, sz=119.6, hedge=M.hedge;
     { const g=spotAt(p, sx,0,sz); buildShrine({TF}, g); for(const [x,y,z] of SHR.cups) candle(p, sx+x,y-.01,sz+z, .008,.05); }   // ตัวศาล (shrine.js) + เทียน 7 เล่ม
     lampAt(p, sx,2.8,sz+SHR.cz+.5, 3.6, 2);                                                              // แสงไฟในศาลส่องลงแท่น โต๊ะบูชา และลาน
     // แนวรั้วต้นไม้ตัดเรียบรูปตัว U ล้อมด้านหลังและด้านข้าง: แถวนอกสูง แถวในเตี้ย (ใบไม้สร้างใน trees())
@@ -4138,7 +4146,7 @@ const booms = []; let boomOpen = false; const slideGates = []; let slideOpen = f
                         // ไม้กั้นรถทางเข้า: คลิกเพื่อยกขึ้น/ลง
 const IR = {o:31.3, w:7};                                    // ถนนภายใน TOC-RST: ระยะเยื้องจากแนวกลางถนนหมู่บ้าน (ไปทาง +x) และความกว้าง 2 ช่องจราจร
 const CN = {z:295, a:Math.atan(.7), hw:13};                 // z: แนวกึ่งกลางคลองที่ x=0, a: มุมเฉียง (ฝั่งตะวันออกเลื่อนขึ้นเหนือ), hw: ครึ่งความกว้างคลอง
-const motos = createMotorbikes(std), bikeAt = (g,u,v,ry,y=0) => { const b=new THREE.Group(); b.position.set(u,y,v); b.rotation.y=ry; g.add(b); motos.at(b); };   // มอเตอร์ไซค์จอด: จดตำแหน่งไว้ สร้างจริงหลังจัดฉากครบ (motorbikes.js)
+const motos = createMotorbikes(std), bikeAt = (g,u,v,ry,y=0,look) => { const b=new THREE.Group(); b.position.set(u,y,v); b.rotation.y=ry; g.add(b); motos.at(b,look); };   // มอเตอร์ไซค์จอด: จดตำแหน่งไว้ สร้างจริงหลังจัดฉากครบ (motorbikes.js)
 const treeKit = createTrees();                                 // ต้นไม้: จดตำแหน่งไว้ สร้างจริงหลังจัดฉากครบ (trees.js)
 const carKit = createCars(std); let carAt = null; let plN=0; const PLB=new Set(), plGen=()=>{ const L='กขคงจฉชฌญฎฐฒณดตถทธนบผพภมยรลวศษสหฬอฮ', k=plN++, t=(1+k*7%9)+L[(k*11+5)%L.length]+L[(k*5+3)%L.length]+' '+(1000+(k*3517+2741)%9000); PLB.add(t); return t; };   // เลขทะเบียนสมมติรถนอกลานจอด (ไม่ใช้ rnd เพื่อไม่ให้ลำดับสุ่มอื่นเปลี่ยน) PLB = ป้ายตัวอักษรดำเสมอ                                              // ฟังก์ชันสร้างรถยนต์ (กำหนดใน building) ใช้ซ้ำนอกอาคาร
 // ── ร้านซักอบ 24 ชม. หัวมุมถนนเลียบคลองกับถนนเข้าหมู่บ้าน (แบบรูปถ่าย) ──
@@ -5469,7 +5477,7 @@ function canal(p){
         // ลานปูนฝั่งตะวันออกของอาคารถึงแนวรั้ว: รอยต่อแผ่น คันหินชิดรั้ว ช่องจอดรถเส้นขาว
         const xa=fen(zb)+.42, xb=cx-ASM.w-.9; span(p, M.road, xa-.25,xb+.02, -.3,.014, zb-.35,d1);
         for(let x=xb-4;x>xa+.5;x-=4) span(p, M.joint, x-.012,x+.012, .014,.018, zb,d1); for(let z=zb+4;z<d1-1;z+=4) span(p, M.joint, xa,xb, .014,.018, z-.012,z+.012);
-        span(p, M.conc, xa-.25,xa, -.3,.16, zb-.3,d1+.2); span(p, M.conc, xa,xb, -.3,.16, d1,d1+.2);
+        span(p, M.conc, xa-.25,xa, -.3,.16, zb-.3,d1+.2);
         for(let i=0;i<=5;i++){ const z=zb+1.2+i*2.6; span(p, M.paint, xa+.1,xa+5, .014,.021, z-.05,z+.05); } }
       // ทางรถแยกจากถนนภายในเข้าข้างอาคารชั้นเดียว: ตัดฟุตบาทฝั่งขอบแดง ขอบคันหินแดงขาวเลี้ยวเข้า และป้ายจุดรวมพลที่ต้นหลังคาทางเดิน
       { const rX=z=>{ let b=line[0]; for(const q of line) if(Math.abs(q[1]-z)<Math.abs(b[1]-z)) b=q; return b[0]; };
@@ -5479,41 +5487,12 @@ function canal(p){
         for(const [z0,z1] of [[d0-.24,d0]]) for(let x=ex,k=0;x>dx0;x-=1,k++) span(p, k%2?M.white:M.red, Math.max(dx0,x-1),x, -.1,.16, z0,z1);
         buildAssemblySign({TF}, spotAt(p, rX(d1+1.4)-hw2-.3-WALK.post-.62,0,d1+1.0));                      // ป้ายจุดรวมพลต้นหลังคาทางเดิน
       }
-      // ที่จอดรถมอเตอร์ไซค์ระหว่างทางเดินมีหลังคากับรั้วหมู่บ้าน (เหนือทางรถแยก): ลานปูน โรงจอดโครงเหล็กสีขาวหลังคาเพิงลาดเดียว ค้ำยันทแยง รถจอดเรียงใต้หลังคา คานกั้นเหลืองดำที่หัวแถว
-      { const rX=z=>{ let b=line[0]; for(const q of line) if(Math.abs(q[1]-z)<Math.abs(b[1]-z)) b=q; return b[0]; };
-        const wf=std(0xf2f2ee,.45,.2), rfm=std(0xc9ccc9,.5,.35), yb=std(0xf0a020,.5,.1), sv=seed;
-        const L=2.6, z00=d1+2.2, yR0=2.45, yR1=2.8;
-        const bays=[]; for(let z=z00, n=0; n<14; z+=L, n++){ const zc=z+L/2, f0=fen(zc), w=rX(zc)-hw2-3.6-f0; if(w<4) break; bays.push({zc,f0,w}); }
-        const RW=6.6, uc=Math.max(RW/2+.6, (bays[2]||bays[0]).w/2), ra=uc-RW/2, rb=uc+RW/2, uP=[uc-.8,uc+.8];   // โรงจอดกลางลาน หลังคากว้าง
-        bays.forEach(({zc,f0,w},n)=>{
-          const tx=fen(zc+1)-fen(zc-1), g=new THREE.Group(); g.position.set(f0,0,zc); g.rotation.y=Math.atan2(tx,2); p.add(g);
-          span(g, M.conc, .5,w+.3, -.2,.08, -L/2-.01,L/2+.01); span(g, M.joint, .5,w+.3, .08,.085, L/2-.012,L/2+.012);   // ลานปูน
-          if(n>=2 && w>=rb+.8){ const sh=n>2;                                                                                          // โรงจอดเริ่มถัดจากคอกรั้ว
-          for(let k=0;k<2;k++){ const v=-L/2+.65+k*1.3; for(const [a,b] of [[ra+.3,uc-.25],[uc+.25,rb-.3]]) span(g, M.paint, a,b, .08,.087, v+.6,v+.66); }   // เส้นแบ่งช่อง 2 ฝั่ง
-          const r=box(g, rfm, Math.hypot(RW,yR1-yR0)+.2,.04,L+.02, uc,(yR0+yR1)/2+.12,0); r.rotation.z=Math.atan2(yR1-yR0,RW);   // หลังคาเมทัลชีทลาดลงฝั่งรั้ว
-          span(g, wf, ra,rb, yR0+.02,yR0+.08, -L/2,L/2); span(g, wf, ra,rb, yR1-.06+.1,yR1+.1, -L/2,L/2);           // แปหัวท้าย
-          span(g, wf, ra,ra+.06, yR0-.1,yR0+.08, -L/2,L/2); span(g, wf, rb-.06,rb, yR1-.08,yR1+.12, -L/2,L/2);       // ขอบชายคา
-          // โครงเสาคู่ทุกช่อง: เสา คานยื่นรับหลังคา คานกลาง ค้ำยันทแยง
-          const yb2=u=>yR0+(yR1-yR0)*(u-ra)/RW;
-          for(const u of uP){ span(g, wf, u-.05,u+.05, 0,yb2(u), -L/2+.05,-L/2+.15); span(g, M.conc, u-.15,u+.15, .08,.16, -L/2-.0,-L/2+.2); }
-          bar(g, wf, V(ra,yR0-.02,-L/2+.1), V(rb,yR1-.02,-L/2+.1), .05);
-          span(g, wf, uP[0],uP[1], 1.05,1.13, -L/2+.06,-L/2+.14);
-          bar(g, wf, V(uP[0],1.13,-L/2+.1), V(uP[1],yb2(uP[1])-.08,-L/2+.1), .035); bar(g, wf, V(uP[0],.2,-L/2+.1), V(uP[1],1.05,-L/2+.1), .035);
-          for(const s2 of [0,1]) bar(g, wf, V(uP[s2],yb2(uP[s2])-.7,-L/2+.1), V(s2?rb-.3:ra+.3,yb2(s2?rb-.3:ra+.3)-.06,-L/2+.1), .03);   // ค้ำปลายคานยื่น
-          if(!sh){ span(g, yb, uP[0]-1,uP[1]+1, .75,.85, -L/2-.25,-L/2-.17); for(const u of [uP[0]-.95,uP[1]+.95]) span(g, yb, u-.05,u+.05, 0,.85, -L/2-.26,-L/2-.16);   // คานกั้นเหลืองดำหัวแถว
-            for(let u=uP[0]-.8;u<uP[1]+.9;u+=.4) span(g, M.black, u,u+.2, .74,.86, -L/2-.27,-L/2-.15); }
-          for(const sd of [-1,1]) for(let k=0;k<3;k++) if(rnd()<.7){ bikeAt(g, uc+sd*1.95+rnd(-.15,.15), -L/2+.45+k*.85, (sd<0?0:Math.PI)+rnd(-.15,.15)+(rnd()<.85?0:Math.PI), .08); rnd(); }   // หันหัวเข้าแนวเสา
-          }
-          if(n===0){ // รั้วแผงตาข่ายเหล็กเชื่อมชุบกัลวาไนซ์ วางบนฐานคอนกรีตสี่เหลี่ยม มุมลานฝั่งทางรถแยก/ทางเดินมีหลังคา (คอกสี่เหลี่ยม มีช่องทางเข้าออก)
-            const pm=tex(cv(128,128,(c,W2,H2)=>{ c.clearRect(0,0,W2,H2); c.strokeStyle='#c4c9cc'; c.lineWidth=4; for(let i=0;i<=W2;i+=16){ c.beginPath(); c.moveTo(i,0); c.lineTo(i,H2); c.stroke(); } for(let j=0;j<=H2;j+=42){ c.beginPath(); c.moveTo(0,j); c.lineTo(W2,j); c.stroke(); } }), true);
-            const pmm=std(0xffffff,.45,.6,pm); pmm.transparent=true; pmm.alphaTest=.35; pmm.side=THREE.DoubleSide; pmm.userData.noCast=true;
-            const vz=-L/2-.35, ux=w+.05, ul=w-4.6, pts=[[w-2.3,vz],[ux,vz],[ux,vz+2.3],[ux,vz+4.6],[w-2.3,vz+4.6],[ul,vz+4.6],[ul,vz+2.3],[ul,vz]];   // ล้อมเป็นคอก เว้นช่องทางเข้าออก ul..w-2.3 ด้านทางรถแยก
-            pts.forEach(([u,v],i)=>{ span(g, M.conc, u-.14,u+.14, .08,.3, v-.14,v+.14); span(g, M.galv, u-.03,u+.03, .3,2.1, v-.03,v+.03);
-              if(i){ const [a2,b2]=pts[i-1], Lp=Math.hypot(u-a2,v-b2), pg=new THREE.PlaneGeometry(Lp-.08,1.75), uvp=pg.attributes.uv; for(let k=0;k<uvp.count;k++) uvp.setXY(k, uvp.getX(k)*Lp/.6, uvp.getY(k)*2);
-                const pl=mesh(g, pg, pmm, (u+a2)/2,1.2,(v+b2)/2); pl.rotation.y=-Math.atan2(v-b2,u-a2);
-                for(const y of [.35,1.2,2.06]) bar(g, M.galv, V(a2,y,b2), V(u,y,v), y===1.2?.012:.018); } }); }   // ลอนพับกลางแผง
-        });
-        seed=sv; }
+      // ลานจอดมอเตอร์ไซค์ระหว่างทางเดินมีหลังคากับรั้วหมู่บ้าน เหนือทางรถแยก (motoPark.js)
+      { const f0=fen(d1+10), rX=z=>{ let i=1; while(i<line.length-1 && line[i][1]<z) i++; const [a,b]=[line[i-1],line[i]]; return a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]); }, g=spotAt(p, f0,0,d1);
+        const {hedge:[x0,x1,z0,z1,h]}=buildMotoPark({TF}, g, {W:z=>rX(z+d1)-hw2-3.6-f0, len:33, lamp:(x,y,z,R,low)=>lampAt(g,x,y,z,R,low)});
+        span(g, M.hedge, x0+.16,x1-.16, .3,h-.18, z0+.16,z1-.16); HEDGE.push([f0+x0,f0+x1,d1+z0,d1+z1,h]);
+        for(const b of BIKES) bikeAt(g, b.x,b.z, b.a, MP.top, b);
+        lampAt(g, 14.1,9.1,4.6, 20); }
       // ลานจอดรถหินคลุกเหนือลานปูน ฝั่งขอบขาวดำถึงกำแพงด้านข้าง: รั้วตาข่ายเหล็กรอบลาน (เว้นช่องทางเข้าจากลานปูน) ช่องจอด 2 แถวหันหน้าเข้าหารั้ว
       { const rX=z=>{ let b=line[0]; for(const q of line) if(Math.abs(q[1]-z)<Math.abs(b[1]-z)) b=q; return b[0]; };
         const z0=zb+.45, z1=zb+19.5, x1=EW-.4, fo=z=>rX(z)+hw2+2.35, xg=fo((z0+z1)/2)+.1;
@@ -7518,7 +7497,7 @@ const heli = (() => { const PAD0=HELI_PAD.y;
     const on=(t%1.2)<.12; B[0].visible=on; B[1].visible=((t+.6)%1.2)<.12; heliSnd.step(q,t,rs); };
   step(0); return {g,step};
 })();
-scene.add(motos.build()); const parked = carKit.build(); scene.add(...Object.values(parked), treeKit.build());   // รถจอด: yard = ลานจอดในโครงการ (ซ่อนพร้อมอาคาร), road = ร้านค้า/บ้าน/ริมถนน
+scene.add(motos.build(carKit.vw)); const parked = carKit.build(); scene.add(...Object.values(parked), treeKit.build());   // รถจอด: yard = ลานจอดในโครงการ (ซ่อนพร้อมอาคาร), road = ร้านค้า/บ้าน/ริมถนน
 const lampGlow = (() => {
   const P=[], Z=[]; for(const q of LAMPS){ q.p.updateWorldMatrix(true,false); q.w=q.v.clone().applyMatrix4(q.p.matrixWorld); if(q.low===2) continue; P.push(q.w.x,q.w.y,q.w.z); Z.push(q.low?1.1:3.4, q.low?.05:.5); }   // low = 2: แสงจากป้าย ไม่มีดวงไฟ
   lampU.lmT.value = new THREE.CanvasTexture(cv(2048,2048,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h); g.globalCompositeOperation='lighter'; const k=w/LMAP.s;

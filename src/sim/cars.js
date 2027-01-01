@@ -174,6 +174,6 @@ export function createCars(std){
   function door(type, col, x0, x1){ const { geo: q, hinge } = doorOf(type, x0, x1), g = new THREE.Group(), two = (m) => { const c = m.clone(); c.side = THREE.DoubleSide; return c; }, { s, body: B } = skins(kind(type)), hole = new Bag(), a = B.at(x1), b = B.at(x0);
     g.add(new THREE.Mesh(q.paint, two(paintOf(col))), new THREE.Mesh(q.glass, two(mats.tint)), new THREE.Mesh(q.trim, trim)); g.children.forEach((o) => { o.castShadow = o.receiveShadow = true; }); g.position.set(hinge[0], 0, hinge[1]);
     hole.add(B.patch([[a + .01, s.lo + .15, B.hi(x1) - .02], [b - .01, s.lo + .15, B.hi(x0) - .02]], { nu: 8, nv: 8, off: .003 })[0], 0x0b0c0d); return { g, gap: new THREE.Mesh(hole.geometry(), trim) }; }
-  return { at, body, build, update, door, night: bm.night, get count(){ return spots.length; } };
+  return { at, body, build, update, door, vw: bm, night: bm.night, get count(){ return spots.length; } };
 }
 export const _preview = { kit, SPEC };   // ใช้ดูโมเดลแยกตอนพัฒนา
