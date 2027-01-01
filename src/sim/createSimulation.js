@@ -17,6 +17,7 @@ import { HELI, buildHeli, buildRotor, buildTailRotor, bodyCanvas, cowlCanvas, bo
 import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
+import { SA_SIZE, plantSolarRows, saCellCanvas, saSoilCanvas } from './solarArray';
 import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
 import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanvas } from './motoPark';
@@ -595,6 +596,8 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
   Object.assign(TFM, {mpH:block, mpr:M.road, mpp:M.paint, mpj:M.joint, galv:TFM.galv||M.galv, mpW:std(0xf1f2ef,.42,.08), mpR:std(0xdfe3e4,.4,.35,null,0,two), mpS:std(0xe3e6e6,.45,.3,gSoft,.5,two), mpZ:std(0xffffff,.62,.25,tex(zincCanvas(cv),true),0,two), mpg:std(0x565a5b,.7,.3), mpB:std(0xbdbab0,.92,0,gRain,1.4),
     mpM:wire, mpG:std(0xffffff,.75,0,tex(grateCanvas(cv))), mpF:see(std(0xffffff,.95,0,tex(fadeCanvas(cv)),0,{depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})), mpO:std(0xf08a12,.35,.05), mpk:std(0x141517,.45,.05), mpl:std(0x6b4a2c,.95,0,null,0,two), mpL:std(0x94683c,.95,0,null,0,two),
     mph:std(0x5d9fc4,.14,.05), mpw:std(0xeeeeec,.25,0), mpq:std(0xb01420,.2,.05), mpv:see(std(0x20262a,.06,.2,null,0,{opacity:.55,depthWrite:false,...two}))}); }
+// แผงโซลาร์เซลล์ตั้งพื้นของ Solar farm (solarArray.js)
+Object.assign(TFM, {saP:std(0xffffff,.1,.25,tex(saCellCanvas(cv))), saA:std(0xc9ced1,.35,.7), saB:std(0xe2e5e6,.6,0), sak:std(0x141517,.5,.05), saG:std(0xb4bcc0,.42,.6), saC:std(0xbdb9ae,.95,0,gHard,2), sao:std(0xe07a18,.5,0)});
 // รั้วตะแกรงรอบลาน Solar farm (siteFence.js)
 { const m=std(0xffffff,.42,.5,tex(sfMeshCanvas(cv),true),0,{side:THREE.DoubleSide,transparent:true,depthWrite:false,alphaTest:.04}); m.userData.noCast=true; if(m.map) m.map.anisotropy=8;
   Object.assign(TFM, {sfM:m, sfG:std(0x9aa2a6,.45,.5), sfC:std(0xb4b0a6,.95,0,gHard,2)}); }
@@ -5567,7 +5570,7 @@ function canal(p){
           const T=new THREE.Group(); T.position.set(hx1+3.2,0,(hz0+hz1)/2); T.rotation.y=Math.PI/2; p.add(T); buildSolarPole({TF,INS,cutout,por:std(0x1d1b1a,.3,.1)}, T);
           const k=TF.begin(), xa=1.2, xb=SH.W/2+2.66, z0=.3, z1=.68; k.span('shG', xa,xb, .03,.036, z0,z1); for(const z of [z0,z1]) k.span('shG', xa,xb, .03,.13, z-.002,z+.002); for(let x=xa+.1;x<xb-.1;x+=.5) k.span('shG', x-.02,x+.02, 0,.03, z0-.04,z1+.04);
           for(let i=0;i<8;i++){ const z=z0+.05+i*.04, mixZ=v=>v*.4+.13; k.wire('shk', [V(xb-.11,.5,z),V(xb-.13,.2,z),V(xb-.35,.075,z),V(xb-1.5,.06,z),...(x=>[V(x+.5,.06,z),V(x+.12,.075,mixZ(z)),V(x,.14,.19),V(x,.4,.18)])([1.38,1.54,1.84,2.25][i%4])], .0165, 40); } k.end(H); }
-        // รถแมคโค (รถขุดตีนตะขาบ สีเขียวมรกต) กำลังปรับหน้าดินในทุ่งหญ้าเหนือลานหินคลุก เตรียมวางแผงโซลาร์เซลล์
+        // รถแมคโค (รถขุดตีนตะขาบ สีเขียวมรกต) กำลังปรับหน้าดินในทุ่งหญ้าเหนือลานหินคลุก ข้างแปลงแผงโซลาร์เซลล์
         //   ตัวรถหันบูมไปทางทิศตะวันออก (-x) บุ้งกี๋จิกลงดิน รอบรถมีแนวดินที่ถูกปาดเป็นแถบสีน้ำตาลและกองดิน
         { const ex=x1-.4*(x1-xg), ez=z1+42, EG=new THREE.Group(); EG.position.set(ex,0,ez); EG.rotation.y=Math.PI*.92;
           const kit=createExcavator(std); EG.add(kit.g);
@@ -5578,11 +5581,9 @@ function canal(p){
             pts.push([xa,za],[xb,za]); for(let i=0;i<=N;i++){ const x=xb+(xa-xb)*i/N; pts.push([x,zf(x)]); }
             const sh=new THREE.Shape(); pts.forEach(([x,z],i)=> i ? sh.lineTo(x,-z) : sh.moveTo(x,-z));
             const gg=new THREE.ShapeGeometry(sh), uv=gg.attributes.uv, ps=gg.attributes.position; for(let k=0;k<uv.count;k++) uv.setXY(k, ps.getX(k)/8, ps.getY(k)/8);
-            const gt=tex(cv(256,256,(g,w,h)=>{ g.fillStyle='#8a6d50'; g.fillRect(0,0,w,h);
-              for(let i=0;i<900;i++){ g.fillStyle=Math.random()<.5?'rgba(60,42,28,.18)':'rgba(170,140,105,.2)'; g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*4,2+Math.random()*4); }
-              for(let x=8;x<w;x+=64){ g.fillStyle='rgba(60,42,28,.12)'; g.fillRect(x,0,10,h); g.fillRect(x+34,0,10,h); }   // รอยล้อ/รอยบดตามยาว
-              }), true);
-            const gm=mesh(p, gg, std(0xffffff,1,0,gt), 0,.05,0); gm.rotation.x=-Math.PI/2;
+            const gm=mesh(p, gg, std(0xffffff,1,0,tex(saSoilCanvas(cv),true)), 0,.05,0); gm.rotation.x=-Math.PI/2;
+            // แผงโซลาร์เซลล์ตั้งพื้นเรียงเต็มแปลง หันทิศใต้: เว้นทางรถริมกำแพงหมู่บ้าน และลานกลับรถหน้าประตูเลื่อนด้านเหนือ
+            { const px=xa+.7+SA_SIZE.x/2, zs=[]; for(let z=za+5.2+SA_SIZE.z/2; z+SA_SIZE.z/2<zf(px)-14; z+=6.6) zs.push(z); plantSolarRows({TF}, scene, px, zs); }
           }
         }
         for(const [zs,dir] of [[z0,1],[z1,-1]]) for(let x=xg+1.2;x+2.5<x1-.5;x+=2.5){ const zw=zs+dir*.9; { if(dir>0 && ((x+2.5>ga-.3 && x<gb+.3) || (x+2.5>oa-.3 && x<ob+.3) || (x+2.5>hx0-.3 && x<hx1+.3))) continue; if(dir<0 && x+2.5>pa-.3 && x<pb+.3) continue;
