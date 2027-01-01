@@ -20,6 +20,7 @@ import { createLawn } from './lawn';
 import { SA_SIZE, plantSolarRows, saCellCanvas, saSoilCanvas } from './solarArray';
 import { RSOL, roofRise, buildRoofSolar, rsCellCanvas, rsSheetCanvas, rsGrateCanvas, rsTrayCanvas } from './roofSolar';
 import { buildNorthCity } from './northCity';
+import { NM_KEEP } from './northMap';
 import { buildSouthRoof, rdLidCanvas, rdDuctCanvas, rdWallCanvas, rdFloorCanvas, rdRustPipeCanvas, rdDishCanvas, rdLogoCanvas } from './southRoof';
 import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
@@ -5141,7 +5142,7 @@ function canal(p){
   const L=800, asphalt=std(0x55585a,.9,0,gHard,8), bank=std(0x7a7458,1,0,gHard,6), rev=std(0x9d9a90,.9,0,gHard,4);
   const water=std(0x4f6f5c,.12,.25); water.userData.noCast=true;
   // พื้นทุ่งสองฝั่งคลอง
-  span(g, M.field, -L,L, -.5,-.06, -L,-hw-6.5);
+{ const o=prism(g, M.field, NM_KEEP.map(([x,z],i,A)=>{ const e=i===0||i===A.length-1, [u,v]=toL(x, e?canalEdgeZ(x):z); return [u,-v]; }), -.5,-.06); o.position.set(0,-.5,0); o.rotation.x=-Math.PI/2; }   // เฉพาะในกรอบฉากเดิม รอบนอกเป็นเมืองตามแผนที่ (northCity.js)
   // ถนนเลียบคลองฝั่งใต้ (กว้าง 6 ม.) และไหล่ทางหญ้า
   span(g, asphalt, -L,L, -.5,-.055, -hw-6.5,-hw-.5);                                                  // ผิวลาดยางแบบรูปถ่าย
   for(let x=-L;x<L;x+=6) span(g, M.paint, x,x+3, -.055,-.035, -hw-3.56,-hw-3.44);                   // เส้นประกึ่งกลางสีขาว
@@ -7360,7 +7361,7 @@ const heli = (() => { const PAD0=HELI_PAD.y;
     const on=(t%1.2)<.12; B[0].visible=on; B[1].visible=((t+.6)%1.2)<.12; heliSnd.step(q,t,rs); };
   step(0); return {g,step};
 })();
-// เมืองฝั่งเหนือของถนนรังสิต-นครนายก ตามแผนที่ (northCity.js)
+// เมืองสองฝั่งถนนรังสิต-นครนายก ตามแผนที่ (northCity.js)
 const northCity = buildNorthCity({std,tex,cv}, CN, (p,x,y,z) => { lampAt(p,x,y,z,0); LAMPS[LAMPS.length-1].far=1; }, treeKit.material(), [[HELI_PAD.x,HELI_PAD.z,42]]); scene.add(northCity.g); for(const [x,z,h] of northCity.near) treeKit.at('broad', x,z, h);
 scene.add(motos.build(carKit.vw)); const parked = carKit.build(); scene.add(...Object.values(parked), treeKit.build());   // รถจอด: yard = ลานจอดในโครงการ (ซ่อนพร้อมอาคาร), road = ร้านค้า/บ้าน/ริมถนน
 const lampGlow = (() => {
