@@ -6483,7 +6483,7 @@ function golfHead(){ const g=golf.g, a=g.rotation.y, x=Math.sin(a), z=Math.cos(a
   golfHL.visible=on; headU.hlD.value[1].set(x,z); headU.hlP.value[1].set(g.position.x+x*1.22,.63,g.position.z+z*1.22,on?1:0); }
 const yardCar = (() => {
   const g=new THREE.Group(), src=new THREE.Group(); scene.add(g); src.userData.live=true; carAt(0,0,0,'pickup',0xf4f4f1,src,'2ษณ 1093',true);   // กระบะงาน true หัวรถชี้ +x ของกลุ่ม
-  g.add(bake(src), carKit.body('canopy',0xf4f4f1,true));
+  const cb=carKit.body('canopy',0xf4f4f1,true), man=cb.userData.driver; g.add(bake(src), cb);
   // ประตูคนขับ (ขวา = +z ของกลุ่ม) บานพับด้านหน้า เปิดออกตอนคนขึ้นรถ
   const {g:door, gap}=carKit.door('canopy',0xf4f4f1,.34,1.17); g.add(door,gap);
   decal(door, trueLogo(), .72,.31, .74-1.17,.8, carInfo('canopy').side(.74,.8)[2]+.014-door.position.z);
@@ -6520,7 +6520,7 @@ const yardCar = (() => {
   // ความเร็วแบบเดียวกับรถในหมู่บ้าน (roadDrive): สูงสุด 8 ม./วิ ชะลอตามความโค้ง (แรงเหวี่ยง 2.4) เร่ง 1.4 เบรก 1.8 ออกตัวและจอดที่ความเร็ว 0
   const P1=vprof(path,8), P3=vprof(inn,8), P2=prof(rev.getLength(),1.2,.8), wv=1.2, tw=drv.L/wv, tin=2.0, tp=1.0, tout=1.8, tg=4;
   const t1=tw+tin, tA=t1+P1.T, t2=tA+P3.T+tp, t3=t2+P2.T+.5, t4=t3+tout;                         // จุดเปลี่ยนช่วงเวลา (tA = ถึงไม้กั้นขาออก: นาฬิกาหยุดจนกลับถึงไม้กั้นขาเข้า)
-  return {clk:0, k:1, g, door, hl, drv, path, inn, rev, cOut, cIn, P1, P3, P2, tw, tin, t1, tA, t2, t3, t4, T:t4+tw+tg, away:null, cyc:-1, out:false, gate:false};
+  return {clk:0, k:1, g, man, door, hl, drv, path, inn, rev, cOut, cIn, P1, P3, P2, tw, tin, t1, tA, t2, t3, t4, T:t4+tw+tg, away:null, cyc:-1, out:false, gate:false};
 })();
 function vprof(cv,vmax){ const L=cv.getLength(), N=Math.ceil(L/.5), ds=L/N, tg=[], v=[], tt=[0];
   for(let i=0;i<=N;i++) tg.push(cv.getTangentAt(i/N));
@@ -6536,6 +6536,7 @@ function driveYard(t){
   if(e<c.tw+1.0){ const d=Math.min(e,c.tw)*1.2; yPose(c.drv, d, e<c.tw?d:0); c.drv.g.visible=vis; }
   else if(e>=c.t3+.7 && e<c.t4+c.tw){ const k=Math.max(0,e-c.t4), d=c.drv.L-Math.min(k*1.2,c.drv.L); yPose(c.drv, d, k*1.2, -1); c.drv.g.visible=vis; }
   else c.drv.g.visible=false;
+  c.man.visible=e>=c.tw+1.0 && e<c.t3+.7;                                                          // เห็นคนขับในรถเฉพาะช่วงที่ขึ้นรถแล้ว
   c.door.rotation.y=.5*Math.sin(Math.max(dOpen(e-c.tw), dOpen(e-c.t3))*Math.PI/2);              // ประตูเปิดแคบ ๆ ตอนขึ้นและลงรถ (ติดรถคันข้าง)
   let q, tg, back=false, show=vis, pz=0;
   const on1=(cv,P,k)=>{ const u=yProf(P,k)/P.L; q=cv.getPointAt(u); tg=cv.getTangentAt(u); };
@@ -7250,7 +7251,7 @@ const sevenCust = (() => {
   const A=[['hatch',0x2f5d8a,55.3,0xe9e4d6,0x2a2d33,[V(64.5,0,210.4),V(63.9,0,208.8),V(63.9,0,205.0),V(64.2,0,204.85)],16],
            ['sedan',0x9a9da0,60.5,0x3d6b4a,0x23252a,[V(64.5,0,210.4),V(63.3,0,211.0),V(53,0,211.4),V(52.9,0,203.4),V(52.9,0,203.1)],8]].map(([type,col,sx,shirt,pants,shop,S])=>{
     const g=new THREE.Group(), src=new THREE.Group(), hl=new THREE.Group(); scene.add(g); src.userData.live=true; carAt(0,0,0,type,col,src,plGen());
-    const b=bake(src); b.traverse(o=>{ if(o.isMesh) o.castShadow=false; }); g.add(b, carKit.body(type,col)); g.visible=false;
+    const b=bake(src); b.traverse(o=>{ if(o.isMesh) o.castShadow=false; }); const cb=carKit.body(type,col), man=cb.userData.driver; g.add(b, cb); g.visible=false;
     const pk=type==='pickup', h=(pk?5.3:type==='suv'?4.75:type==='hatch'?4.0:4.6)/2, Wd=type==='hatch'?1.72:1.82, L=carLamps(type,hl,wm,rm);
     const sh=new THREE.Mesh(new THREE.PlaneGeometry(2*h+.7,Wd+.7).rotateX(-Math.PI/2),sm); sh.position.y=.012; g.add(sh);
     carGlow(hl,L); hl.visible=false; g.add(hl);
@@ -7266,7 +7267,7 @@ const sevenCust = (() => {
     const xs=sx+1.3, CD=SEVDOOR[0].p, door=[V(sx+1.05,0,zc-.15), V(xs,0,zc+.1), ...(sx<58 ? [V(xs,0,Z1+2.05), V(61.9,0,Z1+2.1)] : [V(62.2,0,217)]),   // คันซ้าย: เดินเลียบหน้าร้านหน้ากันชนล้อ
       CD.clone().add(V(.64*2.4,0,.768*2.4)), CD.clone()];                                                                       // เข้าประตูมุมเฉียง (ตั้งฉากกับผนังเฉียง ผ่านช่องเสากันชน)
     const wIn=yPath({...p, pts:[...door, ...shop]}), wOut=yPath({...p, pts:[...shop.slice(0,-1).reverse(), ...door.slice().reverse()]});
-    return {g,hl,h,p,bag,arr,rev,dep,wIn,wOut,S,sx}; });
+    return {g,hl,man,h,p,bag,arr,rev,dep,wIn,wOut,S,sx}; });
   // ตารางเวลา: แต่ละคน [ช่วง, วินาที]; คนที่ 2 ออกหลังคันแรกพ้นลานแล้ว
   const vP=1.1, ph=a=>[['arr',a.arr.T],['park',.8],['in',a.wIn.L/vP],['shop',a.S],['out',a.wOut.L/vP],['getin',1.6],['rev',a.rev.T],['wait',.6],['dep',a.dep.T]];
   const sum=(q,n=q.length)=>q.slice(0,n).reduce((s,x)=>s+x[1],0), [a0,a1]=A;
@@ -7372,7 +7373,7 @@ const stockStep=t=>{ const c=STOCK, w=t*.7, up=Math.max(0,Math.sin(w*.9))**2, hi
     else if(s==='out'){ const d=k*vP; yPose(a.wOut,d,d); walk=2; if(!a.gx && Math.hypot(p.g.position.x-SEVDOOR[0].p.x,p.g.position.z-SEVDOOR[0].p.z)<1.2){ a.gx=1; greet(t,1,p.g,false); } }
     if(s!=='in') a.gr=0; if(s!=='out') a.gx=0;
     const on=car && mv && nightOn, ry=a.g.rotation.y, hx=Math.cos(ry), hz=-Math.sin(ry), j=8+A.indexOf(a);     // ไฟหน้าเปิดตอนกลางคืนขณะรถเคลื่อน (เข้า ถอย ออก) + ลำแสงตกบนพื้น
-    a.g.visible=car; a.hl.visible=on; p.g.visible=!!walk; a.bag.visible=walk===2;
+    a.g.visible=car; a.hl.visible=on; p.g.visible=!!walk; a.man.visible=!walk; a.bag.visible=walk===2;
     headU.hlD.value[j].set(hx,hz); headU.hlP.value[j].set(a.g.position.x+hx*(a.h+.06),a.g.position.y+.68,a.g.position.z+hz*(a.h+.06),on?1:0);
     if(walk) p.g.position.y=fy(p.g.position.x,p.g.position.z); }
     { const a=A[0]; let k=((t-a.off)%T+T)%T, i=0; while(i<a.ph.length && k>=a.ph[i][1]){ k-=a.ph[i][1]; i++; }

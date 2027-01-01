@@ -4,11 +4,12 @@
 //   แกนของรถ: +x = หน้ารถ, +y = บน, +z = ขวาของรถ  จุดศูนย์กลางอยู่กลางคันที่พื้น
 import * as THREE from 'three';
 import { Bag, Skin, curve, geo, grid, mix, sat, uniq, PI } from './carShape';
-import { vwMats } from './vwTools';
+import { tools, vwMats } from './vwTools';
+import { carHi, carDriver } from './carsHi';   // รุ่นละเอียดของรถทั่วไป
 import { VW, vwKit } from './vw';   // รถโฟล์คคลาสสิก
 
 const BLK = 0x101113, DRK = 0x1d1f22, GRY = 0x55595d, ALU = 0xc3c8cc, CHR = 0xe6eaed, LENS = 0xf2f6fa, RED = 0xa80d14, ORG = 0xe07a14, C = new THREE.Color();
-const SEC = [[0, -.07, -.05, .05], [.1, -.03, 0, 0], [.3, -.012, 0, 0], [.55, 0, -.015, .015], [.72, -.004, -.05, .04], [.86, -.022, -.1, .07], [.95, -.05, -.15, .1], [1, -.085, -.2, .13]];
+const SEC = [[0, -.07, -.05, .05], [.1, -.022, 0, 0], [.18, -.008, 0, 0], [.36, -.022, -.004, .004], [.55, -.016, -.015, .015], [.72, -.001, -.05, .04], [.755, 0, -.058, .046], [.79, -.009, -.07, .053], [.86, -.022, -.1, .07], [.95, -.05, -.15, .1], [1, -.085, -.2, .13]];
 // ขนาดและเส้นของแต่ละแบบ (เมตร)
 const SPEC = {
   sedan: { h: 2.3, w: .91, r: .33, ax: [1.4, -1.36], lo: .2, hi: [[-2.3, .97], [-2.05, 1.02], [-1.5, 1.03], [-.4, .97], [.8, .94], [1.2, .91], [1.7, .83], [2.1, .74], [2.3, .68]], Lf: .8, nf: 2.7, Lr: .55, nr: 3,
@@ -38,84 +39,79 @@ const lampRows = (type, k) => { const { body } = skins(type), L = LAMP[type][k];
 const kind = (t) => t === 'canopy' ? 'pickup' : t;
 
 function kit(type, hi){
-  const T = kind(type), { s, body: B, top: G } = skins(T), paint = new Bag(), glass = new Bag(), trim = new Bag(), shine = new Bag(), to = { paint, glass, trim, shine }, h = s.h, A = B.A, r = s.r;
+  const T = kind(type), { s, body: B, top: G } = skins(T), tk = hi && tools(true), to = hi ? tk.to : { paint: new Bag(), glass: new Bag(), trim: new Bag(), shine: new Bag() }, { paint, glass, trim, shine } = to, h = s.h, A = B.A, r = s.r;
   const put = (bag, col, gs) => gs.forEach((g) => to[bag].add(g, col)), P = (bag, col, rows, o = {}) => put(bag, col, B.patch(rows, hi ? o : { ...o, nu: Math.min(o.nu || 4, 4), nv: 1, off: Math.max(o.off ?? .004, .008) })), Q = (bag, col, rows, o = {}) => put(bag, col, G.patch(rows, hi ? { v: 1, ...o } : { v: 1, ...o, nu: 5, nv: Math.min(o.nv || 3, 4), off: Math.max(o.off ?? .004, .012) }));
   const both = (f) => { f(1); f(-1); }, box = (bag, col, x, y, z, a, b, c, rz, ry) => { const g = new THREE.BoxGeometry(a, b, c); if(rz) g.rotateZ(rz); if(ry) g.rotateY(ry); g.translate(x, y, z); to[bag].add(g, col); };
   const ell = (bag, col, x, y, z, a, b, c, ry) => { const g = new THREE.SphereGeometry(1, hi ? 14 : 7, hi ? 10 : 5); g.scale(a, b, c); if(ry) g.rotateY(ry); g.translate(x, y, z); to[bag].add(g, col); };
   const tube = (bag, col, pts, rad, seg) => to[bag].add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), hi ? seg || pts.length * 4 : pts.length, rad, hi ? 7 : 4), col);
   const lathe = (bag, col, x, z, sd, prof, seg) => { const g = new THREE.LatheGeometry(prof.map((q) => new THREE.Vector2(...q)), seg); g.rotateX(PI / 2); if(sd < 0) g.rotateY(PI); g.translate(x, r, z); to[bag].add(g, col); };
   const X = (x) => B.at(x), rear = (d) => A - d, lampF = lampRows(T, 'F'), lampT = lampRows(T, 'T');
-
-  // ── ตัวถังและห้องโดยสาร ──
-  const sp = (n, a, b) => [...Array(n + 1).keys()].map((k) => mix(a, b, k / n)), arcs = B.arch.flatMap(([x, y, R]) => { const e = Math.sqrt(R * R - (y - B.lo(x)) ** 2), n = hi ? 12 : 7; return [...Array(n + 1).keys()].map((k) => X(x + e * Math.cos(k / n * PI))); });
-  const aF = X(h - s.Lf * .35), aR = X(-h + s.Lr * .35), gap = hi ? .012 : .02;
-  const st = uniq([...sp(hi ? 10 : 4, 0, aF), ...sp(hi ? 7 : 3, aF, X(h - s.Lf)), ...sp(hi ? 10 : 4, X(h - s.Lf), X(-h + s.Lr)), ...sp(hi ? 7 : 3, X(-h + s.Lr), aR), ...sp(hi ? 8 : 3, aR, A), ...arcs], gap); st[0] = 0; st[st.length - 1] = A;
-  if(s.bed) st.push(X(s.bed[1]), X(s.bed[1] - .012)), st.sort((a, b) => a - b);
-  const zb = s.w - .11, hole = s.bed && ((x, z) => x > s.bed[0] && x < s.bed[1] && Math.abs(z) < zb + .03);
+  const sp = (n, a, b) => [...Array(n + 1).keys()].map((k) => mix(a, b, k / n)), gap = hi ? .012 : .02, yr = (x) => G.hi(x), zb = s.w - .11, gCrown = (x, z, q) => (T === 'jeep' ? .02 : .035) * (1 - q * q);
   const cx = s.g.F, crown = (x, z, q) => { const f = sat((x - cx + .3) / .4), n = sat((h - x) / .5), e = 1 - Math.abs(q) ** 5; return s.bed && x < -.4 ? 0 : (.022 * e + (f ? .018 * f * n * Math.exp(-(((Math.abs(z) - s.w * .56) / .1) ** 2)) + .014 * f * n * (1 - q * q) : 0)); };
-  paint.add(B.shell(st, hi ? [0, .06, .14, .26, .4, .52, .62, .72, .8, .87, .92, .96, .985, 1] : [0, .14, .5, .8, .93, 1], hi ? 14 : 6, crown, hole));
-  const gF = G.at(s.g.F - .3), gR = G.at(s.g.R + .28), gs = uniq([...sp(hi ? 9 : 4, 0, gF), ...sp(hi ? 12 : 4, gF, gR), ...sp(hi ? 8 : 4, gR, G.A)], gap); gs[0] = 0; gs[gs.length - 1] = G.A;
-  paint.add(G.shell(gs, hi ? [0, .1, .2, .3, .4, .5, .6, .7, .78, .84, .89, .93, .965, 1] : [0, .25, .5, .75, .88, 1], hi ? 10 : 4, (x, z, q) => (T === 'jeep' ? .02 : .035) * (1 - q * q)));
-  // ใต้ท้องรถ และซุ้มล้อด้านใน
-  box('trim', BLK, 0, s.lo + .06, 0, 2 * h - .5, .16, 2 * s.w - .62);
-  for(const [x, y, R] of B.arch){ const e = Math.asin(Math.min(1, (y - B.lo(x)) / R)), n = hi ? 14 : 7, zi = s.w - .34;
-    both((sd) => { trim.add(grid([...Array(n + 1).keys()].map((k) => { const t = mix(-e, PI + e, k / n), px = x + Math.cos(t) * R, py = y + Math.sin(t) * R; return [[px, py, sd * zi], [px, py, B.p(X(px), py)[2] * sd]]; }), sd > 0), BLK); trim.add(grid([...Array(n + 1).keys()].map((k) => { const t = mix(-e, PI + e, k / n), px = x + Math.cos(t) * R; return [[px, y + Math.sin(t) * R, sd * zi], [px, B.lo(x) - .02, sd * zi]]; }), sd < 0), BLK); });
-    if(s.clad){ const w = T === 'jeep' ? .085 : .06; both((sd) => trim.add(grid([...Array(n + 1).keys()].map((k) => { const t = mix(-e, PI + e, k / n), f = (q, o) => B.p(X(x + Math.cos(t) * q), y + Math.sin(t) * q, o, sd); return hi ? [f(R - .004, -.03), f(R, .016), f(R + w * .6, .018), f(R + w, .012), f(R + w + .004, -.002)] : [f(R, .012), f(R + w, .012)]; }), sd > 0), DRK)); }
+  if(hi) carHi(tk, { T, s, B, G, lampF, lampT, crown, gCrown });
+  else {
+    // ── ตัวถังและห้องโดยสาร ──
+    const arcs = B.arch.flatMap(([x, y, R]) => { const e = Math.sqrt(R * R - (y - B.lo(x)) ** 2), n = 7; return [...Array(n + 1).keys()].map((k) => X(x + e * Math.cos(k / n * PI))); });
+    const aF = X(h - s.Lf * .35), aR = X(-h + s.Lr * .35);
+    const st = uniq([...sp(4, 0, aF), ...sp(3, aF, X(h - s.Lf)), ...sp(4, X(h - s.Lf), X(-h + s.Lr)), ...sp(3, X(-h + s.Lr), aR), ...sp(3, aR, A), ...arcs], gap); st[0] = 0; st[st.length - 1] = A;
+    if(s.bed) st.push(X(s.bed[1]), X(s.bed[1] - .012)), st.sort((a, b) => a - b);
+    const hole = s.bed && ((x, z) => x > s.bed[0] && x < s.bed[1] && Math.abs(z) < zb + .03);
+    paint.add(B.shell(st, [0, .14, .5, .8, .93, 1], 6, crown, hole));
+    const gF = G.at(s.g.F - .3), gR = G.at(s.g.R + .28), gs = uniq([...sp(4, 0, gF), ...sp(4, gF, gR), ...sp(4, gR, G.A)], gap); gs[0] = 0; gs[gs.length - 1] = G.A;
+    paint.add(G.shell(gs, [0, .25, .5, .75, .88, 1], 4, gCrown));
+    // ใต้ท้องรถ และซุ้มล้อด้านใน
+    box('trim', BLK, 0, s.lo + .06, 0, 2 * h - .5, .16, 2 * s.w - .62);
+    for(const [x, y, R] of B.arch){ const e = Math.asin(Math.min(1, (y - B.lo(x)) / R)), n = 7, zi = s.w - .34;
+      both((sd) => { trim.add(grid([...Array(n + 1).keys()].map((k) => { const t = mix(-e, PI + e, k / n), px = x + Math.cos(t) * R, py = y + Math.sin(t) * R; return [[px, py, sd * zi], [px, py, B.p(X(px), py)[2] * sd]]; }), sd > 0), BLK); trim.add(grid([...Array(n + 1).keys()].map((k) => { const t = mix(-e, PI + e, k / n), px = x + Math.cos(t) * R; return [[px, y + Math.sin(t) * R, sd * zi], [px, B.lo(x) - .02, sd * zi]]; }), sd < 0), BLK); });
+      if(s.clad){ const w = T === 'jeep' ? .085 : .06; both((sd) => trim.add(grid([...Array(n + 1).keys()].map((k) => { const t = mix(-e, PI + e, k / n), f = (q, o) => B.p(X(x + Math.cos(t) * q), y + Math.sin(t) * q, o, sd); return [f(R, .012), f(R + w, .012)]; }), sd > 0), DRK)); }
+    }
+    // ── ล้อ: ยาง ขอบอัลลอยก้านคู่ จานเบรก ──
+    const seg = 14, tw = .115, rr = r * (T === 'jeep' || s.bed ? .67 : .74), rim = { sedan: 0x9ea3a8, suv: 0x3a3d41, hatch: 0xaab0b4, jeep: 0x2a2c2f, pickup: 0xb2b7bb }[T], NS = T === 'suv' ? 5 : T === 'jeep' || s.bed ? 6 : 5;
+    for(const x of s.ax) both((sd) => { const z = sd * (B.p(X(x), r + B.arch[0][2] + .02)[2] - tw - .012);
+      lathe('trim', BLK, x, z, sd, [[rr, -tw], [r, -tw * .8], [r, tw * .8], [rr, tw]], seg);
+      lathe('shine', rim, x, z, sd, [[rr + .003, tw * .97], [rr - .012, tw * .98], [rr - .02, tw * .8], [rr - .03, -tw * .6]], seg);
+      const d = new THREE.CircleGeometry(rr - .02, seg); if(sd < 0) d.rotateY(PI); d.translate(x, r, z - sd * .02); trim.add(d, 0x0b0c0d);
+      for(let k = 0; k < NS; k++) for(const o of [0]){ const t = k / NS * PI * 2 + .3 * x, g = new THREE.BoxGeometry(rr - .045, .06, .03, 1, 1, 1), p = g.attributes.position; for(let i = 0; i < p.count; i++){ const u = (p.getX(i) + (rr - .045) / 2) / (rr - .045); p.setZ(i, p.getZ(i) + .016 * (1 - u) * -1 + .05); p.setX(i, p.getX(i) + rr / 2 + .018); p.setY(i, p.getY(i) * (1.25 - .4 * u) + o * mix(.016, rr * .17, u)); } g.computeVertexNormals(); g.rotateZ(t); if(sd < 0) g.rotateY(PI); g.translate(x, r, z + sd * .022); shine.add(g, rim); }
+      lathe('shine', rim, x, z, sd, [[.058, tw * .35], [.055, tw * .72], [.036, tw * .8], [.0, tw * .8]], 7); });
+    // ── กระจก ──
+    const c0 = G.at(s.win[0]), c1 = G.at(s.win[1]), cb = G.at(s.bp), W0 = G.at(s.g.F - (T === 'jeep' ? .1 : .23)), W1 = G.A - G.at(s.g.R + .07);
+    Q('glass', 0xffffff, [[0, .06, .93], [W0 * .7, .06, .93], [W0, .07, .9]], { nu: 14, nv: 12, off: .007 });
+    Q('glass', 0xffffff, [[G.A - W1, .13, .88], [G.A - W1 * .7, .1, .92], [G.A, .1, .92]], { nu: 14, nv: 10, off: .007 });
+    Q('glass', 0xffffff, [[c0, .1, .2], [c0 + .1, .1, .83], [c0 + .3, .1, .87], [c1 - .28, .1, .87], [c1 - .08, .12, T === 'sedan' ? .74 : .84], [c1, .2, T === 'sedan' ? .4 : .78]], { nu: 18, nv: 10, off: .006 });
+    Q('trim', BLK, [[cb - .045, .1, .875], [cb + .045, .1, .875]], { nu: 1, nv: 10, off: .0085 }); if(T !== 'pickup'){ const q = c1 - (T === 'sedan' ? .3 : .52); Q('trim', BLK, [[q, .1, .87], [q + .035, .1, .87]], { nu: 1, nv: 10, off: .0085 }); }
+    Q(T === 'sedan' ? 'shine' : 'trim', T === 'sedan' ? CHR : BLK, [[c0 - .02, .07, .1], [c1 + .01, .07, .1]], { nu: 14, nv: 1, off: .008 });
+    Q('trim', BLK, [[0, .02, .06], [W0, .02, .07]], { nu: 6, nv: 1, off: .006 });
+    // ── ร่องประตู มือจับ ชายล่าง กระจกข้าง ──
+    const line = (x, y0, y1, w = .0045) => P('trim', BLK, [[X(x) - w, y0, y1], [X(x) + w, y0, y1]], { nu: 1, nv: 1, off: .0025 }), dF = s.ax[0] - s.r - .17, dR = s.bed ? s.bp - .0 : s.ax[1] + s.r + .1, yb = (x) => B.hi(x) - .01, ys = s.lo + .13;
+    if(s.clad) P('trim', DRK, [[X(s.ax[0] - s.r - .06), s.lo + .015, s.lo + .13], [X(s.ax[1] + s.r + .06), s.lo + .015, s.lo + .13]], { nu: 10, nv: 2, off: .012 });
+    else P('trim', DRK, [[X(s.ax[0] - s.r - .05), s.lo, s.lo + .04], [X(s.ax[1] + s.r + .05), s.lo, s.lo + .04]], { nu: 10, nv: 1, off: .006 });
+    both((sd) => { const mx = s.win[0] - .02, my = B.hi(mx) + (T === 'jeep' || s.bed ? .14 : .1), mz = sd * (s.w + .08), big = T === 'jeep' || s.bed ? 1.25 : 1; ell('paint', 0xffffff, mx, my, mz, .062, .066 * big, .105, sd * -.15); ell('trim', BLK, mx - .004, my - .035, mz, .058, .042 * big, .1, sd * -.15); tube('trim', BLK, [[mx + .02, B.hi(mx) + .02, sd * (s.w - .1)], [mx + .01, my - .04, mz - sd * .05]], .017); });
+    // ── โคมไฟหน้า: เลนส์มืด โปรเจกเตอร์ เส้นไฟ DRL  /  ไฟท้ายแดง ──
+    const grow = (rows, d) => rows.map(([a, l, t], i) => [a + (i ? i === rows.length - 1 ? d : 0 : -d), l - d, t + d]);
+    P('shine', 0x2a2e32, grow(lampF, .006), { sm: 1, nu: 12, nv: 3, off: .004 }); { const L = lampF, f = curve(L.map((q) => [q[0], q[2]])), g = curve(L.map((q) => [q[0], q[1]])), a0 = L[0][0], a1 = L[L.length - 1][0], N = 8, R = [...Array(N + 1).keys()].map((k) => { const a = mix(a0 + .01, a1 - .01, k / N); return [a, mix(g(a), f(a), .8), mix(g(a), f(a), 1)]; });
+      if(T === 'jeep'){ both((sd) => { const p = B.p(.69, .9, .0, sd); const c = new THREE.CylinderGeometry(.088, .088, .03, 12); c.rotateZ(PI / 2); c.translate(p[0] + .004, p[1], p[2]); shine.add(c, LENS); const t = new THREE.TorusGeometry(.088, .009, 6, 12); t.rotateY(PI / 2); t.translate(p[0] + .02, p[1], p[2]); shine.add(t, 0xffffff); }); }
+      else { P('shine', 0xffffff, R, { nu: 10, nv: 1, off: .009 }); P('shine', LENS, [[mix(a0, a1, .12), mix(g(mix(a0, a1, .12)), f(mix(a0, a1, .12)), .2), mix(g(mix(a0, a1, .12)), f(mix(a0, a1, .12)), .66)], [mix(a0, a1, .72), mix(g(mix(a0, a1, .72)), f(mix(a0, a1, .72)), .18), mix(g(mix(a0, a1, .72)), f(mix(a0, a1, .72)), .66)]], { nu: 6, nv: 2, off: .007 });
+        } }
+    P('shine', RED, lampT, { sm: 1, nu: 12, nv: 3, off: .009 }); 
+    // ── หน้าและท้ายรถตามแบบ ──
+    const bars = (col, bag, a, ys2, t = .012, off = .012) => ys2.forEach((y) => P(bag, col, [[0, y, y + t], [a * .8, y, y + t], [a, y + .004, y + t]], { nu: 6, nv: 1, off })), strip = (d, y0, y1, bag, col, off = .006, d0 = 0) => P(bag, col, [[rear(d), y0, y1], [rear(d0), y0, y1]], { nu: 8, nv: 2, off });
+    const fog = (a, y) => both((sd) => { const p = B.p(a, y, .008, sd); ell('shine', LENS, p[0], p[1], p[2], .014, .03, .045, sd * -.3); });
+    if(s.face === 'sedan'){ P('trim', BLK, [[0, .6, .665], [.36, .6, .665], [.5, .632, .665]], { nu: 8, off: .005 }); bars(CHR, 'shine', .5, [.652], .012); P('trim', BLK, [[0, .27, .47], [.5, .27, .47], [.66, .3, .42]], { nu: 8, off: .005 }); bars(GRY, 'trim', .56, [.31, .345, .38], .008); P('trim', BLK, [[.76, .3, .44], [.95, .33, .5]], { nu: 4, off: .005 }); fog(.84, .375);
+      strip(.42, .865, .885, 'shine', RED); strip(.72, .2, .36, 'trim', DRK, .008); strip(.62, .5, .505, 'trim', BLK, .003); both((sd) => box('shine', CHR, -h + .07, .27, sd * .5, .08, .045, .12)); }
+    if(s.face === 'hatch'){ P('trim', BLK, [[0, .62, .675], [.34, .62, .675], [.48, .645, .675]], { nu: 8, off: .005 }); P('trim', BLK, [[0, .26, .5], [.4, .26, .5], [.58, .3, .4]], { nu: 8, off: .005 }); bars(GRY, 'trim', .46, [.31, .36, .41, .46], .009); P('trim', BLK, [[.68, .28, .42], [.84, .32, .5]], { nu: 4, off: .005 }); fog(.75, .36);
+      strip(.7, .2, .4, 'trim', DRK, .008); strip(.5, .84, .855, 'shine', CHR); }
+    if(s.face === 'suv'){ P('trim', BLK, [[0, .58, .85], [.36, .58, .85], [.52, .7, .84]], { nu: 14, nv: 12, off: .012 }); bars(0x6a6f74, 'shine', .42, [.63, .68, .73, .78], .012, .022); bars(CHR, 'shine', .5, [.845], .014, .018); P('trim', DRK, [[0, .28, .46], [.55, .28, .46], [.72, .3, .55], [.95, .34, .58]], { nu: 10, off: .01 }); bars(ALU, 'shine', .44, [.31], .035, .018); fog(.8, .47);
+      strip(.42, .93, .95, 'shine', RED); strip(.9, .29, .5, 'trim', DRK, .012); strip(.45, .31, .36, 'shine', ALU, .02); both((sd) => { const p = B.p(rear(.75), .56, .012, sd); ell('shine', RED, p[0], p[1], p[2], .012, .02, .08, sd * .3); }); }
+    if(s.face === 'jeep'){ P('trim', BLK, [[0, .78, 1.02], [.86, .78, 1.02]], { nu: 10, off: .0035 }); bars(0x74797e, 'shine', .5, [.83, .9, .97], .018, .014); P('trim', DRK, [[0, .4, .68], [.9, .4, .68], [1.02, .42, .68]], { nu: 12, off: .03 }); P('trim', BLK, [[0, .46, .58], [.42, .46, .58]], { nu: 5, off: .034 }); bars(ALU, 'shine', .4, [.41], .045, .036); fog(.72, .56);
+      strip(1.0, .4, .66, 'trim', DRK, .03); strip(.62, .78, .784, 'trim', BLK, .003);
+      { const g = new THREE.CylinderGeometry(.33, .33, .2, seg); g.rotateZ(PI / 2); g.translate(-h - .1, 1.03, -.08); trim.add(g, BLK); const c = new THREE.CylinderGeometry(.25, .28, .03, seg); c.rotateZ(PI / 2); c.translate(-h - .21, 1.03, -.08); trim.add(c, DRK); } }
+    if(s.face === 'pickup'){ P('trim', BLK, [[0, .58, .905], [.3, .58, .905], [.42, .66, .9], [.5, .74, .89]], { nu: 14, nv: 12, off: .013 }); bars(0x7a8085, 'shine', .4, [.7, .75, .8, .85], .014, .024); P('shine', CHR, [[0, .9, .92], [.42, .9, .92], [.5, .885, .9]], { nu: 10, nv: 2, off: .02 }); P('shine', CHR, [[0, .57, .586], [.3, .57, .586]], { nu: 6, nv: 2, off: .02 }); P('shine', CHR, [[.3, .57, .59], [.4, .655, .68], [.51, .77, .8]], { nu: 8, nv: 3, off: .02 }); P('trim', DRK, [[0, .43, .55], [.5, .43, .55], [.66, .45, .62], [.9, .48, .66]], { nu: 10, off: .01 }); fog(.76, .555);
+      const z = s.w; box('paint', 0xffffff, -h - .035, .54, 0, .15, .14, 1.56); both((sd) => { const g = new THREE.CylinderGeometry(.075, .075, .14, 8); g.scale(1, 1, 1.3); g.translate(-h - .035, .54, sd * .78); paint.add(g); }); box('trim', BLK, -h - .05, .613, 0, .1, .01, 1.0);
+       }
+    // หลังคา: ครีบฉลาม ราว SUV สปอยเลอร์
+    if(T === 'suv' || T === 'jeep') both((sd) => { const z = sd * (s.w - (T === 'jeep' ? .27 : .33)), x0 = s.g.R + .62, x1 = s.g.F - (T === 'jeep' ? .6 : 1.05); const yz = (x) => yr(x) + (T === 'jeep' ? .012 : .02); tube('trim', DRK, [[x0, yz(x0) - .02, z], ...[.06, .2, .4, .6, .8, .94].map((t) => { const x = mix(x0, x1, t); return [x, yz(x) + .042, z]; }), [x1, yz(x1) - .02, z]], .014, 20); });
+    if(T === 'suv' || T === 'hatch') { const x = s.g.R + .4, y = yr(x); for(const [q, w] of [[0, .96], [.05, .99], [.1, 1.0]]) box('paint', 0xffffff, x - .1 + q, y - .004, 0, .12, .03, w, .1); box('shine', RED, x - .163, y - .012, 0, .006, .014, .3); }
   }
-  // ── ล้อ: ยาง ขอบอัลลอยก้านคู่ จานเบรก ──
-  const seg = hi ? 32 : 14, tw = .115, rr = r * (T === 'jeep' || s.bed ? .67 : .74), rim = { sedan: 0x9ea3a8, suv: 0x3a3d41, hatch: 0xaab0b4, jeep: 0x2a2c2f, pickup: 0xb2b7bb }[T], NS = T === 'suv' ? 5 : T === 'jeep' || s.bed ? 6 : 5;
-  for(const x of s.ax) both((sd) => { const z = sd * (B.p(X(x), r + B.arch[0][2] + .02)[2] - tw - .012);
-    lathe('trim', BLK, x, z, sd, hi ? [[rr, -tw], [r - .03, -tw * 1.02], [r - .006, -tw * .8], [r, -tw * .4], [r, tw * .4], [r - .006, tw * .8], [r - .03, tw * 1.02], [rr + .035, tw * 1.03], [rr, tw * .94]] : [[rr, -tw], [r, -tw * .8], [r, tw * .8], [rr, tw]], seg);
-    lathe('shine', rim, x, z, sd, [[rr + .003, tw * .97], [rr - .012, tw * .98], [rr - .02, tw * .8], [rr - .03, -tw * .6]], seg);
-    const d = new THREE.CircleGeometry(rr - .02, seg); if(sd < 0) d.rotateY(PI); d.translate(x, r, z - sd * .02); trim.add(d, 0x0b0c0d);
-    if(hi){ const g = new THREE.RingGeometry(.07, rr * .72, 28); if(sd < 0) g.rotateY(PI); g.translate(x, r, z + sd * .005); shine.add(g, 0x777c80); }
-    for(let k = 0; k < NS; k++) for(const o of hi ? [-1, 1] : [0]){ const t = k / NS * PI * 2 + .3 * x, g = new THREE.BoxGeometry(rr - .045, hi ? .026 : .06, .03, hi ? 2 : 1, 1, 1), p = g.attributes.position; for(let i = 0; i < p.count; i++){ const u = (p.getX(i) + (rr - .045) / 2) / (rr - .045); p.setZ(i, p.getZ(i) + .016 * (1 - u) * -1 + .05); p.setX(i, p.getX(i) + rr / 2 + .018); p.setY(i, p.getY(i) * (1.25 - .4 * u) + o * mix(.016, rr * .17, u)); } g.computeVertexNormals(); g.rotateZ(t); if(sd < 0) g.rotateY(PI); g.translate(x, r, z + sd * .022); shine.add(g, rim); }
-    lathe('shine', rim, x, z, sd, [[.058, tw * .35], [.055, tw * .72], [.036, tw * .8], [.0, tw * .8]], hi ? 16 : 7); });
-  // ── กระจก ──
-  const c0 = G.at(s.win[0]), c1 = G.at(s.win[1]), cb = G.at(s.bp), W0 = G.at(s.g.F - (T === 'jeep' ? .1 : .23)), W1 = G.A - G.at(s.g.R + .07), noR = 0;
-  Q('glass', 0xffffff, [[0, .06, .93], [W0 * .7, .06, .93], [W0, .07, .9]], { nu: 14, nv: 12, off: .007 });
-  Q('glass', 0xffffff, [[G.A - W1, .13, .88], [G.A - W1 * .7, .1, .92], [G.A, .1, .92]], { nu: 14, nv: 10, off: .007 });
-  Q('glass', 0xffffff, [[c0, .1, .2], [c0 + .1, .1, .83], [c0 + .3, .1, .87], [c1 - .28, .1, .87], [c1 - .08, .12, T === 'sedan' ? .74 : .84], [c1, .2, T === 'sedan' ? .4 : .78]], { nu: 18, nv: 10, off: .006 });
-  Q('trim', BLK, [[cb - .045, .1, .875], [cb + .045, .1, .875]], { nu: 1, nv: 10, off: .0085 }); if(T !== 'pickup'){ const q = c1 - (T === 'sedan' ? .3 : .52); Q('trim', BLK, [[q, .1, .87], [q + .035, .1, .87]], { nu: 1, nv: 10, off: .0085 }); }
-  Q(T === 'sedan' ? 'shine' : 'trim', T === 'sedan' ? CHR : BLK, [[c0 - .02, .07, .1], [c1 + .01, .07, .1]], { nu: 14, nv: 1, off: .008 });
-  Q('trim', BLK, [[0, .02, .06], [W0, .02, .07]], { nu: 6, nv: 1, off: .006 });
-  if(hi) both((sd) => { const a = sd > 0 ? .1 : W0 * .75, b = sd > 0 ? W0 * .72 : .02, f = (u, v) => G.p(Math.abs(u), G.y(Math.abs(u), v), .016, u < 0 ? -1 : 1); tube('trim', BLK, [f(-sd * a * (sd > 0 ? 1 : -1) * -1, .05), f(mix(a, b, .5), .09), f(b, .13)], .006, 8); });
-  // ── ร่องประตู มือจับ ชายล่าง กระจกข้าง ──
-  const line = (x, y0, y1, w = .0045) => P('trim', BLK, [[X(x) - w, y0, y1], [X(x) + w, y0, y1]], { nu: 1, nv: hi ? 8 : 1, off: .0025 }), dF = s.ax[0] - s.r - .17, dR = s.bed ? s.bp - .0 : s.ax[1] + s.r + .1, yb = (x) => B.hi(x) - .01, ys = s.lo + .13;
-  if(hi){ line(dF, ys, yb(dF)); line(s.bp, ys, yb(s.bp)); line(s.bed ? -.45 : dR, s.bed ? ys : s.r * 2 + .12, yb(dR)); P('trim', BLK, [[X(dF), ys - .004, ys + .004], [X(s.bed ? -.45 : dR + .12), ys - .004, ys + .004]], { nu: 14, nv: 1, off: .0025 });
-    // ขอบฝากระโปรง
-    for(const x of s.bed ? [s.bp + .13] : [s.bp + .13, dR + .2]) both((sd) => { const y = B.hi(x) - (T === 'jeep' ? .15 : .115), p = B.p(X(x), y, .014, sd); ell(T === 'jeep' || s.bed ? 'trim' : 'paint', T === 'jeep' || s.bed ? DRK : 0xffffff, p[0], p[1], p[2], .085, .013, .013); const q = B.p(X(x), y, .001, sd); ell('trim', BLK, q[0], q[1] - .002, q[2], .055, .024, .004); }); }
-  if(s.clad) P('trim', DRK, [[X(s.ax[0] - s.r - .06), s.lo + .015, s.lo + .13], [X(s.ax[1] + s.r + .06), s.lo + .015, s.lo + .13]], { nu: 10, nv: 2, off: .012 });
-  else P('trim', DRK, [[X(s.ax[0] - s.r - .05), s.lo, s.lo + .04], [X(s.ax[1] + s.r + .05), s.lo, s.lo + .04]], { nu: 10, nv: 1, off: .006 });
-  if(s.bed && hi) box('trim', BLK, .45, s.lo - .03, s.w - .02, 1.5, .035, .13), box('trim', BLK, .45, s.lo - .03, -s.w + .02, 1.5, .035, .13);   // บันไดข้าง
-  both((sd) => { const mx = s.win[0] - .02, my = B.hi(mx) + (T === 'jeep' || s.bed ? .14 : .1), mz = sd * (s.w + .08), big = T === 'jeep' || s.bed ? 1.25 : 1; ell('paint', 0xffffff, mx, my, mz, .062, .066 * big, .105, sd * -.15); ell('trim', BLK, mx - .004, my - .035, mz, .058, .042 * big, .1, sd * -.15); tube('trim', BLK, [[mx + .02, B.hi(mx) + .02, sd * (s.w - .1)], [mx + .01, my - .04, mz - sd * .05]], .017);
-    if(hi){ const g = new THREE.SphereGeometry(1, 16, 8); g.scale(.004, .052 * big, .088); g.rotateY(sd * -.15); g.translate(mx - .06, my, mz); shine.add(g, 0xaebbc6); } });
-  // ── โคมไฟหน้า: เลนส์มืด โปรเจกเตอร์ เส้นไฟ DRL  /  ไฟท้ายแดง ──
-  const grow = (rows, d) => rows.map(([a, l, t], i) => [a + (i ? i === rows.length - 1 ? d : 0 : -d), l - d, t + d]);
-  P('shine', 0x2a2e32, grow(lampF, .006), { sm: 1, nu: 12, nv: 3, off: .004 }); { const L = lampF, f = curve(L.map((q) => [q[0], q[2]])), g = curve(L.map((q) => [q[0], q[1]])), a0 = L[0][0], a1 = L[L.length - 1][0], N = 8, R = [...Array(N + 1).keys()].map((k) => { const a = mix(a0 + .01, a1 - .01, k / N); return [a, mix(g(a), f(a), .8), mix(g(a), f(a), 1)]; });
-    if(T === 'jeep'){ both((sd) => { const p = B.p(.69, .9, .0, sd); const c = new THREE.CylinderGeometry(.088, .088, .03, hi ? 26 : 12); c.rotateZ(PI / 2); c.translate(p[0] + .004, p[1], p[2]); shine.add(c, LENS); const t = new THREE.TorusGeometry(.088, .009, 6, hi ? 28 : 12); t.rotateY(PI / 2); t.translate(p[0] + .02, p[1], p[2]); shine.add(t, 0xffffff); }); }
-    else { P('shine', 0xffffff, R, { nu: 10, nv: 1, off: .009 }); P('shine', LENS, [[mix(a0, a1, .12), mix(g(mix(a0, a1, .12)), f(mix(a0, a1, .12)), .2), mix(g(mix(a0, a1, .12)), f(mix(a0, a1, .12)), .66)], [mix(a0, a1, .72), mix(g(mix(a0, a1, .72)), f(mix(a0, a1, .72)), .18), mix(g(mix(a0, a1, .72)), f(mix(a0, a1, .72)), .66)]], { nu: 6, nv: 2, off: .007 });
-      if(hi) for(const u of [.24, .42, .6]){ const a = mix(a0, a1, u), y = mix(g(a), f(a), .43), k = (f(a) - g(a)) * .27; both((sd) => { const p = B.p(a, y, .004, sd); ell('shine', 0x9fb0bd, p[0], p[1], p[2], k, k, k); }); } } }
-  P('shine', RED, lampT, { sm: 1, nu: 12, nv: 3, off: .009 }); if(hi){ const L = lampT, f = curve(L.map((q) => [q[0], q[2]])), g = curve(L.map((q) => [q[0], q[1]])), a0 = L[0][0], a1 = L[L.length - 1][0]; const m = (u0, u1, v0, v1, col) => P('shine', col, [u0, u1].map((u) => { const a = mix(a0, a1, u); return [a, mix(g(a), f(a), v0), mix(g(a), f(a), v1)]; }), { nu: 6, nv: 1, off: .012 }); if(T === 'jeep' || s.bed){ m(.15, .85, .1, .26, 0xe8ecee); m(.15, .85, .3, .44, ORG); } else { m(.25, .92, .16, .34, 0xdfe4e6); m(.2, .95, .72, .82, 0xff3a34); } }
-  // ── หน้าและท้ายรถตามแบบ ──
-  const bars = (col, bag, a, ys2, t = .012, off = .012) => ys2.forEach((y) => P(bag, col, [[0, y, y + t], [a * .8, y, y + t], [a, y + .004, y + t]], { nu: 6, nv: 1, off })), strip = (d, y0, y1, bag, col, off = .006, d0 = 0) => P(bag, col, [[rear(d), y0, y1], [rear(d0), y0, y1]], { nu: 8, nv: 2, off });
-  const fog = (a, y) => hi && both((sd) => { const p = B.p(a, y, .008, sd); ell('shine', LENS, p[0], p[1], p[2], .014, .03, .045, sd * -.3); });
-  if(s.face === 'sedan'){ P('trim', BLK, [[0, .6, .665], [.36, .6, .665], [.5, .632, .665]], { nu: 8, off: .005 }); bars(CHR, 'shine', .5, [.652], .012); P('trim', BLK, [[0, .27, .47], [.5, .27, .47], [.66, .3, .42]], { nu: 8, off: .005 }); bars(GRY, 'trim', .56, [.31, .345, .38], .008); P('trim', BLK, [[.76, .3, .44], [.95, .33, .5]], { nu: 4, off: .005 }); fog(.84, .375);
-    strip(.42, .865, .885, 'shine', RED); strip(.72, .2, .36, 'trim', DRK, .008); strip(.62, .5, .505, 'trim', BLK, .003); both((sd) => box('shine', CHR, -h + .07, .27, sd * .5, .08, .045, .12)); }
-  if(s.face === 'hatch'){ P('trim', BLK, [[0, .62, .675], [.34, .62, .675], [.48, .645, .675]], { nu: 8, off: .005 }); P('trim', BLK, [[0, .26, .5], [.4, .26, .5], [.58, .3, .4]], { nu: 8, off: .005 }); bars(GRY, 'trim', .46, [.31, .36, .41, .46], .009); P('trim', BLK, [[.68, .28, .42], [.84, .32, .5]], { nu: 4, off: .005 }); fog(.75, .36);
-    strip(.7, .2, .4, 'trim', DRK, .008); strip(.5, .84, .855, 'shine', CHR); }
-  if(s.face === 'suv'){ P('trim', BLK, [[0, .58, .85], [.36, .58, .85], [.52, .7, .84]], { nu: 14, nv: 12, off: .012 }); bars(0x6a6f74, 'shine', .42, [.63, .68, .73, .78], .012, .022); bars(CHR, 'shine', .5, [.845], .014, .018); P('trim', DRK, [[0, .28, .46], [.55, .28, .46], [.72, .3, .55], [.95, .34, .58]], { nu: 10, off: .01 }); bars(ALU, 'shine', .44, [.31], .035, .018); fog(.8, .47);
-    strip(.42, .93, .95, 'shine', RED); strip(.9, .29, .5, 'trim', DRK, .012); strip(.45, .31, .36, 'shine', ALU, .02); both((sd) => { const p = B.p(rear(.75), .56, .012, sd); ell('shine', RED, p[0], p[1], p[2], .012, .02, .08, sd * .3); }); }
-  if(s.face === 'jeep'){ P('trim', BLK, [[0, .78, 1.02], [.86, .78, 1.02]], { nu: 10, off: .0035 }); bars(0x74797e, 'shine', .5, [.83, .9, .97], .018, .014); P('trim', DRK, [[0, .4, .68], [.9, .4, .68], [1.02, .42, .68]], { nu: 12, off: .03 }); P('trim', BLK, [[0, .46, .58], [.42, .46, .58]], { nu: 5, off: .034 }); bars(ALU, 'shine', .4, [.41], .045, .036); fog(.72, .56);
-    strip(1.0, .4, .66, 'trim', DRK, .03); strip(.62, .78, .784, 'trim', BLK, .003);
-    { const g = new THREE.CylinderGeometry(.33, .33, .2, seg); g.rotateZ(PI / 2); g.translate(-h - .1, 1.03, -.08); trim.add(g, BLK); const c = new THREE.CylinderGeometry(.25, .28, .03, seg); c.rotateZ(PI / 2); c.translate(-h - .21, 1.03, -.08); trim.add(c, DRK); } }
-  if(s.face === 'pickup'){ P('trim', BLK, [[0, .58, .905], [.3, .58, .905], [.42, .66, .9], [.5, .74, .89]], { nu: 14, nv: 12, off: .013 }); bars(0x7a8085, 'shine', .4, [.7, .75, .8, .85], .014, .024); P('shine', CHR, [[0, .9, .92], [.42, .9, .92], [.5, .885, .9]], { nu: 10, nv: 2, off: .02 }); P('shine', CHR, [[0, .57, .586], [.3, .57, .586]], { nu: 6, nv: 2, off: .02 }); P('shine', CHR, [[.3, .57, .59], [.4, .655, .68], [.51, .77, .8]], { nu: 8, nv: 3, off: .02 }); P('trim', DRK, [[0, .43, .55], [.5, .43, .55], [.66, .45, .62], [.9, .48, .66]], { nu: 10, off: .01 }); fog(.76, .555);
-    const z = s.w; box('paint', 0xffffff, -h - .035, .54, 0, .15, .14, 1.56); both((sd) => { const g = new THREE.CylinderGeometry(.075, .075, .14, hi ? 18 : 8); g.scale(1, 1, 1.3); g.translate(-h - .035, .54, sd * .78); paint.add(g); }); box('trim', BLK, -h - .05, .613, 0, .1, .01, 1.0);
-    if(hi){ strip(.72, .69, .694, 'trim', BLK, .003); both((sd) => line(0, 0, 0) || 0); box('trim', BLK, -h - .012, 1.0, 0, .02, .05, .2); tube('trim', GRY, [[-1.0, .36, -.45], [-2.4, .35, -.55]], .03); } }
-  // หลังคา: ครีบฉลาม ราว SUV สปอยเลอร์
-  const yr = (x) => G.hi(x); if(hi && !s.bed){ const x = s.g.R + (T === 'sedan' ? 1.15 : .75); ell('trim', BLK, x, yr(x) + (T === 'jeep' ? .02 : .035), 0, .075, .045, .017); }
-  if(T === 'suv' || T === 'jeep') both((sd) => { const z = sd * (s.w - (T === 'jeep' ? .27 : .33)), x0 = s.g.R + .62, x1 = s.g.F - (T === 'jeep' ? .6 : 1.05); const yz = (x) => yr(x) + (T === 'jeep' ? .012 : .02); tube('trim', DRK, [[x0, yz(x0) - .02, z], ...[.06, .2, .4, .6, .8, .94].map((t) => { const x = mix(x0, x1, t); return [x, yz(x) + .042, z]; }), [x1, yz(x1) - .02, z]], .014, 20); });
-  if(T === 'suv' || T === 'hatch') { const x = s.g.R + .4, y = yr(x); for(const [q, w] of [[0, .96], [.05, .99], [.1, 1.0]]) box('paint', 0xffffff, x - .1 + q, y - .004, 0, .12, .03, w, .1); box('shine', RED, x - .163, y - .012, 0, .006, .014, .3); }
   if(s.bed){ // พื้นกระบะ
     const [x0, x1] = s.bed, y0 = .72, yt = 1.1, q = (a, b, c, d) => { const g = grid([[a, b], [c, d]]); trim.add(g, 0x2b2d30); }; q([x0, y0, -zb], [x0, y0, zb], [x1, y0, -zb], [x1, y0, zb]); both((sd) => q([x0, y0, sd * zb], [x0, yt, sd * zb], [x1, y0, sd * zb], [x1, yt, sd * zb])); for(const x of [x0, x1]) q([x, y0, -zb], [x, yt, -zb], [x, y0, zb], [x, yt, zb]);
     both((sd) => box('trim', BLK, (x0 + x1) / 2, yt + .008, sd * (s.w - .075), x1 - x0, .018, .075)); box('trim', BLK, x0 - .03, yt + .008, 0, .06, .018, 1.6); }
@@ -126,7 +122,7 @@ function kit(type, hi){
     if(hi){ for(const [a, b] of [[e - .74, e - .728]]) k('trim', BLK, [[a, .05, .9], [b, .05, .9]], { nu: 1, nv: 6 }); k('trim', BLK, [[e - .74, .885, .9], [e, .885, .9]], { nu: 8, nv: 1 }); k('trim', BLK, [[e - .08, .16, .23], [e, .16, .23]], { nu: 2, nv: 1, off: .025 }); both((sd) => { const p = K.p(e - .5, K.y(e - .5, .93), .01, sd); box('trim', BLK, p[0], p[1], p[2], .07, .05, .035); });
       k('glass', 0xffffff, [[e - .6, .3, .82], [e - .5, .28, .84], [e, .28, .84]], { nu: 8, nv: 3 }); }
     for(const x of [-h + .78, -.95, .32]){ const y = (x > 0 ? yr(x) + .012 : K.hi(x) + .012); both((sd) => { box('paint', 0xffffff, x, y + .06, sd * .6, .14, .13, .06); box('trim', BLK, x, y + .004, sd * .57, .2, .03, .09); }); box('paint', 0xffffff, x, y + .135, 0, .07, .035, 1.42); if(hi) for(const z of [-.7, .7]) box('trim', BLK, x, y + .135, z, .075, .04, .03); } }
-  return { hi, paint, glass, trim, shine, h };
+  return { ...to, hi, h };
 }
 
 const NEAR = 24, TYPES = Object.keys(SPEC);
@@ -149,20 +145,20 @@ function doorOf(type, x0, x1){
 
 /** at() จดรถจอด, build() สร้างหลังจัดฉากครบ (คืน {กลุ่ม: Group}), body() ตัวรถเดี่ยวสำหรับรถวิ่ง, update() สลับละเอียด/เบาตามระยะกล้อง */
 export function createCars(std){
-  const vc = (m, e) => { m.vertexColors = true; m.envMapIntensity = e; return m; }, white = vc(std(0xffffff, .28, .3), .75), glass = vc(std(0x0c1013, .05, .55), 1), trim = vc(std(0xffffff, .62, .05), .5), shine = vc(std(0xffffff, .18, .55), .9); trim.side = THREE.DoubleSide;
-  const bm = vwMats(), mats = { paint: white, glass, trim, shine, ...bm.mats }, paints = {}, geos = {}, spots = [], live = []; let sets = [], last = new THREE.Vector3(1e9, 0, 0);
+  const vc = (m, e) => { m.vertexColors = true; m.envMapIntensity = e; return m; }, glass = vc(std(0x0c1013, .05, .55), 1), trim = vc(std(0xffffff, .62, .05), .5), shine = vc(std(0xffffff, .18, .55), .9); trim.side = THREE.DoubleSide;
+  const bm = vwMats(), mats = { paint: bm.paint(0xffffff), glass, trim, shine, ...bm.mats }, paints = {}, geos = {}, spots = [], live = []; let sets = [], last = new THREE.Vector3(1e9, 0, 0);
   const geoOf = (type, hi) => geos[type + hi] ||= (() => { const k = (VW[type] ? vwKit : kit)(type, !!hi), o = {}; for(const n in mats) if(k[n]?.p.length) o[n] = k[n].geometry(); return o; })();
-  const paintOf = (col) => paints[col] ||= (() => { const m = vc(std(col, .28, .3), .75); return m; })();
+  let men = 0; const paintOf = (col) => paints[col] ||= bm.paint(col);
   const at = (node, type, col, tag) => { spots.push({ node, type, col: VW[type] ? 0xffffff : col, tag }); };   // รถโฟล์ค: สีอยู่ในตัวโมเดลแล้ว
   function body(type, col, shadow){
-    const g = new THREE.Group(), lod = [1, 0].map((hi) => { const q = new THREE.Group(), G = geoOf(type, hi); for(const n in G){ const o = new THREE.Mesh(G[n], n === 'paint' ? paintOf(col) : mats[n]); o.castShadow = !!shadow; o.receiveShadow = true; o.userData.noHit = true; q.add(o); } q.visible = !hi; g.add(q); return q; }); live.push({ g, lod, near: false }); return g;
+    const g = new THREE.Group(), lod = [1, 0].map((hi) => { const q = new THREE.Group(), G = geoOf(type, hi); for(const n in G){ const o = new THREE.Mesh(G[n], n === 'paint' ? paintOf(col) : mats[n]); o.castShadow = !!shadow; o.receiveShadow = true; o.userData.noHit = true; q.add(o); } q.visible = !hi; g.add(q); return q; }); if(!VW[type]){ const m = new THREE.Mesh(carDriver(skins(kind(type)).s, men++), trim); m.userData.noHit = true; lod[0].add(m); g.userData.driver = m; } live.push({ g, lod, near: false }); return g;
   }
   function build(){
     const out = {}, by = {}, solid = {}, v = new THREE.Vector3();
     for(const { node, type, col, tag } of spots){ node.updateWorldMatrix(true, false); const m = node.matrixWorld.clone(), c = new THREE.Color(col).convertSRGBToLinear(); (by[tag + '|' + type] ||= []).push({ m, c, p: v.setFromMatrixPosition(m).clone() });
       const s = VW[type] || skins(kind(type)).s, hh = s.h, bx = (x0, x1, y0, y1, w) => { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, w).toNonIndexed(); g.translate((x0 + x1) / 2, (y0 + y1) / 2, 0); g.applyMatrix4(m); (solid[tag] ||= []).push(g); }; bx(-hh, hh, .12, .98, 2 * s.w); bx(type === 'canopy' ? -hh : s.g.R, s.g.F - .4, .9, 1.45, 1.6); }
     for(const key in by){ const [tag, type] = key.split('|'), list = by[key], G = out[tag] ||= Object.assign(new THREE.Group(), { name: 'cars-' + tag });
-      sets.push({ list, key: '', lod: [1, 0].map((hi) => { const g = geoOf(type, hi); return Object.keys(g).map((n) => { const o = new THREE.InstancedMesh(g[n], mats[n], list.length); o.castShadow = !['shine', 'chrome', 'clear'].includes(n); o.receiveShadow = true; o.userData.noHit = true; if(n === 'paint') list.forEach((s, j) => o.setColorAt(j, s.c)); G.add(o); return o; }); }) }); }
+      sets.push({ list, key: '', lod: [1, 0].map((hi) => { const g = geoOf(type, hi); return Object.keys(g).map((n) => { const o = new THREE.InstancedMesh(g[n], mats[n], list.length); o.castShadow = !['shine', 'chrome', 'clear', 'tint'].includes(n); o.receiveShadow = true; o.userData.noHit = true; if(n === 'paint') list.forEach((s, j) => o.setColorAt(j, s.c)); G.add(o); return o; }); }) }); }
     const im = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // กล่องมองไม่เห็น: กันคนเดินทะลุรถ (mesh เดียวในพิกัดโลก)
     for(const tag in solid){ const P = [], N = []; for(const g of solid[tag]){ P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); g.dispose(); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out[tag].add(new THREE.Mesh(g, im)); }
     update(new THREE.Vector3(0, 1e4, 0)); return out;
@@ -176,7 +172,7 @@ export function createCars(std){
   }
   // ประตูเปิดได้ {g: บานประตู (หมุนรอบบานพับหน้า), gap: ช่องประตูสีเข้มที่ตัวรถ}
   function door(type, col, x0, x1){ const { geo: q, hinge } = doorOf(type, x0, x1), g = new THREE.Group(), two = (m) => { const c = m.clone(); c.side = THREE.DoubleSide; return c; }, { s, body: B } = skins(kind(type)), hole = new Bag(), a = B.at(x1), b = B.at(x0);
-    g.add(new THREE.Mesh(q.paint, two(paintOf(col))), new THREE.Mesh(q.glass, two(glass)), new THREE.Mesh(q.trim, trim)); g.children.forEach((o) => { o.castShadow = o.receiveShadow = true; }); g.position.set(hinge[0], 0, hinge[1]);
+    g.add(new THREE.Mesh(q.paint, two(paintOf(col))), new THREE.Mesh(q.glass, two(mats.tint)), new THREE.Mesh(q.trim, trim)); g.children.forEach((o) => { o.castShadow = o.receiveShadow = true; }); g.position.set(hinge[0], 0, hinge[1]);
     hole.add(B.patch([[a + .01, s.lo + .15, B.hi(x1) - .02], [b - .01, s.lo + .15, B.hi(x0) - .02]], { nu: 8, nv: 8, off: .003 })[0], 0x0b0c0d); return { g, gap: new THREE.Mesh(hole.geometry(), trim) }; }
   return { at, body, build, update, door, night: bm.night, get count(){ return spots.length; } };
 }
