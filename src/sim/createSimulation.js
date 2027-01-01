@@ -5559,7 +5559,7 @@ function canal(p){
             treeKit.at('pruned', tx,tz, 6.1+Math.abs(tz*3%1), 1.7, {g:p, y:.05}); }
         }
         // โรงเรือน Inverter & ตู้ Solar DB ของ Solar farm (solarHouse.js): ประตูหัวท้ายฝั่งเหนือเปิดออกด้านนอก (คลิกเพื่อเปิด-ปิด) ฝั่งใต้เป็นแผงตายตัว
-        { const H=spotAt(p, (hx0+hx1)/2,0,(hz0+hz1)/2), {x:dx,z:dz,width:dw}=solarHinge; H.name='solar-house'; buildSolarHouse({TF}, H);
+        { const H=spotAt(p, (hx0+hx1)/2,0,(hz0+hz1)/2), {x:dx,z:dz,width:dw}=solarHinge; H.name='solar-house'; buildSolarHouse({TF}, H, (x,y,z,R)=>lampAt(H,x,y,z,R,true));
           for(const e of [1,-1]){ const fx=new THREE.Group(); fx.position.set(e*dx,0,-dz); H.add(fx); buildSolarDoor({TF}, fx, 1, e, true);
             const ds=new THREE.Group(); buildSolarDoor({TF}, ds, -1, e, false); const g=bake(ds); H.updateWorldMatrix(true,false); g.position.copy(H.localToWorld(V(e*dx,0,dz)));
             const hit=new THREE.Mesh(new THREE.BoxGeometry(.2,SH.ph,dw)); hit.position.set(0,SH.yd+.1+SH.ph/2,-dw/2); hit.visible=false; g.add(hit); invDoors.push({g, s:-e, hit, open:invOpen}); }
