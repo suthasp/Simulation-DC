@@ -18,6 +18,7 @@ import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
 import { SA_SIZE, plantSolarRows, saCellCanvas, saSoilCanvas } from './solarArray';
+import { RSOL, roofRise, buildRoofSolar, rsCellCanvas, rsSheetCanvas, rsGrateCanvas, rsTrayCanvas } from './roofSolar';
 import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
 import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanvas } from './motoPark';
@@ -598,6 +599,9 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
     mph:std(0x5d9fc4,.14,.05), mpw:std(0xeeeeec,.25,0), mpq:std(0xb01420,.2,.05), mpv:see(std(0x20262a,.06,.2,null,0,{opacity:.55,depthWrite:false,...two}))}); }
 // แผงโซลาร์เซลล์ตั้งพื้นของ Solar farm (solarArray.js)
 Object.assign(TFM, {saP:std(0xffffff,.1,.25,tex(saCellCanvas(cv))), saA:std(0xc9ced1,.35,.7), saB:std(0xe2e5e6,.6,0), sak:std(0x141517,.5,.05), saG:std(0xb4bcc0,.42,.6), saC:std(0xbdb9ae,.95,0,gHard,2), sao:std(0xe07a18,.5,0)});
+// แผงโซลาร์เซลล์บนดาดฟ้าตึก MSC (roofSolar.js)
+Object.assign(TFM, {rsP:Object.assign(std(0xffffff,.2,0,tex(rsCellCanvas(cv))),{envMapIntensity:.42}), rsA:std(0xcdd3d6,.38,.65), rsR:std(0xffffff,.62,.25,tex(rsSheetCanvas(cv),true)), rsF:std(0xa9a18c,.6,.25,gSoft,1.5), rsK:std(0xdedcd2,.8,0), rsj:std(0x5f5c53,.7,.1), rsG:std(0xffffff,.4,.55,tex(rsGrateCanvas(cv),true),0,{side:THREE.DoubleSide,alphaTest:.4}), rsT:std(0xffffff,.42,.5,tex(rsTrayCanvas(cv),true)),
+  rsr:std(0xc0182f,.45,.02), rsk:std(0x17181a,.5,.02), rsg:std(0x2f7a3c,.5,.02), rsC:std(0x6d7275,.6,.1)});
 // รั้วตะแกรงรอบลาน Solar farm (siteFence.js)
 { const m=std(0xffffff,.42,.5,tex(sfMeshCanvas(cv),true),0,{side:THREE.DoubleSide,transparent:true,depthWrite:false,alphaTest:.04}); m.userData.noCast=true; if(m.map) m.map.anisotropy=8;
   Object.assign(TFM, {sfM:m, sfG:std(0x9aa2a6,.45,.5), sfC:std(0xb4b0a6,.95,0,gHard,2)}); }
@@ -1363,18 +1367,18 @@ const PIT={z:27.6, d:1.3}, RS={x0:16.3, x1:19, z0:60.4, z1:65.6};   // RS: ช�
 function roofTop(p){
   const {x0,z0,z1,h} = BLD, y=h+.05, H=h+1.1;
   // เสาล่อฟ้ากลางหลังคา
-  const mx=-4, mz=45, mh=16, gy=y+mh*.62;
-  box(p, M.galv, .5,.12,.5, mx,y+.06,mz);
+  const mx=RSOL.cx, mz=45, mh=16, gy=y+mh*.62, yr=y+RSOL.rise+.05, guys=[];   // yr: บนครอบสันหลังคา, guys: จุดยึดสลิง
+  box(p, M.galv, .36,.05,.36, mx,yr+.025,mz); cyl(p, M.galv, .12,.22, mx,yr+.14,mz);
   cyl(p, M.galv, .045,mh, mx,y+mh/2,mz, '', .075); cyl(p, M.galv, .1,.12, mx,gy,mz);
   cyl(p, M.galv, .012,.7, mx,y+mh+.35,mz); mesh(p, new THREE.SphereGeometry(.055,10,6), M.galv, mx,y+mh+.05,mz);
-  for(const [dx,dz] of [[9,7],[-9,7],[9,-7],[-9,-7]]){
-    bar(p, M.wire, V(mx,gy,mz), V(mx+dx,y+.35,mz+dz), .012);
-    box(p, M.rust, .25,.2,.25, mx+dx,y+.1,mz+dz); cyl(p, M.galv, .02,.3, mx+dx,y+.3,mz+dz);
+  for(const [dx,dz] of [[4.2,5.1],[-4.2,5.1],[4.2,-5.1],[-4.2,-5.1]]){ const ya=y+roofRise(mx+dx); guys.push([mx+dx,mz+dz]);
+    bar(p, M.wire, V(mx,gy,mz), V(mx+dx,ya+.3,mz+dz), .012);
+    box(p, M.rust, .6,.06,.07, mx+dx,ya+.09,mz+dz); box(p, M.rust, .07,.12,.07, mx+dx-.24,ya+.06,mz+dz); box(p, M.rust, .07,.12,.07, mx+dx+.24,ya+.06,mz+dz); cyl(p, M.galv, .016,.2, mx+dx,ya+.2,mz+dz);
   }
   // ล่อฟ้าสั้นตามขอบหลังคา
   for(let x=x0+.15;x<11.4;x+=7.8) for(const z of [z0+.15,ZN-.15]) cyl(p, M.galv, .02,1.6, z>ZN-1?Math.max(x,-16.85):x,H+.8+(z>ZN-1?.8:0),z, '', .012);   // ด้านหน้า: ต้นมุมตั้งบนขอบผนัง ไม่ใช่เหนือมุมเปิดวางคอยล์ร้อน
   // จานดาวเทียม บนขาตั้งสามขา
-  const d = new THREE.Group(); d.position.set(8.3,y,29.4); d.rotation.y=2.6; p.add(d);
+  const d = new THREE.Group(); d.position.set(8.3,y+roofRise(8.3)+.04,29.4); d.rotation.y=2.6; p.add(d);
   for(let k=0;k<3;k++){ const a=k*2.09; bar(d, M.galv, V(0,1.25,0), V(Math.cos(a)*.75,0,Math.sin(a)*.75), .03); }
   cyl(d, M.galv, .08,1.4, 0,.7,0); box(d, M.galv, .3,.25,.3, 0,1.45,0);
   const R=1.9, T=.55, dish = new THREE.Group(); dish.position.set(0,1.7,0); dish.rotation.x=-.95; d.add(dish);
@@ -1384,15 +1388,8 @@ function roofTop(p){
   bar(dish, M.galv, V(0,-R*(1-Math.cos(T))+.05,0), V(0,f,0), .025);
   for(const a of [0,2.09,4.19]) bar(dish, M.galv, V(Math.cos(a)*rr*.95,-.01,Math.sin(a)*rr*.95), V(0,f,0), .018);
   box(dish, M.white, .16,.24,.16, 0,f+.05,0);
-  // แผงโซลาร์เซลล์ เอียงรับแดด เต็มหลังคา
-  const solar = (xa,xb,za,zb) => {
-    for(let z=za;z+2<=zb;z+=2.9){
-      const row=box(p, M.pv, xb-xa,.05,2.04, (xa+xb)/2,y+.62,z+1); row.rotation.x=-.21;
-      span(p, M.galv, xa,xb, y+.18,y+.24, z+.1,z+.18); span(p, M.galv, xa,xb, y+.18,y+.24, z+1.82,z+1.9);
-      for(let x=xa+.3;x<xb;x+=2.4){ span(p, M.galv, x-.03,x+.03, y,y+.36, z+.2,z+.26); span(p, M.galv, x-.03,x+.03, y,y+.76, z+1.76,z+1.82); }
-    }
-  };
-  solar(-19,-5,27.9,36.5); solar(-3,5.6,27.9,33.7); solar(-3,10.6,33.7,36.5);    // เว้นช่องแนวเสาล่อฟ้า และรอบจานดาวเทียม
+  // แผงโซลาร์เซลล์วางแนบหลังคาเมทัลชีทจั่วเตี้ย ทางเดินตะแกรง รางสาย DC แบบรูปถ่าย (roofSolar.js)
+  buildRoofSolar({TF}, p, {y, xe:x0+.3, xw:11.4, xW:WW.ex-.3, zw:39.8, z0:PIT.z+.35, z1:56.5, guys, dish:{x:6, z:33.2}, box:[10.1,57.05]});
   // แถวหน้าสุด: ชุด CDU ทรงเตี้ยพัดลมเป่าขึ้น 2×3 ใบ (ตามรูปถ่าย) บนขาเหล็ก มีท่อน้ำยาสีเขียวเดินด้านหน้า
   const cduF = (x,z) => {
     const y=h-PIT.d+.02, w=1.95, d=1.25, b=y+.35, t=y+1.35;
@@ -1433,7 +1430,7 @@ function roofTop(p){
   // ท่อน้ำยาหุ้มฉนวนจากชุด CDU เดินบนหลังคาไปลงช่องท่อ
   for(let k=0;k<6;k++) cyl(p, k%2?M.pipeG:M.black, .045,28.6, -4.4,y+.22,53.6+cdz+k*.13,'x');
   for(let x=-18;x<10;x+=2.4) span(p, M.galv, x-.05,x+.05, y,y+.18, 53.45+cdz,54.35+cdz);
-  span(p, M.galv, 9.6,10.6, y,y+.7, 53.4+cdz,54.5+cdz); solar(-19,-5,39,53.3+cdz); solar(-3,10.6,39,53.3+cdz);   // แผงโซลาร์ต่อเต็มพื้นที่ถึงแนวท่อน้ำยา CDU   // ใต้สายยึดเสาล่อฟ้า เว้นช่องรอบโคนเสา
+  span(p, M.galv, 9.6,10.6, y,y+.7, 53.4+cdz,54.5+cdz);
 }
 
 // ด้านหลังอาคาร (ลานจอดรถ) ด้านข้างฝั่ง x0 (ทางเดินระหว่างตึก) และมุมตึกระเบียงแอร์ ตามรูปถ่าย
