@@ -225,11 +225,7 @@ export function buildNorthCity({ std, tex, cv, pave }, CN, lampAt, leafMat, keep
     const M0 = dense([ncPt(66, -200), ...ncPts(NM_XWAY)], 16); for(const o of [-11, 11]) deck(M0, o, 15, 1); for(const g of [-1, 1]) deck(M0.slice(M0.length * .24 | 0, M0.length * .72 | 0), (t) => g * ncLerp(27, 41, ncSm(0, .2, t) * (1 - ncSm(.82, 1, t))), 10, 1);
     NM_RAMPS.forEach((p, i) => deck(dense(ncPts(p), 10), 0, 7.5, i % 2)); }
 
-  // ── สะพานลอยคนข้ามถนนสายหลัก (พิกัดตามแนวคลอง) ──
-  const FB = new NcBuf(), cB = (x0, x1, y0, y1, z0, z1, c = CEM) => { const t = B.m; B.m = FB.m; block(MP, x0, x1, z0, z1, y0, y1, c); B.m = t; }; { const u = 20, y = 5.7; cB(u - 1.2, u + 1.2, y, y + .35, 13.6, 45.4); for(const s of [-1, 1]){ cB(u + s * 1.15 - .05, u + s * 1.15 + .05, y + 1.3, y + 1.38, 13.6, 45.4); for(let z = 13.8; z < 45.4; z += 1.5) cB(u + s * 1.15 - .04, u + s * 1.15 + .04, y + .35, y + 1.3, z - .04, z + .04, WT); } cB(u - 1.7, u + 1.7, y + 3, y + 3.1, 13.2, 45.8, ncLin(0x8fa3ad)); for(let z = 14; z < 46; z += 7.8) for(const s of [-1, 1]) cB(u + s * 1.15 - .06, u + s * 1.15 + .06, y + 1.3, y + 3, z - .06, z + .06, WT);
-    for(const z of [14.4, 28.5, 44.6]) cB(u - .45, u + .45, -.2, y, z - .45, z + .45); for(const z of [14.4, 44.6]) for(let k = 0; k < 32; k++) cB(u + 1.2 + k * .3, u + 1.5 + k * .3, y + .1 - k * .18, y + .3 - k * .18, z - .9, z + .9); }
-
-  B.end(G); FB.end(C0); YB.end(G, -.715, { noHit: true });
+  B.end(G); YB.end(G, -.715, { noHit: true });
   // เงาใต้ชายคารอบอาคาร: แผ่นนุ่มบนพื้น
   const soft = cv(64, 64, (c, w, h) => { c.filter = 'blur(6px)'; c.fillStyle = '#000'; c.fillRect(13, 13, w - 26, h - 26); }), sm = new THREE.MeshBasicMaterial({ map: tex(soft), color: 0, transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, opacity: .5, depthWrite: false }); sm.alphaTest = 0;
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new THREE.Vector3(), Z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -273,6 +269,6 @@ export function buildNorthCity({ std, tex, cv, pave }, CN, lampAt, leafMat, keep
     const ok = lampP.filter(([x, z]) => !own(x, z) && !corridor(x, z)); scatter(ok.filter(([x, z]) => Math.hypot(x - site[0], z - site[1]) < 1500), g, MP, 0, (o, i, [x, z, nx, nz]) => o.setMatrixAt(i, M.compose(T.set(x, 0, z), Q.setFromAxisAngle(UP, Math.atan2(nx, nz)), Z.set(1, 1, 1))));
     Q.identity(); scatter(ok, quad, pool, -.4, (o, i, [x, z, nx, nz]) => o.setMatrixAt(i, M.compose(T.set(x + nx * 2, 0, z + nz * 2), Q.identity(), Z.set(30, 1, 30)))); for(const [x, z, nx, nz] of ok) lampAt(G, x + nx * 1.9, 7.2, z + nz * 1.9);
     }
-  G.traverse(o => { if(o.isMesh){ o.castShadow = false; o.receiveShadow = false; } }); FB.m.clear();
+  G.traverse(o => { if(o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
   return { g: C0, near, look(eye){ look(eye); }, night(k){ const a = Math.min(1, k / 1.5); pool.color.setScalar(a * .55); for(const o of pools) o.visible = a > 0; } };
 }

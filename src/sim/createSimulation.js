@@ -25,6 +25,7 @@ import { buildSouthRoof, rdLidCanvas, rdDuctCanvas, rdWallCanvas, rdFloorCanvas,
 import { buildSiteFence, sfMeshCanvas } from './siteFence';
 import { buildFrontFence, frontMats, FF } from './frontFence';
 import { LITE, VOID, finishLite, slim, squeeze, track, wantsUV } from './lite';
+import { buildFootbridge, footbridgeMats, FB } from './footbridge';
 import { buildLaundry, laundryMats, LN } from './laundry';
 import { buildTemfah, temfahMats, mainRoof } from './temfah';
 import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalvCanvas, shCastCanvas, shDiamondCanvas, shVentCanvas, shVoltCanvas, shStampCanvas, shQtcCanvas, shCapCanvas } from './solarHouse';
@@ -623,6 +624,7 @@ Object.assign(TFM, {rdT:std(0xffffff,.6,.15,tex(rdLidCanvas(cv))), rdD:std(0xfff
 { const m=std(0xffffff,.42,.5,tex(sfMeshCanvas(cv),true),0,{side:THREE.DoubleSide,transparent:true,depthWrite:false,alphaTest:.04}); m.userData.noCast=true; if(m.map) m.map.anisotropy=8;
   Object.assign(TFM, {sfM:m, sfG:std(0x9aa2a6,.45,.5), sfC:std(0xb4b0a6,.95,0,gHard,2)}); }
 Object.assign(TFM, temfahMats({cv,tex,std,glow}));                                       // ร้าน TEMFAH café & bistro (temfah.js)
+Object.assign(TFM, footbridgeMats({cv,tex,std,glow}));                                   // สะพานลอยข้ามถนนสายหลัก (footbridge.js)
 Object.assign(TFM, laundryMats({cv,tex,std,glow}));                                      // ร้านซักอบ 24 ชม. (laundry.js)
 Object.assign(TFM, frontMats({cv,tex,std}));                                          // รั้วหน้าและเสาไฟริมถนนเลียบคลอง (frontFence.js)
 // โรงเรือน Inverter และหม้อแปลงนั่งร้านของ Solar farm (solarHouse.js)
@@ -4149,6 +4151,11 @@ const CN = {z:295, a:Math.atan(.7), hw:13};                 // z: แนวก�
 const motos = createMotorbikes(std), bikeAt = (g,u,v,ry,y=0,look) => { const b=new THREE.Group(); b.position.set(u,y,v); b.rotation.y=ry; g.add(b); motos.at(b,look); };   // มอเตอร์ไซค์จอด: จดตำแหน่งไว้ สร้างจริงหลังจัดฉากครบ (motorbikes.js)
 const treeKit = createTrees();                                 // ต้นไม้: จดตำแหน่งไว้ สร้างจริงหลังจัดฉากครบ (trees.js)
 const carKit = createCars(std); let carAt = null; let plN=0; const PLB=new Set(), plGen=()=>{ const L='กขคงจฉชฌญฎฐฒณดตถทธนบผพภมยรลวศษสหฬอฮ', k=plN++, t=(1+k*7%9)+L[(k*11+5)%L.length]+L[(k*5+3)%L.length]+' '+(1000+(k*3517+2741)%9000); PLB.add(t); return t; };   // เลขทะเบียนสมมติรถนอกลานจอด (ไม่ใช้ rnd เพื่อไม่ให้ลำดับสุ่มอื่นเปลี่ยน) PLB = ป้ายตัวอักษรดำเสมอ                                              // ฟังก์ชันสร้างรถยนต์ (กำหนดใน building) ใช้ซ้ำนอกอาคาร
+// ── สะพานลอยข้ามถนนรังสิต-นครนายก (footbridge.js) ──
+function footbridge(){
+  const g=new THREE.Group(), c=Math.cos(CN.a), k=Math.sin(CN.a); g.position.set(FB.U*c+FB.Z*k,0,CN.z-FB.U*k+FB.Z*c); g.rotation.y=CN.a; g.updateMatrixWorld(true);
+  const grass=buildFootbridge({TF,std,lamp:(x,y,z,R)=>lampAt(g,x,y,z,R)}, g); grass.applyMatrix4(g.matrixWorld); scene.add(grass); bake(g);
+}
 // ── ร้านซักอบ 24 ชม. หัวมุมถนนเลียบคลองกับถนนเข้าหมู่บ้าน (แบบรูปถ่าย) ──
 // พิกัดตามแนวคลอง: +x = ไปทางถนนเข้าหมู่บ้าน, +z = ไปทางคลอง  ด้านยาวเปิดโล่งหาถนนเลียบคลอง ด้านที่จอดรถหันหาถนนเข้าหมู่บ้าน
 function laundry(){
@@ -6401,7 +6408,7 @@ function guardStep(t, dt){
   g.rotation.y+=Math.atan2(Math.sin(yaw-g.rotation.y),Math.cos(yaw-g.rotation.y))*Math.min(1,dt*4); g.visible=bldG.visible;
 }
 guardStep(0,1);
-yield .39; laundry(); canalShops(); sevenStore(); yield .41; foodShops(); westRoad(); boonma(); yield .44; newHomes(); apartment(); royalStand(); morehair(); temfah(); yield .46;
+yield .39; footbridge(); laundry(); canalShops(); sevenStore(); yield .41; foodShops(); westRoad(); boonma(); yield .44; newHomes(); apartment(); royalStand(); morehair(); temfah(); yield .46;
 const recessBox = new THREE.Box3(V(BLD.x0+DX,0,BLD.z1-GR.d+DZ), V(BLD.x0+GR.w+ENT.v+DX,GR.h,BLD.z1+DZ+.01));   // ช่องเว้าใต้อาคาร: กล้องเข้าไปได้โดยไม่ซ่อนอาคาร
 // ห้องทำงานชั้น 2 ด้านหลังอาคาร: กล้องอยู่ในห้องนี้ได้โดยไม่ซ่อนอาคาร (มุมมองจากหน้าต่าง)
 const officeBox = new THREE.Box3(V(OF.a+DX,BLD.f+UP,ZN-OF.d+DZ), V(OF.b+DX,2*BLD.f-.3+UP,ZN-.2+DZ));
