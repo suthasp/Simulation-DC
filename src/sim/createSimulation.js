@@ -19,6 +19,7 @@ import { createPonds, insideBy } from './pond';
 import { buildCcPond } from './ccPond';
 import { createLawn } from './lawn';
 import { SA_SIZE, plantSolarRows, saCellCanvas, saSoilCanvas } from './solarArray';
+import { buildCarport, cpCellCanvas, cpSheetCanvas } from './carport';
 import { RSOL, roofRise, buildRoofSolar, rsCellCanvas, rsSheetCanvas, rsGrateCanvas, rsTrayCanvas } from './roofSolar';
 import { buildNorthCity } from './northCity';
 import { NM_KEEP } from './northMap';
@@ -626,6 +627,8 @@ Object.assign(TFM, {saP:std(0xffffff,.1,.25,tex(saCellCanvas(cv))), saA:std(0xc9
 // แผงโซลาร์เซลล์บนดาดฟ้าตึก MSC (roofSolar.js)
 Object.assign(TFM, {rsP:Object.assign(std(0xffffff,.2,0,tex(rsCellCanvas(cv))),{envMapIntensity:.42}), rsA:std(0xcdd3d6,.38,.65), rsR:std(0xffffff,.62,.25,tex(rsSheetCanvas(cv),true)), rsF:std(0xa9a18c,.6,.25,gSoft,1.5), rsK:std(0xdedcd2,.8,0), rsj:std(0x5f5c53,.7,.1), rsG:std(0xffffff,.4,.55,tex(rsGrateCanvas(cv),true),0,{side:THREE.DoubleSide,alphaTest:.4}), rsT:std(0xffffff,.42,.5,tex(rsTrayCanvas(cv),true)),
   rsr:std(0xc0182f,.45,.02), rsk:std(0x17181a,.5,.02), rsg:std(0x2f7a3c,.5,.02), rsC:std(0x6d7275,.6,.1)});
+// หลังคาโรงจอดรถโค้งติดแผงโซลาร์เซลล์ (carport.js)
+Object.assign(TFM, {cpP:Object.assign(std(0xffffff,.16,.05,tex(cpCellCanvas(cv))),{envMapIntensity:.55}), cpR:std(0xc3ccbf,.62,.1,tex(cpSheetCanvas(cv),true),0,{side:THREE.DoubleSide}), cpF:std(0xa3aa9c,.6,.12), cpA:std(0xe3e7e9,.34,.45), cpS:std(0x7d848a,.5,.5), cpO:std(0x8a6a4c,.95,.05), cpo:std(0xa39a82,.95,.05)});
 // บ่อคอยล์ร้อนและจานดาวเทียมขอบใต้ดาดฟ้า (southRoof.js)
 Object.assign(TFM, {rdT:std(0xffffff,.6,.15,tex(rdLidCanvas(cv))), rdD:std(0xffffff,.45,.45,tex(rdDuctCanvas(cv),true)), rdW:std(0xffffff,.92,0,tex(rdWallCanvas(cv),true)), rdX:std(0xffffff,.92,0,tex(rdWallCanvas(cv,6),true)), rdF:std(0xffffff,.9,0,tex(rdFloorCanvas(cv),true)), rdP:std(0xffffff,.7,.1,tex(rdRustPipeCanvas(cv),true)), rdA:std(0xffffff,.55,0,tex(rdDishCanvas(cv))), rdV:std(0xffffff,.4,0,tex(rdLogoCanvas(cv))),
   rdI:std(0x1d1a17,.95,0), rdB:std(0xc3c5c1,.5,.15), rdG:std(0x8e979c,.5,.5), rdS:std(0x8b8d89,.45,.4,gSoft,1), rdR:std(0x6b402a,.9,.1), rdr:std(0x8d6f58,.8,.2), rdL:std(0xa59b8d,.6,.25), rdO:std(0x66453a,.9,.1), rdm:std(0x86b3a0,.6,.05), rdk:std(0x1a1b1c,.6,.1), rdC:std(0xada593,.95,0,gHard,1.5), rdH:std(0xdad5c7,.55,.02)});
@@ -1666,30 +1669,16 @@ function buildingBack(p){
   const lx=ib+.36, lz=Z+17+1.5, lh=11;   // นอกทางเท้า ฝั่งตะวันตก                                // เสาไฟกิ่งคู่
   lampPole(p, lx,lz, 0, true, lh);
   lampPole(p, -28.9,Z+7, 0, false, 9.5);                                                     // เสาไฟข้างตึก Call Center กิ่งยื่นเข้าลาน (ทิศตะวันตก)
-  // หลังคาโรงจอดรถ: เสาเหล็กแถวกลาง คานยื่นสองข้าง หลังคาเมทัลชีทจั่วลาดต่ำ มีช่องจอดทั้งสองฝั่ง
+  // หลังคาโรงจอดรถ: เสาเหล็กแถวกลาง คานยื่นสองข้าง หลังคาเมทัลชีทโค้งติดแผงโซลาร์ (carport.js) มีช่องจอดทั้งสองฝั่ง
   const tubeM = carTube;
   const carport = (xa,xb,za,zb) => {
-    const st=std(0x7d848a,.5,.5), zc=(za+zb)/2, hw=(zb-za)/2, yc=3.5, ye=3.05, sl=Math.atan2(yc-ye,hw), L=Math.hypot(hw,yc-ye);
-    const n=Math.max(2,Math.round((xb-xa)/6.5));
-    for(let i=0;i<=n;i++){ const x=xa+.6+(xb-xa-1.2)*i/n;
-      span(p, M.conc, x-.3,x+.3, 0,.3, zc-.3,zc+.3);
-      span(p, st, x-.1,x+.1, .3,yc-.3, zc-.1,zc+.1);
-      for(const s of [-1,1]){ const b=box(p, st, .12,.32,L, x,(yc+ye)/2-.24,zc+s*hw/2); b.rotation.x=s*sl;
-        bar(p, st, V(x,yc-1.4,zc+s*.1), V(x,yc-.45,zc+s*2.2), .05); }
-    }
-    span(p, st, xa,xb, yc-.62,yc-.3, zc-.08,zc+.08);                                        // คานยาวแนวเสา
-    // ไฟส่องสว่างใต้หลังคา: โคม LED ยาวใต้แป กลางช่วงเสาทุกช่วง ทั้งสองฝั่ง (ติดพร้อมไฟถนน)
-    for(let i=0;i<n;i++) for(const s of [-1,1]){ const x=xa+.6+(xb-xa-1.2)*(i+.5)/n, z=zc+s*hw*.6;
+    const zc=(za+zb)/2, hw=(zb-za)/2, n=Math.max(2,Math.round((xb-xa)/6.5)), px=i=>xa+.6+(xb-xa-1.2)*i/n, posts=[], lamps=[];
+    for(let i=0;i<=n;i++){ posts.push(px(i)); span(p, M.conc, px(i)-.3,px(i)+.3, 0,.3, zc-.3,zc+.3); }
+    // ไฟส่องสว่างใต้หลังคา: โคม LED ยาวแขวนใต้แป กลางช่วงเสาทุกช่วง ทั้งสองฝั่ง (ติดพร้อมไฟถนน)
+    for(let i=0;i<n;i++) for(const s of [-1,1]){ const x=px(i+.5), z=zc+s*hw*.6; lamps.push([x,z]);
       span(p, M.white, x-.7,x+.7, 2.99,3.08, z-.09,z+.09); span(p, tubeM, x-.65,x+.65, 2.95,2.99, z-.05,z+.05); lampAt(p, x,2.94,z, 6.5, true); }
-    for(const s of [-1,1]){
-      for(let k=1;k<=5;k++){ const t=k/5, y=yc-(yc-ye)*t-.06; span(p, st, xa-.2,xb+.2, y-.1,y, zc+s*hw*t-.04,zc+s*hw*t+.04); }   // แป
-      const r=box(p, M.sheet, xb-xa+.5,.04,L+.2, (xa+xb)/2,(yc+ye)/2+.02,zc+s*hw/2); r.rotation.x=s*sl;
-      for(let x=xa+.1;x+1.1<=xb-.1;x+=1.15){ const pv=box(p, M.pv, 1.1,.04,L-.5, x+.55,(yc+ye)/2+.1,zc+s*(hw/2+.05)); pv.rotation.x=s*sl; }   // แผงโซลาร์บนหลังคา
-      for(const t of [.2,.8]){ const z=zc+s*hw*t; span(p, M.galv, xa,xb, yc-(yc-ye)*t+.04,yc-(yc-ye)*t+.08, z-.03,z+.03); }   // รางยึดแผง
-      span(p, M.galv, xa-.25,xb+.25, ye-.18,ye+.02, zc+s*(hw+.1)-.1,zc+s*(hw+.1)+.1);      // รางน้ำขอบชายคา
-      for(let x=xa;x<=xb+.01;x+=2.5) span(p, M.paint, x-.06,x+.06, .01,.016, s>0?zc+.5:za+.3, s>0?zb-.3:zc-.5);   // เส้นช่องจอด
-    }
-    span(p, M.galv, xa-.25,xb+.25, yc-.02,yc+.08, zc-.22,zc+.22);                          // ครอบสันหลังคา
+    for(const s of [-1,1]) for(let x=xa;x<=xb+.01;x+=2.5) span(p, M.paint, x-.06,x+.06, .01,.016, s>0?zc+.5:za+.3, s>0?zb-.3:zc-.5);   // เส้นช่องจอด
+    buildCarport({TF}, p, {xa,xb,za,zb,posts,lamps,rust:za<110});
   };
   carport(-15,18,99.5,111.5); carport(-15,18,119.5,130);
   // ทางเท้ายกขอบแดงขาวข้างปลายหลังคาจอดรถฝั่งตะวันออก (-x) ทั้งสองหลัง ปลายโค้งมนทั้งสองด้าน
@@ -7411,7 +7400,7 @@ const lampGlow = (() => {
       }
       if(lmA>0.){ vec2 q=(vLm.xz-lmR.xy)/lmR.z; if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float up=(vec4(normal,0.)*viewMatrix).y;
         totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.80,.52)*lmA*(.3+.7*max(up,0.))*texture2D(lmT,q).r*(1.-smoothstep(4.,9.,vLm.y));
-        totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.80)*lmA*texture2D(lmT,q).g*(vLm.y<2.98?.3+.7*max(up,0.):vLm.y<3.6&&up<-.3?.35:0.); }
+        totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.80)*lmA*texture2D(lmT,q).g*(vLm.y<2.98?.3+.7*max(up,0.):vLm.y<4.5&&up<-.3?.35:0.); }
       ${farLampGL()}
         if(vLm.y<${(16.7+UP).toFixed(1)}){ float rm=0.; bool pch=vLm.y<${(BLD.f+UP+.03).toFixed(2)} && vLm.x>${(BLD.x0+DX-1.82).toFixed(2)} && vLm.x<${(BLD.x0+GR.w+DX+.02).toFixed(2)} && vLm.z>${(BLD.z1-GR.d+DZ+2).toFixed(2)} && vLm.z<${(BLD.z1+DZ+2.3).toFixed(2)};   // ทางเข้าด้านหน้า: แสงโถงจางลงตามบันได ไม่ใช้ไฟห้องทำงานชั้นบน
           if(pch) rm=(1.-smoothstep(${(BLD.z1+DZ-.1).toFixed(2)},${(BLD.z1+DZ+2.3).toFixed(2)},vLm.z))*smoothstep(${(BLD.x0+DX-1.8).toFixed(2)},${(BLD.x0+DX+.1).toFixed(2)},vLm.x);
