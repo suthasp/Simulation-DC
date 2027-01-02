@@ -100,9 +100,3 @@ export function buildEntrance({ TF }, root, d){
     for(const x of [w, 2 * w]) q.rod('coA', V(x, H + .08, -.3), V(x + w, H + .08, -.3), .012, 8);
     q.rbox('ivory', .14, w - .12, .78, 1.62, .05, .066, .004); for(const [a, b] of [[.14, .78], [w - .12, .78], [.14, 1.62], [w - .12, 1.62]]) q.span('enC', a - .05, a + .05, b - .03, b + .03, .066, .068); q.end(g); }
 }
-/** ประกาศบนบานประตูทางเข้า (บานอยู่บนระนาบ x = 0 หันออก -x, ขอบบาน lo..hi ตามแกน z) */
-export function doorNotices({ TF }, root, lo, hi, y, s){
-  const g = face(root, -.026, y, lo, -PI / 2), q = TF.begin(), w = hi - lo;
-  if(s > 0){ note(q, 0, w * .5, 1.5, 0, .24, .17); note(q, 4, w * .48, 1.12, 0, .3, .22); note(q, 3, w * .42, .86, 0); } else { note(q, 1, w * .3, 1.46, 0, .24, .2); note(q, 7, w * .28, 1.14, 0, .2, .28); note(q, 3, w * .55, 1.14, 0, .2, .28); note(q, 5, w * .5, .82, 0, .24, .24, .05); }
-  q.end(g);
-}
