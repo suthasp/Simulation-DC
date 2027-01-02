@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TR, GEN } from './data';
 import { createCrowd } from '../avatars/crowd';
+import { createGear, TOOL_IDS } from '../avatars/gear';
 import { createGoods } from './sevenGoods';
 import { createMotorbikes } from './motorbikes';
 import { createCars, carInfo, carLamps } from './cars';
@@ -63,7 +64,7 @@ const RE_DIRECT = 'RE_Direct( directLight, geometryPosition, geometryNormal, geo
  * ห้าม yield หลังเริ่มผูกปุ่มจนกว่าจะประกาศตัวแปรครบ (ก่อน warmUp) เพราะการคลิกระหว่างพักจะเรียกตัวแปรที่ยังไม่มี
  * signal: ยกเลิกเมื่อ component ถูกถอด (ได้แม้ยังสร้างไม่เสร็จ) เพื่อคืนทรัพยากรทั้งหมด
  * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, signal: AbortSignal }} ctx
- * @returns {Generator<number, { frame(now: number): void, resized(): void, setAvatar(rig: import('../avatars/rig').AvatarRig | null): void, startWalk(): void, pickView(on: boolean): void }, void>}
+ * @returns {Generator<number, { frame(now: number): void, resized(): void, setAvatar(rig: import('../avatars/rig').AvatarRig | null): void, startWalk(): void, pickView(on: boolean): void, tools(): boolean }, void>}
  */
 export function* createSimulation({ renderer, scene, camera, signal }){
 const canvas = renderer.domElement;
@@ -6728,7 +6729,7 @@ listen(window, 'keydown', e => {
   if(e.key==='Escape' && !$('np').hidden){ nplate(false); canvas.focus(); return; }
   if(e.key==='Escape' && $('menu').classList.contains('open')){ setMenu(false); $('bMenu').focus(); return; }
   if(e.key==='Escape' && (sv.on || svPlace)){ svExit(); return; }
-  if(sv.on && walker.rig && walker.key(e, true)) return;
+  if(sv.on && walker.rig && (walker.key(e, true) || belt.key(e))) return;
   if(e.key>='1' && e.key<='8') select(+e.key-1);
   else if(e.key==='0' || e.key==='Escape') select(-1);
   else if(document.activeElement===canvas && e.key.startsWith('Arrow')){
@@ -6808,7 +6809,7 @@ function svWalk(d){ if(!sv.on) return; fly=null; const M=svMeshes(), x=goal.x-Ma
   goal.x=x; goal.z=z; if(f!==null) goal.y=f+sv.eye; touched=true; dirty=true; }        // ขั้นบันได/พื้นต่างระดับสูงไม่เกิน .7 ม. เดินขึ้นได้
 function svExit(){ walker.reset(); const b=sv.back; sv.on=false; svPlace=false; svUI(); if(b) go(b); else select(-1); }
 function svUI(){ $('peg').setAttribute('aria-pressed', sv.on||svPlace); canvas.classList.toggle('place', svPlace);
-  const x=$('svx'); x.hidden=!(sv.on||svPlace);
+  const x=$('svx'); x.hidden=!(sv.on||svPlace); belt?.show();
   x.innerHTML = (svPlace ? L('คลิกจุดที่ต้องการยืนในฉาก','Click where you want to stand') : L('มุมมองคนยืน ✕ ออก (Esc)','Street-level view ✕ Exit (Esc)'))
     + '<small>' + (svPlace ? L('Esc = ยกเลิก','Esc = cancel') : walker.rig ? L('คลิกพื้นหรือ W A S D = เดิน · Shift = เร็วขึ้น · ลาก = หันมอง · ล้อเมาส์ = ซูม','Click ground or W A S D = walk · Shift = faster · Drag = look · Wheel = zoom') : L('ลาก = หันมอง · ล้อเมาส์/ลูกศร = เดิน · คลิกพื้น = ไปจุดนั้น','Drag = look · Wheel/arrows = walk · Click ground = go there')) + '</small>';
   $('peg').title = L('ลากหุ่นคนไปวางในฉากเพื่อดูใกล้ ๆ ระดับสายตา (หรือกดแล้วคลิกจุดที่ต้องการ)','Drag the person into the scene for a street-level view (or click, then click a spot)');
@@ -6816,6 +6817,7 @@ function svUI(){ $('peg').setAttribute('aria-pressed', sv.on||svPlace); canvas.c
 $('svx').onclick = () => svExit();
 // ══ ตัวละครที่เลือกจากหน้าต่างเลือกตัวละคร: เดินในฉากระหว่างมุมมองคนยืน โดยกล้องตามหลัง (ซูมเข้าสุด = มองจากสายตา)
 //   การชนและหาพื้นใช้เฉพาะสามเหลี่ยมรอบตัว (รัศมี NR ม.) ที่คัดไว้ล่วงหน้า เพราะยิง ray ใส่ทั้งฉากช้าเกินไปสำหรับทุกก้าว
+let belt = null;
 const walker = (() => {
   const NR=16, V0=1.7, V1=3.6, held=new Set(), nr=new THREE.Raycaster(), D=new THREE.Vector3(), O=new THREE.Vector3();
   const KEY={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',KeyA:'l',KeyD:'r',ShiftLeft:'run',ShiftRight:'run'};
@@ -6837,18 +6839,19 @@ const walker = (() => {
   const nearM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
   const cast=(o,d,far)=>{ nr.set(o,d); nr.near=0; nr.far=far; return nr.intersectObject(near,false); };
   const ground=(x,y,z)=>{ const h=cast(O.set(x,y+.9,z),D.set(0,-1,0),12).find(q=>Math.abs(q.face.normal.y)>.55); return h?h.point.y:null; };
-  const w={ rig:null, room:99,
+  const w={ rig:null, gear:null, room:99,
     third:()=>!!w.rig && sv.r>1,
     reset(){ held.clear(); to=null; sp=0; w.room=99; nx=1e9; floor=null; yaw=cam.az+Math.PI; },
     goTo(x,z){ to={x,z}; stuck=0; chk=0; },
     stale(){ nx=1e9; },                                                            // ประตูขยับเสร็จ: คัดสามเหลี่ยมกันชนใหม่
     zoom(d){ if(sv.r<1){ if(d>0) sv.r=1.6; } else { sv.r=clamp(sv.r*Math.exp(d*.0012),1.4,9); if(sv.r<=1.4 && d<0) sv.r=.05; } goal.r=sv.r; limit(goal); dirty=true; },
     key(e,on){ const k=KEY[e.code]; if(!k) return false; if(on){ held.add(k); if(k!=='run') to=null; if(e.code.startsWith('Arrow')) e.preventDefault(); } else held.delete(k); return true; },
-    set(rig){ if(w.rig){ w.rig.dispose(); w.rig.materials.forEach(m=>envMats.delete(m)); } w.rig=rig; if(!rig) return;
+    set(rig){ if(w.rig){ w.rig.dispose(); w.rig.materials.forEach(m=>envMats.delete(m)); } w.rig=rig; w.gear=null; if(!rig) return;
       for(const m of rig.materials){ m.envMapIntensity=.8; m.envMap=scene.environment; envMats.add(m); m.onBeforeCompile=shared.lampPatch; }          // รับแสงฟ้าและไฟถนนเหมือนของในฉาก
       const sh=new THREE.Mesh(new THREE.CircleGeometry(.42,24).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4,
         map:new THREE.CanvasTexture(cv(64,64,(c,W,H)=>{ const q=c.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); q.addColorStop(0,'rgba(0,0,0,.55)'); q.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=q; c.fillRect(0,0,W,H); }))}));
-      sh.position.y=.02; rig.root.add(sh); rig.root.visible=false; scene.add(rig.root); svUI(); dirty=true; },
+      sh.position.y=.02; rig.root.add(sh); rig.root.visible=false; scene.add(rig.root);
+      w.gear=createGear(rig, {prepare(m){ m.envMapIntensity=.8; m.envMap=scene.environment; envMats.add(m); m.onBeforeCompile=shared.lampPatch; }, release(m){ envMats.delete(m); }}); scene.add(w.gear.view); belt.wear(); svUI(); dirty=true; },
     step(dt){ if(!w.rig) return; if(!sv.on){ w.rig.root.visible=false; return; }
       if(Math.hypot(goal.x-nx,goal.z-nz)>NR*.5) collect(goal.x,goal.z);
       let f=(held.has('f')?1:0)-(held.has('b')?1:0), s=(held.has('r')?1:0)-(held.has('l')?1:0), mx=0, mz=0;
@@ -6870,6 +6873,40 @@ const walker = (() => {
   listen(window, 'keyup', e => w.key(e,false)); listen(window, 'blur', () => held.clear());
   onDispose(() => { w.set(null); near?.geometry.dispose(); nearM.dispose(); });
   return w; })();
+// ══ แถบเครื่องมือระหว่างเดิน: ปุ่ม 1-5 หยิบ/เก็บ  F = ใช้ชิ้นที่ถือล่าสุด (วัดกระแส / กดพูดวิทยุ)
+//   ค่าที่แคลมป์อ่านได้คำนวณจากโหลดใน data.js: I = kW / (√3 × 400 V × pf .9)
+belt = (() => {
+  const have=new Set(), slots=Object.fromEntries(TOOL_IDS.map(id => [id, document.querySelector(`[data-tool="${id}"]`)])), HAND=['clamp','radio'], RANGE=2.5, P=V(0,0,0);
+  let open=true, act=null, using=false, tick=0, ac=null, txt='';
+  const boxes=[...hits.map((o,i)=>({o, name:TR[i].name, load:TR[i].load, tr:true})), ...genHits.map(o=>({o, name:'GEN '+o.userData.k, load:GEN[o.userData.k].load}))]
+    .map(q => { q.o.geometry.computeBoundingBox(); return {...q, box:q.o.geometry.boundingBox.clone().applyMatrix4(q.o.matrixWorld)}; });
+  const near=()=>{ P.set(goal.x,goal.y-.5,goal.z); let b=null, d=1e9; for(const q of boxes){ const e=q.box.distanceToPoint(P); if(e<d){ d=e; b=q; } } return {b,d}; };
+  const beep=(f,at,len)=>{ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; if(!ac){ ac=new C(); onDispose(()=>ac.close()); } if(ac.state==='suspended') ac.resume();
+    const t=ac.currentTime+at, o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+.008); g.gain.setValueAtTime(.06,t+len); g.gain.linearRampToValueAtTime(0,t+len+.015); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+len+.03); };
+  const use=v=>{ v=v&&!!act; if(v===using) return; using=v; tick=0; walker.gear?.use(v?act:null); if(act==='radio'){ if(v) beep(1050,0,.07); else { beep(1400,0,.06); beep(900,.08,.07); } } ui(); };
+  const ui=()=>{ for(const id of TOOL_IDS) slots[id].setAttribute('aria-pressed', have.has(id)); const u=$('beltUse'); u.disabled=!act; u.setAttribute('aria-pressed', using);
+    $('beltUseT').textContent = act==='radio' ? (using ? L('เลิกพูด','Release') : L('กดพูด','Talk')) : act ? (using ? L('เลิกวัด','Stop') : L('วัดกระแส','Measure')) : L('ใช้งาน','Use');
+    shared.quiet = have.has('muffs') && sv.on && walker.rig ? .12 : 1; dirty=true; };
+  const toggle=id=>{ if(!walker.gear) return; const v=!have.has(id); if(HAND.includes(id)) use(false); v?have.add(id):have.delete(id); walker.gear.set(id,v);
+    if(HAND.includes(id)) act = v ? id : HAND.find(q=>have.has(q)) ?? null; tick=0; ui(); };
+  const say=(html,warn)=>{ const k=html+!!warn; if(k===txt) return; txt=k; const t=$('beltTip'); t.hidden=!html; t.innerHTML=html; t.classList.toggle('warn',!!warn); };
+  for(const id of TOOL_IDS) listen(slots[id], 'click', e => { toggle(id); if(e.detail) canvas.focus(); });
+  listen($('beltUse'), 'click', e => { use(!using); if(e.detail) canvas.focus(); });
+  return {
+    show(){ $('belt').hidden=!(sv.on && walker.rig && open); if(!sv.on) use(false); ui(); },
+    menu(){ if(!walker.rig) return false; if(sv.on){ open=!open; svUI(); } else { open=true; startWalk(); } return true; },
+    wear(){ use(false); for(const id of have) walker.gear.set(id,true); ui(); },                  // เปลี่ยนตัวละคร: ถือของชุดเดิมต่อ
+    key(e){ if(e.repeat) return e.code==='KeyF' || /^Digit[1-5]$/.test(e.code); if(e.code==='KeyF'){ if(act) use(!using); return true; } const m=/^(?:Digit|Numpad)([1-5])$/.exec(e.code); if(!m) return false; toggle(TOOL_IDS[m[1]-1]); return true; },
+    step(now){ const eye=sv.on && walker.rig && !walker.third() && !fly; $('lens').hidden=!(eye && have.has('goggles'));
+      if(!sv.on || !walker.rig || now<tick) return; tick=now+700; const {b,d}=near(), hot=b && d<RANGE && (b.tr || genRun.on), loud=genRun.on && b && boxes.some(q=>!q.tr && q.box.distanceToPoint(P)<9);
+      if(using && act==='clamp'){ const A=hot ? b.load*1000/(Math.sqrt(3)*400*.9)*(1+(Math.random()-.5)*.008) : 0; walker.gear.reading(A.toFixed(1)); dirty=true;
+        const miss=[!have.has('gloves')&&L('ถุงมือ Class 0','Class 0 gloves'), !have.has('goggles')&&L('แว่นครอบตา','goggles')].filter(Boolean);
+        say(`<b>${A.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})} A</b>` + (d<RANGE ? `${b.name} ${hot ? L('ด้านแรงต่ำ 400 V (ค่าจำลองจากโหลด)','400 V side (simulated from load)') : L('ยังไม่เดินเครื่อง','not running')}` : L('เดินเข้าใกล้หม้อแปลงหรือ Generator เพื่อวัด','Walk up to a transformer or generator to measure'))
+          + (hot&&miss.length ? `<em>${L('ควรใส่ก่อนวัด: ','Wear before measuring: ')}${miss.join(L(' และ ',' and '))}</em>` : ''), hot&&miss.length); }
+      else if(using && act==='radio') say(`<b>246.980 MHz</b>${L('กำลังส่ง ช่อง 160','Transmitting, CH 160')}`);
+      else if(loud && !have.has('muffs')) say(L('เครื่องกำเนิดไฟฟ้ากำลังเดิน ควรใส่ Earmuff','Generator running: wear earmuffs'),true);
+      else say(''); } };
+})();
 // หน้าต่างเลือกตัวละคร: ฉากหลังเป็นมุมมองหน้า TOC-RST  ปิดโดยไม่เลือก = กลับไปยืนที่เดิม (ถ้ากำลังเดินอยู่)
 let pickBack=null;
 function pickView(on){
@@ -7217,7 +7254,7 @@ const heliSnd = (() => { let ac=null, N=null; const lp=new THREE.Vector3(), rt=n
   const step=(p,t,rs=1)=>{ if(!N) return; const T=ac.currentTime, c=camera.position, d=Math.max(1,c.distanceTo(p));
     const dt=t-lt; let vr=0; if(dt>0 && dt<.5){ const v=p.clone().sub(lp).divideScalar(dt); vr=v.dot(c.clone().sub(p))/d; } lp.copy(p); lt=t;   // vr > 0 = บินเข้าหากล้อง
     N.src.playbackRate.setTargetAtTime((.35+.65*rs)*343/(343-clamp(vr,-60,60)),T,.1);   // ใบพัดหมุนช้าลง เสียงตุบ ๆ ช้าลง
-    N.g.gain.setTargetAtTime(HELI_VOL*Math.min(1,HELI_REF/d)*Math.min(1,rs*1.3),T,.15);
+    N.g.gain.setTargetAtTime((shared.quiet??1)*HELI_VOL*Math.min(1,HELI_REF/d)*Math.min(1,rs*1.3),T,.15);
     N.f.frequency.setTargetAtTime(Math.max(500,2800-d*6),T,.2);
     if(N.pn){ rt.set(1,0,0).applyQuaternion(camera.quaternion); N.pn.pan.setTargetAtTime(clamp(rt.dot(p.clone().sub(c))/d,-1,1)*.7,T,.1); } };
   return {step}; })();
@@ -7469,7 +7506,7 @@ const genSnd = (() => { let ac=null, E=null; const GP=[];
   const flt=(a,type,f,q=.8)=>{ const o=a.createBiquadFilter(); o.type=type; o.frequency.value=f; o.Q.value=q; return o; };
   const gn=(a,v)=>{ const o=a.createGain(); o.gain.value=v; return o; };
   const vol=()=>{ if(!GP.length) for(const g of GENS){ g.q.updateWorldMatrix(true,false); GP.push(new THREE.Vector3().setFromMatrixPosition(g.q.matrixWorld)); }
-    let d=1e9; for(const p of GP) d=Math.min(d,camera.position.distanceTo(p)); return ENG_VOL*Math.min(1,ENG_REF/(d+ENG_REF*.25)); };
+    let d=1e9; for(const p of GP) d=Math.min(d,camera.position.distanceTo(p)); return (shared.quiet??1)*ENG_VOL*Math.min(1,ENG_REF/(d+ENG_REF*.25)); };
   const start=()=>{ const a=ctx(); if(!a) return; if(E) stop(true); const T=a.currentTime+.05, fF=ENG_RPM/60*ENG_CYL/2, src=[];
     const mst=gn(a,0), cmp=a.createDynamicsCompressor(); mst.connect(cmp); cmp.connect(a.destination); mst.gain.setValueAtTime(vol(),T);
     const eng=gn(a,0); eng.connect(mst);
@@ -7559,7 +7596,7 @@ function frame(now){
   const nearYard = Math.hypot(cam.x-(-5+DX), cam.z-(BLD.z1+13+DZ)) < 120;
   if(!still && (golf.run || nearYard || yardCar.out)) traffic(clamp((now-lastT)/1000,0,.2));   // เดินเวลาของรถกอล์ฟและรถเก๋ง ไม่ให้ชนกัน
   if(!still) guardStep(now/1000, clamp((now-lastT)/1000,0,.2)); else guard.g.visible=bldG.visible;   // รปภ. โบกรถ
-  walker.step(clamp((now-lastT)/1000,0,.1));
+  walker.step(clamp((now-lastT)/1000,0,.1)); belt.step(now);
   lastT=now;
   if(golf.run && !golf.run.pause){                                    // รถกอล์ฟวิ่งตามเส้นทาง (หยุดชั่วคราวเมื่อ pause): ออกตัวเร่ง วิ่งคงที่ แล้วชะลอจอด
     const r=golf.run, c=r.c, P=c.P, T=P.T, e=still?T:r.e, u=clamp(yProf(P,e)/c.L,0,1);                  // เวลาวิ่ง r.e มาจาก traffic() (ช้าลง/หยุดรอเมื่อมีรถขวาง)
@@ -7591,7 +7628,7 @@ function frame(now){
   { const c=camera.position, v=genCut.R===F2.R || Math.abs(c.y-F2.fl-1.5)<3 && Math.hypot(c.x-DX+16.4, c.z-DZ-62.4)<16; if(TEAM[0].visible!==v){ TEAM.forEach(n => n.visible=v); dirty=true; } }
   crowd.step(clamp(now-crowdT,0,100)/1000, camera, !still); crowdT=now;
   if(!dirty) return; dirty=false;
-  aimCamera();
+  aimCamera(); walker.gear?.look(camera, sv.on && !walker.third() && !fly);
   compass(cam.az); if([motos,carKit].filter(q => q.update(camera.position)).length) renderer.shadowMap.needsUpdate = true;
   SEVGOODS.g.visible = Math.hypot(camera.position.x-SEVGOODS.x, camera.position.y, camera.position.z-SEVGOODS.z) < SEVGOODS.near;
   // ถ้าอาคารบังจุดที่กำลังดู ให้ซ่อนอาคารชั่วคราว
@@ -7650,5 +7687,5 @@ function dispose(){
   scene.environment?.dispose(); scene.environment = null; scene.fog = null; scene.clear();
 }
 yield* warmUp();
-return { frame, resized, setAvatar: walker.set, startWalk, pickView };
+return { frame, resized, setAvatar: walker.set, startWalk, pickView, tools: belt.menu };
 }

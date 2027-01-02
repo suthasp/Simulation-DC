@@ -47,7 +47,7 @@ type Options = {
   changed: () => void;
 };
 
-type Limb = { up: Object3D; low: Object3D; end: Object3D };
+export type Limb = { up: Object3D; low: Object3D; end: Object3D };
 type Prop = { obj: Object3D; right: boolean; grip: boolean };
 type Rig = {
   root: Group;
@@ -82,7 +82,7 @@ const m1 = new Matrix4();
 const at = (o: Object3D, out: Vector3) => out.setFromMatrixPosition(o.matrixWorld);
 
 /** หมุนกระดูก b ให้ชี้จากข้อของมันไปยังข้อ c ในทิศ d (พิกัดโลก) ตามน้ำหนัก w */
-function aim(r: Rig, b: Object3D, c: Object3D, d: Vector3, w = 1) {
+function aim(r: Pick<Rig, 'touched'>, b: Object3D, c: Object3D, d: Vector3, w = 1) {
   if (!r.touched.has(b)) r.touched.set(b, b.quaternion.clone());
   q1.setFromUnitVectors(at(c, v1).sub(at(b, v2)).normalize(), d);
   if (w < 1) q1.slerp(noTurn, 1 - w);
@@ -92,7 +92,7 @@ function aim(r: Rig, b: Object3D, c: Object3D, d: Vector3, w = 1) {
 }
 
 /** IK สองท่อน: ให้ปลาย (ข้อมือ/ข้อเท้า) ไปถึง goal โดยข้อกลางงอไปทาง bend */
-function reach(r: Rig, l: Limb, goal: Vector3, bend: Vector3) {
+export function reach(r: Pick<Rig, 'touched'>, l: Limb, goal: Vector3, bend: Vector3) {
   const a = at(l.up, v1).distanceTo(at(l.low, v2)), b = v2.distanceTo(at(l.end, v3));
   const from = v1.clone(), to = goal.clone().sub(from), d = Math.min(to.length(), (a + b) * 0.995);
   to.normalize();

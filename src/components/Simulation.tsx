@@ -21,6 +21,8 @@ export type SimHandle = {
   pickView(on: boolean): void;
   /** เปลี่ยนตัวละคร แล้วเริ่มเดินถ้า walk เป็น true */
   wear(avatar: AvatarInfo, walk: boolean): Promise<void>;
+  /** เปิด/ปิดแถบเครื่องมือ (เริ่มเดินให้ถ้ายังไม่ได้เดิน) คืน false ถ้ายังไม่ได้เลือกตัวละคร */
+  tools(): boolean;
 };
 
 export type SceneProps = {
@@ -71,7 +73,7 @@ export function Simulation({ onReady, onProgress }: SceneProps) {
           console.error('โหลดตัวละครไม่สำเร็จ ใช้มุมมองคนยืนแบบเดิมแทน', error);
         }
       };
-      onReady({ pickView: created.pickView, wear });
+      onReady({ pickView: created.pickView, tools: created.tools, wear });
 
       const saved = readAvatar();
       if (saved) void wear(saved, new URLSearchParams(window.location.search).has('walk'));

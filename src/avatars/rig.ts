@@ -1,5 +1,5 @@
 import {
-  AnimationMixer, Box3, Group, type AnimationClip, type Mesh, type MeshStandardMaterial, type Object3D,
+  AnimationMixer, Box3, Group, type AnimationClip, type Mesh, type MeshStandardMaterial, type Object3D, type Quaternion,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -43,6 +43,10 @@ export type AvatarRig = {
   /** 1 หน่วย = 1 เมตร ฝ่าเท้าอยู่ที่ y = 0 หันหน้าไปทาง +z */
   root: Group;
   materials: MeshStandardMaterial[];
+  /** ท่าตั้งต้นของกระดูกแต่ละท่อน ก่อนเล่นคลิป */
+  rest: Map<Object3D, Quaternion>;
+  /** ส่วนที่ปรับท่าทับคลิป (เครื่องมือในมือ) */
+  overlay: { before(): void; after(dt: number, speed: number): void; dispose(): void } | null;
   update(dt: number, speed?: number): void;
   dispose(): void;
 };
@@ -62,6 +66,9 @@ export function createRig({ model, clips }: Assets): AvatarRig {
     materials.push(mesh.material as MeshStandardMaterial);
   });
 
+  const rest = new Map<Object3D, Quaternion>();
+  body.traverse((o) => rest.set(o, o.quaternion.clone()));
+
   const mixer = new AnimationMixer(body);
   const [idle, walk] = ['idle', 'walk'].map((name) => mixer.clipAction(clips.find((c) => c.name === name)!).play());
   walk.setEffectiveWeight(0);
@@ -72,21 +79,27 @@ export function createRig({ model, clips }: Assets): AvatarRig {
   body.position.y = -new Box3().setFromObject(body, true).min.y;
 
   let blend = 0;
-  return {
+  const rig: AvatarRig = {
     root,
     materials,
+    rest,
+    overlay: null,
     update(dt, speed = 0) {
       blend += ((speed > 0.05 ? 1 : 0) - blend) * Math.min(1, dt * 9);
       idle.setEffectiveWeight(1 - blend);
       walk.setEffectiveWeight(blend);
       walk.setEffectiveTimeScale(speed > 0.05 ? speed / WALK_SPEED : 1);
+      rig.overlay?.before();
       mixer.update(dt);
+      rig.overlay?.after(dt, speed);
     },
     dispose() {
+      rig.overlay?.dispose();
       mixer.stopAllAction();
       mixer.uncacheRoot(body);
       materials.forEach((m) => m.dispose());
       root.removeFromParent();
     },
   };
+  return rig;
 }

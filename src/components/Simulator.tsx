@@ -46,6 +46,10 @@ export function Simulator() {
     setPicking(true);
   }, []);
 
+  const openTools = useCallback(() => {
+    if (sim.current && !sim.current.tools()) openPicker(); // ยังไม่มีตัวละคร: เลือกก่อน แล้วแถบเครื่องมือจะขึ้นตอนเริ่มเดิน
+  }, [openPicker]);
+
   const onReady = useCallback((handle: SimHandle) => {
     sim.current = handle;
     loading.current?.set(1);
@@ -73,7 +77,7 @@ export function Simulator() {
   return (
     <SceneBoundary>
       <SceneCanvas onReady={onReady} onProgress={onProgress} />
-      <Hud onCharacters={openPicker} />
+      <Hud onCharacters={openPicker} onTools={openTools} />
       <LoadingScreen ref={loading} />
       {picking && <CharacterDialog onClose={closePicker} onStart={start} />}
     </SceneBoundary>

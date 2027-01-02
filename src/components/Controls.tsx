@@ -34,7 +34,7 @@ function FoldButton() {
 }
 
 /** เมนูมุมมอง */
-export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
+export function ViewMenu({ onCharacters, onTools }: { onCharacters: () => void; onTools: () => void }) {
   return (
     <>
       <button className="burger" id="bMenu" type="button" aria-expanded="false" aria-controls="menu" aria-label="เมนู">
@@ -59,6 +59,7 @@ export function ViewMenu({ onCharacters }: { onCharacters: () => void }) {
             <button id="bFence" type="button" aria-pressed="true" data-en="Show fence">แสดงรั้ว</button>
             <button id="bGate" type="button">เปิดประตู</button>
             <button id="bChar" type="button" aria-haspopup="dialog" data-en="Character" onClick={onCharacters}>เลือกตัวละคร</button>
+            <button id="bGear" type="button" data-en="Pick tools" onClick={onTools}>หยิบเครื่องมือ</button>
             <button id="bLang" type="button"></button>
           </Group>
         </div>

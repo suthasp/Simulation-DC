@@ -2,12 +2,13 @@ import { memo } from 'react';
 import { ViewMenu, Tools } from './Controls';
 import { Mantra, Nameplate } from './Dialogs';
 import { InfoCards } from './InfoCards';
+import { Toolbelt } from './Toolbelt';
 
 /**
  * UI ทับบนฉาก 3 มิติ: React วาดโครงครั้งเดียว แล้ว createSimulation() ผูกปุ่มและเติมข้อความผ่าน id
  * จึงต้องเป็น memo ที่ไม่มี state และรับเฉพาะ callback ที่ไม่เปลี่ยน ไม่ให้ React เขียนทับข้อความที่เปลี่ยนภาษาแล้ว
  */
-export const Hud = memo(function Hud({ onCharacters }: { onCharacters: () => void }) {
+export const Hud = memo(function Hud({ onCharacters, onTools }: { onCharacters: () => void; onTools: () => void }) {
   return (
     <>
       <div className="title">
@@ -18,7 +19,8 @@ export const Hud = memo(function Hud({ onCharacters }: { onCharacters: () => voi
       <InfoCards />
       <Nameplate />
       <Mantra />
-      <ViewMenu onCharacters={onCharacters} />
+      <Toolbelt />
+      <ViewMenu onCharacters={onCharacters} onTools={onTools} />
       <Tools />
     </>
   );
