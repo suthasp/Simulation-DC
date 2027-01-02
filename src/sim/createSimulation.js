@@ -32,7 +32,7 @@ import { SH, solarHinge, buildSolarHouse, buildSolarDoor, buildSolarPole, shGalv
 import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanvas } from './motoPark';
 import { dressPaving } from './pave';
 import { ASM, WALK, buildAssembly, buildWalkRoof, buildWalkPost, buildWalkFloor, buildAssemblySign, floorCanvas, ribCanvas, pailCanvas, slotCanvas, cartonCanvas as parcelCanvas, paverCanvas as walkCanvas, signCanvas as assemblyCanvas } from './assembly';
-import { buildHallInside, buildMainStair, hallFloorCanvas, hallInCanvas } from './hallInside';
+import { buildCorridorRooms, buildHallInside, buildMainStair, hallFloorCanvas, hallInCanvas } from './hallInside';
 import { HALL, buildHall, buildHallLeaf, buildHallPorch, hallCanvas, louvreCanvas as hallLouvre } from './frontHall';
 import { buildEntrance, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
 import { buildGb11, GB11H, epoxyCanvas, panel11Canvas, buildGdb, GDB, buildGb17, GB17, panel17Canvas, buildGb18, GB18, panel18Canvas, hexVentCanvas, haloCanvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
@@ -2767,7 +2767,7 @@ function building(p){
 //    พิกัดในข้อมูลทุกจุดเป็น pixel ของภาพแบบ RST-2-01 (เดิม assets/img/msc_1f_ground.png ลบออกแล้ว) (4400×3400)  ภาพ: ด้านบน = ทิศตะวันออก (-x), ด้านขวา = ทิศใต้ (-z)
 //    mz(ix) → z, mx(iy) → x  (ขอบผนังนอกในภาพ ix 1491–3918, iy 551–2561 ตรงกับผนังนอกโมเดล)
 //    fl = ระดับพื้นชั้น 1, rf = พื้นยก (+0.80 ตามแบบ) ในห้อง MDB/UPS, top = ใต้พื้นชั้น 2, cut = ระดับที่ตัดอาคารออกตอนดูภายใน
-const HJ = {ix:1944, iy:1568};   // มุมผนังที่ยื่นออกมาในทางเดินชั้น 1 (px ในแบบ)
+const HJ = {ix:1912, iy:1568, al:[1834,1938], w:[2097,2265,2377], d:[[2058,.9],[2132,.9],[2297,.85],[2406,.85]], end:2435};   // แนวห้องย่อยฝั่งใต้ของทางเดินชั้น 1 (px ในแบบ): ix = แนวผนังหน้า, al = ช่องเว้า FHC, w = ผนังกั้นห้อง, d = ประตู [iy, กว้าง ม.], end = ผนังปลายทางเดิน
 const GR14 = {ix:[3690,3490,3305,3155,2900,2700], a:1.9, p:2.5, n:4, L:.6};   // โคมห้อง GEN No.1–No.4: แนวแถว (px ในแบบ) ระยะดวงแรก ระยะห่าง จำนวนต่อแถว ครึ่งความยาวหลอด
 const MSC = {fl:.15+UP, rf:.8, top:4.0+UP, cut:3.4+UP, gens:[], k:-1, R:null};
 const mz = ix => ZN-(ix-1486)/55.22, mx = iy => BLD.x0+(iy-547)/55.89;
@@ -3479,7 +3479,7 @@ function mscGround(p){
     GR14.nz=nz; GR14.x0=x0+GR14.a; GR14.y=yl; for(const z of nz) for(let i=0;i<GR14.n;i++){ const x=GR14.x0+i*GR14.p; q.span('white',x-.64,x+.64,yl+.03,yl+.085,z-.06,z+.06); for(const s of [-1,1]) q.span('white',x-.64,x+.64,yl+.022,yl+.03,z+s*.06,z+s*.115), q.rod('zinc',V(x+s*.5,yl+.085,z),V(x+s*.5,top,z),.006,6), q.rod('gqL',V(x-.6,yl,z+s*.045),V(x+.6,yl,z+s*.045),.016,10), q.span('ivory',x+s*.61-.012,x+s*.61+.012,yl-.022,yl+.03,z-.07,z+.07); }
     q.end(G); ROOMS[7]=[p, x0-.02,z0,x1,z1]; }
   for(const [m,a,b,c] of [[M.tileG,WW.n,mz(2010),mz(1813)],[GY,WW.n,WW.zr,mz(2010)],[GY,WW.s,27.7,WW.zr]]) span(G, m, mx(2549),a, fl,fl+.01, b,c);   // ส่วนขยายฝั่งตะวันตกถึงผนังใหม่
-  for(const ix of [2010,1813]) span(G, WM, mx(2561),WW.n, fl,top, mz(ix)-.075,mz(ix)+.075);
+  for(const ix of [2010]) span(G, WM, mx(2561),WW.n, fl,top, mz(ix)-.075,mz(ix)+.075);
   for(const [a0,b0,a1,b1] of [[2010,564,2653,1195],[2483,1195,2653,1623],[2055,1454,2483,2025],[2010,1454,2055,1502],[2010,1558,2055,2025],[2483,1623,3269,2025]]){ const q=R(a0,b0,a1,b1); span(G, RF, q[0],q[1], fl,fr, q[2],q[3]); }   // UPS 15 เว้นช่องบันได ix 2010–2055 iy 1502–1558
   { const [x0,x1,zn,zw]=R(2010,1502,2055,1558), t=(zw-.075-zn)/4, h=(fr-fl)/4;   // บันไดในห้อง UPS 15 (ตามแบบ): เข้าประตูจาก LOBBY แล้วขึ้น 4 ขั้นถึงพื้นยก
     for(let k=0;k<3;k++) span(G, M.conc, x0,x1, fl,fl+h*(k+1), zn,zw-.075-t*(k+1)); }
@@ -3491,11 +3491,12 @@ function mscGround(p){
   for(const w of [[2010,1195,2483,1195],[2653,1195,3782,1195,[[3191,1.8]]],[2653,1364,3918,1364,[[3010,1.6],[3546,1.0]]],[2010,1454,2483,1454],
       [2483,1623,3269,1623,[[2581,1.0]]],[2010,2025,3918,2025,[[2620,1.0],[3528,1.0]]],[1491,1588,1813,1588],[1491,1844,1813,1844],
       [1491,2097,1813,2097],[1491,2356,1813,2356],[3796,1820,3918,1820],[3796,2008,3918,2008],
-      [2010,873,2010,2561,[[1400,1.0],[1530,1.0],[2410,1.0]]],[1813,1712,1813,2561,[[1772,1.5],[1981,.9],[2231,.9],[2450,.9]]],[2483,1195,2483,1454],[2483,1623,2483,2025],
+      [2010,873,2010,2561,[[1400,1.0],[1530,1.0]]],[1813,1712,1813,HJ.end,[[1772,1.5],[1981,.9],[2231,.9],[2408,.85]]],[2483,1195,2483,1454],[2483,1623,2483,2025],
       [2653,551,2653,1623,[[1284,1.2]]],[3269,1364,3269,2025,[[1749,1.0]]],[3782,551,3782,1195],[3796,1820,3796,2008]]) wall(...w);   // เอาผนังกั้น BATTERY ROOM / BATT-RECT ROOM ([3108,2025,3108,2561] ประตู 2267) ออกแล้ว
-  // ผนังใต้ของทางเดินยื่นออกมา 1.2 ม. ตั้งแต่ถัดประตู UPS 15 ถึงผนังปลายทางเดิน (ตามรูปถ่าย) เว้นช่องผ่านเข้าประตูห้อง BATTERY ที่ iy 2410
-  for(const w of [[HJ.ix,HJ.iy,2010,HJ.iy],[HJ.ix,HJ.iy,HJ.ix,547+(WW.n-BLD.x0)*55.89,[[2410,1.0]]],[HJ.ix,2377,2010,2377],[HJ.ix,2443,2010,2443]]) wall(...w);
-  for(const [a,b] of [[mx(HJ.iy),mx(2377)],[mx(2443),WW.n]]) span(G, WM, a,b, MSC.cut-.06,MSC.cut-.02, mz(2010),mz(HJ.ix));   // ปิดช่องกลวงในผนังใต้ระดับตัด ให้เห็นเป็นผนังหนาทึบจากด้านบน
+  // ห้องย่อยฝั่งใต้ของทางเดินตามแบบ (ตะวันออก → ตะวันตก): ห้องยาว | ช่องเว้าวางตู้ FHC | ห้องเล็ก 2 ห้อง | ช่องสายไฟขึ้น EB.38A/B | ห้องเตรียมอาหาร (กว้างถึงแนว ix 1863 หลังผนังปลายทางเดิน)
+  const XE=547+(WW.n-BLD.x0)*55.89;
+  for(const w of [[HJ.ix,HJ.iy,2010,HJ.iy],[HJ.ix,HJ.iy,HJ.ix,HJ.al[0]],[HJ.ix,HJ.al[0],2010,HJ.al[0],[[1961,.9]]],[HJ.ix,HJ.al[1],HJ.ix,HJ.end,HJ.d],[HJ.ix,HJ.al[1],2010,HJ.al[1]],
+      ...HJ.w.map(y=>[HJ.ix,y,2010,y]),[1813,HJ.end,HJ.ix,HJ.end],[1863,HJ.end,1863,XE]]) wall(...w);
   // ห้อง STORE ฝั่งเหนือของโถง ยาวจากบันไดถึงผนังทางเข้าด้านตะวันออก + ประตูใต้บันได: บานคู่กระจกเข้ม กรอบอลูมิเนียม (ตามรูปถ่าย)
   wall(1720,873,1720,1588,[[1100,2.0]]);
   // บานประตู บอร์ด ตู้ควบคุม เครื่องถ่ายเอกสาร ธง ป้ายทางออก: buildHallInside (hallInside.js)
@@ -3517,8 +3518,11 @@ function mscGround(p){
     span(G, M.white, xa-.03,xb+.03, yb,yb+.05, za,zb); span(G, CL, xa+.35,xb-.35, yb-.02,yb, za+.3,zb-.3);   // ฝ้าและแผงไฟ
      span(G, M.steel, (q[0]+q[1])/2-.55,(q[0]+q[1])/2+.55, fl,fl+2.2, q[3]-.02,q[3]); lab('LIFT', q[0],q[1],q[2],q[3], top+.005); }
   // โถงทางเข้าและทางเดินแบบรูปถ่าย (frontHall.js): ฝ้าอยู่เหนือระดับตัด MSC.cut จึงไม่บังมุมมองชั้น 1
-  { const gap=(L,g=.0)=>L.map(([k,w])=>[mx(k)-w/2-g,mx(k)+w/2+g]); buildHall({TF,extin}, G, {x0:BLD.x0+GR.w+.24, xj:mx(1588)-.075, x1:WW.n, za:mz(2010)+.075, zb:mz(1720)-.075, zc:mz(1813)-.075, zw:mz(HJ.ix)+.075, xw:mx(HJ.iy)-.075, open:[mx(1588)+.075,mx(1712)], fl, yc:fl+HALL.up, xv:BLD.x0+GR.w+ENT.v, zv:BLD.z1-ENT.a-.2,
-      doorsS:gap([[1400,1],[1530,1]]), doorsW:gap([[2410,1]]), doorsN:gap([[1772,1.5],[1981,.9],[2231,.9],[2450,.9]]), hallN:gap([[1100,2]])});
+  { const gap=(L,g=.0)=>L.map(([k,w])=>[mx(k)-w/2-g,mx(k)+w/2+g]); buildHall({TF,extin}, G, {x0:BLD.x0+GR.w+.24, xj:mx(1588)-.075, x1:mx(HJ.end)-.075, alc:HJ.al.map(mx), za:mz(2010)+.075, zb:mz(1720)-.075, zc:mz(1813)-.075, zw:mz(HJ.ix)+.075, xw:mx(HJ.iy)-.075, open:[mx(1588)+.075,mx(1712)], fl, yc:fl+HALL.up, xv:BLD.x0+GR.w+ENT.v, zv:BLD.z1-ENT.a-.2,
+      doorsS:gap([[1400,1],[1530,1]]), doorsW:gap(HJ.d), doorsN:gap([[1772,1.5],[1981,.9],[2231,.9],[2408,.85]]), hallN:gap([[1100,2]])});
+    buildCorridorRooms({TF}, G, {fl, yc:fl+HALL.up, zf:mz(HJ.ix), zs:mz(2010)+.075, al:HJ.al.map(mx), w:HJ.w.map(mx), d:gap(HJ.d), dz:mz(1961), xe:mx(HJ.end), xo:WW.n, zk:mz(1863)-.075});
+    hoseCab(G, mx(HJ.al[1])-.076,fl+.55,mz(1961), -Math.PI/2, {w:.8,h:.95,d:.24});
+    { const x=mx(HJ.al[1]), z=mz(1961), c=mx((HJ.w[1]+HJ.w[2])/2), zs=mz(2010)+.075; lab('FHC', x-.5,x-.1,z-.5,z+.5, MSC.cut-.05); lab('EB.38A / B', c-.35,c+.35,zs+.3,zs+1.5, MSC.cut-.05); }
     buildHallInside({TF}, G, {fl, xR:BLD.x0+GR.w+.3, open:[mx(1588)+.075,mx(1712)], yc:fl+HALL.up, zN:mz(1720)-.075, door:gap([[1100,2]])[0], zC:mz(1813)-.075, under:gap([[1772,1.5]])[0], zS:mz(2010)+.075, xF:BLD.x0+GR.w+ENT.v, zF:BLD.z1-ENT.a-.2, xD:BLD.x0+GR.w+.26, zD:[BLD.z1-ENT.a,BLD.z1-ENT.b], hd:GR.h-.35-fl, xj:mx(1588)-.075, staff:gap([[1400,1]])[0]}); }
   // บันไดหลัก (ข้างโถง) สร้างรวมทุกชั้นใน stairWell
   { const [x0,x1,z0]=R(1503,1588,1813,1844); lab('STAIR', x0+1.95,x1-.2,z0+.1,z0+1.0, fl+.02, false); }

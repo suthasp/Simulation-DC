@@ -7,7 +7,7 @@ const seq = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; 
 const TH = 'Tahoma,"Noto Sans Thai",sans-serif';
 
 /** โคมในโถงและทางเดิน (พิกัดกลุ่มอาคาร): sx = [x ดวงแรก, ระยะห่าง, จำนวน] ของโคมตะแกรง ที่แนว sz / dx, dz = ดาวน์ไลต์  ใช้ทั้งวางโคมและคำนวณเงาสะท้อนบนพื้น */
-export const HALL = { sx: [-12.3, 3.1, 4], sz: [60.1, 62.7], dx: [.3, 2.3, 8], dz: 61.09, up: 3.3 };
+export const HALL = { sx: [-12.3, 3.1, 4], sz: [60.1, 62.7], dx: [.3, 2.3, 6], dz: 61.38, up: 3.3 };
 
 /** แผ่นรวมป้าย (พิกเซลบนภาพ 1024×1024) */
 const ART = { safety: [0, 0, 300, 400], f1: [310, 0, 250, 400], f2: [570, 0, 200, 400], f3: [780, 0, 200, 400], foam: [0, 410, 380, 280], cctv: [390, 410, 170, 330], toc: [570, 410, 440, 330], one: [0, 700, 160, 220], plan: [170, 750, 380, 210], fire: [560, 750, 160, 160], mat: [730, 750, 290, 270], air: [560, 915, 105, 105] };
@@ -65,14 +65,14 @@ export function buildHallPorch({ TF }, root, { gx1, va, vb, ly, dh }){
 }
 
 /** โถงและทางเดินชั้น 1 (ระดับจริง)  d = {x0,xj,x1, za,zb,zc, fl, yc, doorsS, doorsN, hallN}
- *   x0 = หลังประตู, xj = ผิวผนังช่องบันได, x1 = ผนังปลายทางเดิน / za = ผนังใต้, zb = ผนังเหนือของโถง, zc = ผนังเหนือของทางเดิน / xv, zv = ผนังทึบข้างประตู, xw, zw = ผิวผนังที่ยื่นออกมาทางใต้ของทางเดิน / open = ช่องเปิดขึ้นบันได, doors* = [[x0,x1]] ช่องประตูบนผนัง */
+ *   x0 = หลังประตู, xj = ผิวผนังช่องบันได, x1 = ผนังปลายทางเดิน / za = ผนังใต้, zb = ผนังเหนือของโถง, zc = ผนังเหนือของทางเดิน / xv, zv = ผนังทึบข้างประตู, xw, zw = ผิวผนังที่ยื่นออกมาทางใต้ของทางเดิน / open = ช่องเปิดขึ้นบันได, alc = ช่องเว้าตู้ FHC, doors* = [[x0,x1]] ช่องประตูบนผนัง */
 export function buildHall({ TF, extin }, root, d){
-  const { xv, zv, x0, xj, x1, za, zb, zc, zw, xw, fl, yc, doorsS, doorsW, doorsN, hallN, open } = d, q = TF.begin(), flat = (m, a, b, c, e, y, up) => q.put(m, new THREE.PlaneGeometry(b - a, e - c), V((a + b) / 2, y, (c + e) / 2), Q(up ? -PI / 2 : PI / 2, 0, 0));
+  const { xv, zv, x0, xj, x1, za, zb, zc, zw, xw, fl, yc, doorsS, doorsW, doorsN, hallN, open, alc } = d, q = TF.begin(), flat = (m, a, b, c, e, y, up) => q.put(m, new THREE.PlaneGeometry(b - a, e - c), V((a + b) / 2, y, (c + e) / 2), Q(up ? -PI / 2 : PI / 2, 0, 0));
   // พื้นแกรนิตขัดเงา ฝ้าเรียบ
-  flat('qhF', x0, xj, za, zb, fl + .018, 1); flat('qhF', xj, x1, za, zc, fl + .018, 1); flat('qhC', x0, xj, za, zb, yc, 0); flat('qhC', xj, x1, za, zc, yc, 0);
+  flat('qhF', x0, xw, za, zb, fl + .018, 1); flat('qhF', xw, xj, zw - .15, zb, fl + .018, 1); flat('qhF', xj, x1, zw - .15, zc, fl + .018, 1); flat('qhF', alc[0] + .075, alc[1] - .075, za, zw - .15, fl + .018, 1); flat('qhC', x0, xj, za, zb, yc, 0); flat('qhC', xj, x1, za, zc, yc, 0);
   // บัวพื้นสีเทาเข้ม เว้นช่องประตู
   const skirt = (a, b, z, s, D) => { let u = a; for(const [c, e] of [...D, [b, b]]){ if(c - u > .02){ q.span('qhK', u, c, fl + .016, fl + .13, Math.min(z, z + s * .012), Math.max(z, z + s * .012)); } u = e; } };
-  skirt(xv, xw, za, 1, doorsS); skirt(xw - .012, x1, zw, 1, doorsW); q.span('qhK', xw - .012, xw, fl + .016, fl + .13, za, zw); q.span('qhK', xv, xv + .012, fl + .016, fl + .13, za, zv); q.span('qhC', xv, xv + .004, fl, yc, za, zv); skirt(x0, xj, zb, -1, hallN); skirt(xj, x1, zc, -1, [open, ...doorsN]); q.span('qhK', xj - .012, xj, fl + .016, fl + .13, zc, zb); q.span('qhK', x1 - .032, x1 - .02, fl + .016, fl + .13, zw, zc);
+  skirt(xv, xw, za, 1, doorsS); skirt(xw - .012, x1, zw, 1, [[alc[0] + .075, alc[1] - .075], ...doorsW]); skirt(alc[0] + .075, alc[1] - .075, za, 1, []); q.span('qhK', xw - .012, xw, fl + .016, fl + .13, za, zw); q.span('qhK', xv, xv + .012, fl + .016, fl + .13, za, zv); q.span('qhC', xv, xv + .004, fl, yc, za, zv); skirt(x0, xj, zb, -1, hallN); skirt(xj, x1, zc, -1, [open, ...doorsN]); q.span('qhK', xj - .012, xj, fl + .016, fl + .13, zc, zb); q.span('qhK', x1 - .032, x1 - .02, fl + .016, fl + .13, zw, zc);
   // วงกบสีเทาน้ำเงินรอบช่องประตูในทางเดิน (ติดผิวผนัง ไม่ลดความกว้างช่อง)
   for(const [D, z, s] of [[doorsS, za, 1], [doorsW, zw, 1], [doorsN, zc, -1]]) for(const [a, b] of D){ if(D === doorsN && a === D[0][0]) continue; const c = Math.min(z, z + s * .016), e = Math.max(z, z + s * .016); q.span('qhJ', a - .055, a, fl + .016, fl + 2.25, c, e); q.span('qhJ', b, b + .055, fl + .016, fl + 2.25, c, e); q.span('qhJ', a, b, fl + 2.2, fl + 2.25, c, e); }
   // โคมตะแกรง ดาวน์ไลต์ หัวจ่ายแอร์ หัวสปริงเกลอร์ เครื่องตรวจจับควัน
@@ -80,7 +80,7 @@ export function buildHall({ TF, extin }, root, d){
   for(let i = 0; i < HALL.dx[2]; i++){ const x = HALL.dx[0] + i * HALL.dx[1], z = HALL.dz; q.rod('white', V(x, yc, z), V(x, yc - .012, z), .085, 24); q.rod('qhD', V(x, yc - .011, z), V(x, yc - .014, z), .066, 22); if(i % 2) q.rod('dark', V(x + 1.1, yc, z), V(x + 1.1, yc - .03, z), .018, 12); else q.rod('ivory', V(x + 1.1, yc, z + .5), V(x + 1.1, yc - .035, z + .5), .055, 20, .045); }
   for(const x of [HALL.sx[0] + 1.55, HALL.sx[0] + 7.75]){ const z = (HALL.sz[0] + HALL.sz[1]) / 2; pic(q, 'air', .5, .5, V(x, yc - .01, z), Q(PI / 2, 0, 0)); q.rod('ivory', V(x + .75, yc, z), V(x + .75, yc - .04, z), .06, 22, .048); for(const s of [-1, 1]){ q.rod('dark', V(x, yc, z + s * 1.3), V(x, yc - .02, z + s * 1.3), .03, 14); q.rod('dark', V(x, yc - .02, z + s * 1.3), V(x, yc - .05, z + s * 1.3), .01, 8); q.rod('zinc', V(x, yc - .05, z + s * 1.3), V(x, yc - .054, z + s * 1.3), .022, 12); } }
   // ผนังปลายทางเดิน: ผิวขาว กรอบป้ายถังดับเพลิง
-  q.span('qhC', x1 - .02, x1, fl, yc, za, zc); q.end(root);
+  q.span('qhC', x1 - .02, x1, fl, yc, zw, zc); q.end(root);
   const zm = (zw + zc) / 2; { const g = face(root, x1 - .022, fl, zm, -PI / 2), k = TF.begin(); pic(k, 'fire', .26, .26, V(0, 1.72, .004)); k.end(g); extin(root, x1 - .022, fl + .62, zm, -PI / 2, { hang: true }); }
   // หน้าผนังที่ยื่นออกมา (หันไปทางประตูทางเข้า): ป้าย 1 Floor และผังชั้น
   { const g = face(root, xw, fl, za + .02, -PI / 2), k = TF.begin(); k.rbox('white', .42, .66, 1.63, 1.96, 0, .008, .002); pic(k, 'one', .235, .325, V(.54, 1.795, .0095)); pic(k, 'plan', .46, .255, V(.54, 1.46, .004)); k.rbox('ivory', .86, .94, 1.08, 1.2, 0, .012, .004); k.end(g); }

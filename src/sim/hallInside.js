@@ -108,3 +108,23 @@ export function buildMainStair({ TF }, root, d){
   { const x = x0 + t, y = fl[0] + 2.02, z = z0 + 1.45; q.rbox('qiS', x, x + .012, y - .038, y + .038, z - .065, z + .065, .004); q.rbox('white', x + .01, x + .017, y - .024, y + .024, z - .016, z + .016, .003); }
   q.end(root);
 }
+
+/** ห้องย่อยฝั่งใต้ของทางเดิน  d = {zf: แนวผนังหน้า, zs: ผิวผนังใต้, al: ช่องเว้า [x0,x1], w: ผนังกั้น 3 แนว, d: ช่องประตู 4 บาน [[x0,x1]], dz: กลางประตูห้องยาว, xe: ผนังปลายทางเดิน, xo: ผนังตะวันตก, zk: ผิวผนังเคาน์เตอร์} */
+export function buildCorridorRooms({ TF }, root, d){
+  const { fl, yc, zf, zs, al, w, d: D, dz, xe, xo, zk } = d, q = TF.begin(), T = .075;
+  // บานประตูเปิดเข้าห้องตามทิศในแบบ
+  const leaf = (x, z, ry, W) => { const g = face(root, x, fl + .02, z, ry), k = TF.begin(); k.rbox('qhJ', .005, W - .01, .005, 2.14, -.02, .02, .004); k.span('zinc', W - .16, W - .02, .9, 1.12, -.0215, .0215); for(const s of [-1, 1]){ k.rod('chrome', V(W - .07, 1.0, s * .02), V(W - .07, 1.0, s * .065), .01, 10); k.rod('chrome', V(W - .065, 1.0, s * .065), V(W - .19, 1.0, s * .065), .01, 10); } for(const y of [.2, 1.07, 1.94]) k.rod('zinc', V(0, y - .05, 0), V(0, y + .05, 0), .012, 10); k.end(g); };
+  const S = PI / 2, zi = zf - T; leaf(D[0][1] + .015, zi, S, D[0][1] - D[0][0]); leaf(D[1][0] - .015, zi, S, D[1][1] - D[1][0]); leaf(D[2][0], zi, S, D[2][1] - D[2][0]); leaf(D[3][0] + .01, zi, S, D[3][1] - D[3][0]); leaf(al[0] - T, dz - .465, PI, .9);
+  { const x = al[0] + T; for(const s of [-1, 1]) q.span('qhJ', x, x + .016, fl + .016, fl + 2.25, Math.min(dz + s * .45, dz + s * .505), Math.max(dz + s * .45, dz + s * .505)); q.span('qhJ', x, x + .016, fl + 2.2, fl + 2.25, dz - .45, dz + .45); }   // วงกบประตูห้องยาว
+  // ฝ้าและโคมในห้องเตรียมอาหาร (ห้องอื่นใช้ฝ้าเดียวกับทางเดิน)
+  q.put('qhC', new THREE.PlaneGeometry(xo - xe, zk - zs), V((xo + xe) / 2, yc, (zk + zs) / 2), Q(PI / 2, 0, 0));
+  q.span('qhC', xo - .014, xo - .002, fl, yc, zs, zk);   // ผนังตะวันตกฉาบขาว
+  const lamp = (x) => { q.rod('white', V(x, yc, (zs + zi) / 2), V(x, yc - .012, (zs + zi) / 2), .085, 24); q.rod('qhD', V(x, yc - .011, (zs + zi) / 2), V(x, yc - .014, (zs + zi) / 2), .066, 22); }; for(const x of [al[0] - 1.2, al[0] - 3.4, (al[0] + al[1]) / 2, (al[1] + w[0]) / 2, (w[0] + w[1]) / 2, (w[1] + w[2]) / 2, xe + 1.3, xe + 3]) lamp(x);
+  // ช่องสายไฟ: รางเคเบิลแนวตั้ง 2 ชุด (300×100) ขึ้นไป EB.38A / EB.38B
+  { const c = (w[1] + w[2]) / 2; for(const s of [-1, 1]){ const x = c + s * .2; for(const k of [-1, 1]) q.span('zinc', x + k * .15 - .004, x + k * .15 + .004, fl + .02, yc, zs + .03, zs + .13); for(let y = fl + .2; y < yc; y += .3) q.span('zinc', x - .15, x + .15, y, y + .02, zs + .03, zs + .05); for(let i = 0; i < 4; i++) q.rod(i === 3 ? 'earth' : 'gbK', V(x - .1 + i * .066, fl + .02, zs + .08), V(x - .1 + i * .066, yc, zs + .08), i === 3 ? .014 : .024, 10); } q.span('gbK', c - .42, c + .42, fl + .012, fl + .05, zs, zs + .2); }
+  // ห้องเตรียมอาหาร: เคาน์เตอร์ติดผนังเหนือ อ่างล้างสเตนเลส 2 หลุม ที่พักจาน ก๊อกน้ำ
+  { const a = xe + T, b = xo - .03, z0 = zk - .62, y = fl + .86; q.span('white', a, b, fl + .1, y - .04, z0 + .03, zk); q.span('qhK', a, b, fl + .01, fl + .1, z0 + .08, zk); q.rbox('qiS', a, b, y - .04, y, z0, zk, .006); q.span('white', a, b, y, y + .45, zk - .012, zk); const n = Math.round((b - a) / .55); for(let i = 0; i < n; i++){ const u = a + (b - a) * i / n, v = a + (b - a) * (i + 1) / n; q.rbox('ivory', u + .008, v - .008, fl + .12, y - .06, z0 + .012, z0 + .032, .004); q.rod('zinc', V(u + .06, y - .12, z0), V(u + .18, y - .12, z0), .006, 8); }
+    const u = a + .5; q.rbox('zinc', u, u + 1.75, y, y + .008, z0 + .07, zk - .07, .004); for(const k of [0, 1]){ const c = u + .3 + k * .54, zc = z0 + .29; q.rbox('chrome', c - .23, c + .23, y + .006, y + .012, zc - .17, zc + .17, .003); q.rbox('dark', c - .21, c + .21, y + .0125, y + .0135, zc - .15, zc + .15, .0004); q.rod('zinc', V(c, y + .013, zc), V(c, y + .016, zc), .035, 16); } for(let i = 0; i < 9; i++) q.span('chrome', u + 1.2 + i * .055, u + 1.215 + i * .055, y + .008, y + .014, z0 + .13, zk - .15);
+    q.wire('chrome', [V(u + .57, y, zk - .1), V(u + .57, y + .25, zk - .1), V(u + .57, y + .31, zk - .16), V(u + .57, y + .27, zk - .24), V(u + .57, y + .23, zk - .25)], .011, 26); }
+  q.end(root);
+}
