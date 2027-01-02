@@ -57,20 +57,62 @@ export function slim(g){
   g.setIndex(new THREE.BufferAttribute(u < 65535 ? new Uint16Array(index) : index, 1)); g.userData.slim = true; return g;
 }
 
+/** สีและทิศผิวที่ยังเป็นเลข 32 บิต เก็บเป็น 16 บิตแทน (ละเอียดกว่าที่ตาแยกออก)  ข้อมูลที่หลายรูปทรงใช้ร่วมกันแปลงครั้งเดียว */
+function packer(){
+  const done = new Map();
+  return (g) => {
+    if(!g){ done.clear(); return; }                                      // เรียกเปล่า = เสร็จแล้ว ปล่อยข้อมูลเดิม
+    if(g.isInstancedBufferGeometry || Object.keys(g.morphAttributes).length) return;
+    for(const k of ['color', 'normal']){
+      const a = g.attributes[k]; if(!a || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || a.itemSize !== 3 || a.usage !== THREE.StaticDrawUsage || !(a.array instanceof Float32Array) || a.array.length <= 600) continue;
+      if(!done.has(a)){
+        const f = a.array, n = a.count, [lo, M, T] = k === 'color' ? [0, 65535, Uint16Array] : [-1, 32767, Int16Array]; let ok = true;
+        for(let i = 0; i < f.length; i++) if(!(f[i] >= lo - 1e-4 && f[i] <= 1.0001)){ ok = false; break; }                       // สีสว่างเกิน 1 เก็บแบบเดิม
+        let r = a;
+        if(ok){ const o = new T(n * 4); for(let i = 0; i < n; i++) for(let j = 0; j < 3; j++) o[i * 4 + j] = Math.round(Math.max(lo, Math.min(1, f[i * 3 + j])) * M);
+          const d = new THREE.InterleavedBuffer(o, 4); d.onUpload(drop); r = new THREE.InterleavedBufferAttribute(d, 3, 0, true); }
+        done.set(a, r);
+      }
+      g.setAttribute(k, done.get(a));
+    }
+  };
+}
+/** คืนฟังก์ชันที่หาภาพเนื้อหาเหมือนกันทุกจุดซึ่งเคยผ่านมาแล้ว: ภาพซ้ำถูกทิ้ง ใช้ภาพแรกแทน */
+function twins(){
+  const N = 24, s = document.createElement('canvas'), seen = new Map(); s.width = s.height = N; const g = s.getContext('2d', { willReadFrequently: true });
+  const b = document.createElement('canvas'), q = b.getContext('2d', { willReadFrequently: true });
+  const all = (c) => { b.width = c.width; b.height = c.height; q.drawImage(c, 0, 0); return new Uint32Array(q.getImageData(0, 0, c.width, c.height).data.buffer); };
+  return (c) => {
+    if(!c){ seen.clear(); s.width = s.height = b.width = b.height = 0; return c; }
+    if(!c.width || !c.height) return c;
+    g.clearRect(0, 0, N, N); g.drawImage(c, 0, 0, N, N); const d = new Uint32Array(g.getImageData(0, 0, N, N).data.buffer); let h = 2166136261; for(const v of d) h = Math.imul(h ^ v, 16777619) ^ (h >>> 15);
+    const key = `${c.width}x${c.height}:${h}`, list = seen.get(key); if(!list){ seen.set(key, [c]); return c; }
+    const A = all(c); for(const o of list){ if(o === c) return o; const B = all(o); let i = 0; while(i < A.length && A[i] === B[i]) i++; if(i === A.length){ c.width = c.height = 0; freed.add(c); return o; } }
+    list.push(c); return c;
+  };
+}
+const texKey = (t) => [t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.anisotropy, t.internalFormat, t.format, t.type, t.generateMipmaps, t.premultiplyAlpha, t.flipY, t.unpackAlignment, t.colorSpace].join();
+
 /** เรียกครั้งเดียวเมื่อสร้างฉากครบ ก่อนส่งขึ้นการ์ดจอ */
 export function finishLite(scene, renderer, signal){
   if(!LITE) return;
-  const tx = new Set(list), seen = new Set(), by = new Map(); list = null;
+  const tx = new Set(list), seen = new Set(), by = new Map(), pack = packer(); list = null;
   scene.traverse((o) => {
-    const g = o.geometry; if(o.isMesh && !o.isSkinnedMesh && g && !seen.has(g)){ seen.add(g); slim(g); for(const [k, a] of Object.entries(g.attributes)) if(k !== 'position' && !a.isInterleavedBufferAttribute && !a.isInstancedBufferAttribute && a.array.length > 600) a.onUpload(drop); }
+    const g = o.geometry; if(o.isMesh && !o.isSkinnedMesh && g && !seen.has(g)){ seen.add(g); slim(g); pack(g); for(const [k, a] of Object.entries(g.attributes)) if(k !== 'position' && !a.isInterleavedBufferAttribute && !a.isInstancedBufferAttribute && a.array.length > 600) a.onUpload(drop); }
     for(const m of [].concat(o.material || [])) for(const t of Object.values(m)) if(t?.isCanvasTexture && t.image?.width * t.image?.height >= BIG) tx.add(t);
   });
   for(const t of tx){ if(!t.image?.getContext) continue; if(!by.has(t.image)) by.set(t.image, []); by.get(t.image).push(t); }
-  by.forEach((ts, c) => {
-    if(ts.some((t) => t.userData.live)) return;
-    const o = squeeze(c); let left = ts.length;                            // ภาพเดียวใช้หลายวัสดุ: คืนเมื่อส่งครบทุกวัสดุ
-    for(const t of ts){ t.image = o; t.onUpdate = () => { t.onUpdate = null; if(--left === 0){ o.width = o.height = 0; freed.add(o); } }; }
+  pack(); const same = twins(), group = new Map();
+  by.forEach((ts, c) => { if(ts.some((t) => t.userData.live))return; const o = same(squeeze(c)); if(!group.has(o)) group.set(o, []); group.get(o).push(...ts); });
+  same(); by.clear(); tx.clear(); seen.clear();
+  group.forEach((ts, o) => {
+    const kinds = new Map(); for(const t of ts){ const k = texKey(t); if(!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(t); }   // ตั้งค่าเหมือนกัน = ใช้ภาพบนการ์ดจอร่วมกัน
+    let left = kinds.size;                                                // ภาพเดียวใช้หลายแบบ: คืนเมื่อส่งครบทุกแบบ
+    kinds.forEach((us) => { const s = us[0].source; s.data = o; s.needsUpdate = true;
+      const sent = () => { for(const t of us) t.onUpdate = null; if(--left === 0){ o.width = o.height = 0; freed.add(o); } };
+      for(const t of us){ t.source = s; t.onUpdate = sent; } });
   });
+  group.clear();
   // ต้นทางถูกคืนไปแล้ว: ถ้าระบบยึดการ์ดจอตอนพับแอป ต้องโหลดหน้าใหม่
   renderer.domElement.addEventListener('webglcontextrestored', () => window.location.reload(), { signal });
 }
