@@ -4,28 +4,32 @@ import {
 } from 'three';
 import { reach, type Limb } from './crowd';
 import type { AvatarRig } from './rig';
-import { buildClamp, buildGoggles, buildMuffs, buildRadio, paint, type HeadShape, type ToolModel } from './tools';
+import { buildClamp, buildGoggles, buildMuffs, buildRadio, buildTester, buildTorch, paint, type HeadShape, type ToolModel } from './tools';
 
 /**
  * เครื่องมือที่ตัวละครของผู้เล่นถือและสวม
  * โครง Rocketbox: กระดูกชี้ไปตามแกน x หน่วยเซนติเมตร  ที่มือ +y = ฝั่งฝ่ามือ นิ้วชี้อยู่ด้าน +z (ขวา) / -z (ซ้าย)
  */
-export type ToolId = 'clamp' | 'radio' | 'gloves' | 'goggles' | 'muffs';
-export const TOOL_IDS: ToolId[] = ['clamp', 'radio', 'gloves', 'goggles', 'muffs'];
+export type ToolId = 'clamp' | 'radio' | 'gloves' | 'goggles' | 'muffs' | 'tester' | 'torch';
+export const TOOL_IDS: ToolId[] = ['clamp', 'radio', 'gloves', 'goggles', 'muffs', 'tester', 'torch'];
+/** ของถือแยกตามมือ: มือหนึ่งถือได้ทีละชิ้น */
+export const HAND: Record<'R' | 'L', ToolId[]> = { R: ['clamp', 'tester'], L: ['radio', 'torch'] };
 
-type Side = { s: 'R' | 'L'; id: ToolId; /** ทิศจากนิ้วก้อยไปนิ้วชี้ตามแกน z ของมือ */ z: 1 | -1; limb: Limb };
+type Side = { s: 'R' | 'L'; /** ชิ้นที่ถือล่าสุด */ id: ToolId; /** ทิศจากนิ้วก้อยไปนิ้วชี้ตามแกน z ของมือ */ z: 1 | -1; limb: Limb };
 /** ตำแหน่งกลางเครื่องมือ ทิศหน้าจอ และทิศตั้งขึ้น */
 type Hold = { at: Vector3; face: Vector3; up: Vector3 };
 
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
-const CURL = { base: 0.98, mid: 1.15, tip: 0.5 }; // มุมงอนิ้วรอบตัวเครื่อง
+/** มุมงอนิ้ว: รอบตัวเครื่องหนา / กำด้ามกลม */
+const CURL = { box: { base: 0.98, mid: 1.15, tip: 0.5 }, rod: { base: 1.02, mid: 1.55, tip: 0.95 } };
 const HEAD_UP = V(0.9885, -0.1511, 0), HEAD_FRONT = V(0.1511, 0.9885, 0), HEAD_LEFT = V(0, 0, 1);
 const m1 = new Matrix4(), m2 = new Matrix4(), q1 = new Quaternion(), q2 = new Quaternion(), v1 = V(0, 0, 0), v2 = V(0, 0, 0), v3 = V(0, 0, 0), ONE = V(1, 1, 1);
 
-/** ทิศของมือเมื่อฝ่ามือหันทาง face และนิ้วชี้อยู่ด้าน up */
-function handTurn(hold: Hold, z: 1 | -1, out: Quaternion) {
+/** ทิศของมือเมื่อฝ่ามือหันทาง face และเครื่องมือตั้งไปทาง up (tilt = มุมที่เครื่องมือเอียงไปทางปลายนิ้ว) */
+function handTurn(hold: Hold, z: 1 | -1, out: Quaternion, tilt = 0) {
   const y = v1.copy(hold.face).normalize(), up = v2.copy(hold.up).addScaledVector(y, -hold.up.dot(y)).normalize().multiplyScalar(z);
-  return out.setFromRotationMatrix(m1.makeBasis(v3.crossVectors(y, up), y, up));
+  out.setFromRotationMatrix(m1.makeBasis(v3.crossVectors(y, up), y, up));
+  return tilt ? out.multiply(q1.setFromAxisAngle(v3.set(0, 1, 0), -tilt * z)) : out;
 }
 
 export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: MeshStandardMaterial) => void; release: (m: MeshStandardMaterial) => void }) {
@@ -41,33 +45,35 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
     return m;
   };
   const sides: Side[] = (['R', 'L'] as const).map((s, i) => ({
-    s, id: i ? 'radio' : 'clamp', z: i ? -1 : 1,
+    s, id: HAND[s][0], z: i ? -1 : 1,
     limb: { up: bone(`${s}_UpperArm`), low: bone(`${s}_Forearm`), end: bone(`${s}_Hand`) },
   }));
-  const on: Record<ToolId, boolean> = { clamp: false, radio: false, gloves: false, goggles: false, muffs: false };
+  const on: Record<ToolId, boolean> = { clamp: false, radio: false, gloves: false, goggles: false, muffs: false, tester: false, torch: false };
   const models: Partial<Record<ToolId, ToolModel>> = {};
-  let using: ToolId | null = null;
+  const using = new Set<ToolId>();
+  let pitch = 0, live = 0;
 
   /** ไม่ให้ระบบกันชนของการเดินนับเครื่องมือเป็นสิ่งกีดขวาง */
   const ghost = (o: Object3D) => o.traverse((q) => { q.userData.noHit = true; });
 
   /* ── ท่ากำมือ ── */
-  const grips = sides.map(({ s }) => {
+  const gripOf = (s: 'R' | 'L', curl: typeof CURL.box) => {
     const g = new Map<Object3D, Quaternion>(), bend = (n: string, a: number, axis = V(0, 0, 1), first = false) => {
       const b = bone(`${s}_${n}`), r = rest.get(b)!.clone(), turn = new Quaternion().setFromAxisAngle(axis, a);
       g.set(b, first ? r.premultiply(turn) : r.multiply(turn));
     };
     for (const f of [1, 2, 3, 4]) {
-      bend(`Finger${f}`, CURL.base - 0.06 * f, undefined, true);
-      bend(`Finger${f}1`, CURL.mid);
-      bend(`Finger${f}2`, CURL.tip);
+      bend(`Finger${f}`, curl.base - 0.06 * f, undefined, true);
+      bend(`Finger${f}1`, curl.mid);
+      bend(`Finger${f}2`, curl.tip);
     }
     // นิ้วโป้งทาบข้างตัวเครื่อง ไม่จิ้มทะลุหน้าจอ
     bend('Finger0', -0.25, undefined, true);
     bend('Finger01', 0.05);
     bend('Finger02', 0.1);
     return g;
-  });
+  };
+  const grips = Object.fromEntries(sides.flatMap(({ s }) => HAND[s].map((id, i) => [id, gripOf(s, i ? CURL.rod : CURL.box)]))) as Partial<Record<ToolId, Map<Object3D, Quaternion>>>;
 
   /* ── ผิวมือจากโมเดลเดิม: ทำถุงมือ (พองออก) และมือในมุมมองจากสายตา ── */
   type Skin = { mesh: SkinnedMesh; index: number[]; unit: number };
@@ -194,13 +200,13 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
   const view = new Group();
   view.visible = false;
   type Arm = { group: Group; bare: Group; gloved: Group | null; tool: Object3D | null };
-  const arms: (Arm | null)[] = [null, null];
-  function bake(mesh: SkinnedMesh, index: number[], side: Side, k: number, material: Material) {
+  const arms: Partial<Record<ToolId, Arm>> = {}; // ท่ากำมือต่างกันตามของที่ถือ จึงแยกชุดต่อชิ้น
+  function bake(mesh: SkinnedMesh, index: number[], side: Side, material: Material) {
     const { s } = side, hand = side.limb.end, low = side.limb.low, mats = mesh.skeleton.bones.map(() => null as Matrix4 | null), wrist = new Matrix4();
     // ปลายแขนเฉียงลงจากข้อมือเล็กน้อย
     const tilt = new Quaternion().setFromAxisAngle(V(0, 1, 0), 0.5 * side.z).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), 0.2));
     wrist.compose(hand.position, rest.get(hand)!.clone().multiply(tilt), ONE).invert();
-    const chain = (b: Object3D): Matrix4 => (b === hand ? new Matrix4() : chain(b.parent!).multiply(m2.compose(b.position, grips[k].get(b) ?? rest.get(b)!, ONE)));
+    const chain = (b: Object3D): Matrix4 => (b === hand ? new Matrix4() : chain(b.parent!).multiply(m2.compose(b.position, grips[side.id]!.get(b) ?? rest.get(b)!, ONE)));
     mesh.skeleton.bones.forEach((b, i) => {
       const own = b.name.startsWith(`Bip01_${s}_Finger`) || b === hand ? chain(b) : b === low ? wrist.clone() : null;
       if (own) mats[i] = own.multiply(mesh.skeleton.boneInverses[i]);
@@ -235,9 +241,9 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
     return { out, wrist };
   }
   function firstPerson(k: number): Arm {
-    const side = sides[k], arm = (arms[k] ??= { group: new Group(), bare: new Group(), gloved: null, tool: null });
+    const side = sides[k], arm = (arms[side.id] ??= { group: new Group(), bare: new Group(), gloved: null, tool: null });
     if (!arm.bare.children.length) {
-      for (const { mesh, index } of handSkin(side.s, 0.02)) arm.bare.add(bake(mesh, index, side, k, mesh.material as Material).out);
+      for (const { mesh, index } of handSkin(side.s, 0.02)) arm.bare.add(bake(mesh, index, side, mesh.material as Material).out);
       arm.group.add(arm.bare);
       view.add(arm.group);
     }
@@ -245,7 +251,7 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
       arm.gloved = new Group();
       let wrist = new Matrix4();
       for (const mesh of gloves[k].skins) {
-        const b = bake(mesh, Array.from(mesh.geometry.index!.array), side, k, mesh.material as Material);
+        const b = bake(mesh, Array.from(mesh.geometry.index!.array), side, mesh.material as Material);
         wrist = b.wrist;
         arm.gloved.add(b.out);
       }
@@ -275,6 +281,7 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
   function place(o: Object3D, side: Side, model: ToolModel, scale: number) {
     const y = V(0, 0, side.z), z = V(0, 1, 0);
     o.quaternion.setFromRotationMatrix(m1.makeBasis(v1.crossVectors(y, z), y, z));
+    if (model.tilt) o.quaternion.premultiply(q1.setFromAxisAngle(y.set(0, 1, 0), model.tilt * side.z));
     o.position.copy(seat(model, side)).multiplyScalar(scale);
     o.scale.setScalar(scale * 100);
   }
@@ -309,11 +316,12 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
       return;
     }
     if (models[id]) return;
-    const model = id === 'radio' ? buildRadio() : id === 'clamp' ? buildClamp() : id === 'goggles' ? buildGoggles(headShape()) : buildMuffs(headShape());
+    const makers = { radio: buildRadio, clamp: buildClamp, tester: buildTester, torch: buildTorch, goggles: () => buildGoggles(headShape()), muffs: () => buildMuffs(headShape()) };
+    const model: ToolModel = makers[id]();
     model.materials.forEach(own);
     models[id] = model;
     ghost(model.group);
-    const side = sides.find((q) => q.id === id);
+    const side = sides.find((q) => HAND[q.s].includes(id));
     if (side) {
       place(model.group, side, model, 1);
       side.limb.end.add(model.group);
@@ -333,6 +341,14 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
     const shoulder = root.worldToLocal(side.limb.up.getWorldPosition(V(0, 0, 0)));
     const carry: Hold = { at: shoulder.clone().add(V(x * 0.01, -0.3, 0.27)), face: V(-x * 0.55, 0.3, -0.75), up: V(0, 0.9, 0.35) };
     let use: Hold;
+    if (models[side.id]?.tilt) {
+      // ของทรงแท่งชี้ไปข้างหน้า: พักแขนต่ำข้างตัว / ยกขึ้นระดับอก
+      const down = side.id === 'torch' ? pitch + 0.1 : 0.1, up = V(0, -Math.sin(down), Math.cos(down));
+      carry.at.copy(shoulder).add(V(x * 0.03, -0.4, 0.22));
+      carry.face.set(-x, 0.25, 0);
+      carry.up.set(-x * 0.1, -0.25, 1);
+      use = { at: shoulder.clone().add(V(-x * 0.02, -0.17, 0.36)), face: V(-x * 0.55, 0.8, 0).applyAxisAngle(V(1, 0, 0), down), up };
+    } else
     if (side.id === 'radio') {
       const mouth = root.worldToLocal(skull.localToWorld(eyes.clone().addScaledVector(HEAD_UP, -6.5)));
       use = { at: mouth.add(V(x * 0.03, -0.035, 0.1)), face: V(-x * 0.25, 0.12, -1), up: V(x * 0.28, 1, 0.1) };
@@ -344,7 +360,7 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
     const side = sides[k], { hold } = level[k], use = level[k].use * level[k].use * (3 - 2 * level[k].use), { limb } = side, model = models[side.id];
     if (hold < 0.01 || !model) return;
     const w = hold * hold * (3 - 2 * hold), keep = (b: Object3D) => { if (!touched.touched.has(b)) touched.touched.set(b, b.quaternion.clone()); };
-    const h = holdFor(k, use), turn = handTurn(h, side.z, new Quaternion());
+    const h = holdFor(k, use), turn = handTurn(h, side.z, new Quaternion(), model.tilt);
     h.at.y += Math.sin(time * 2) * 0.004 + Math.sin(time * 9 + k * Math.PI) * 0.012 * sway;
     const rootTurn = root.getWorldQuaternion(new Quaternion()), wrist = h.at.sub(seat(model, side).multiplyScalar(0.01).applyQuaternion(turn));
     root.localToWorld(wrist);
@@ -360,7 +376,7 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
     limb.low.getWorldQuaternion(q1);
     keep(limb.end);
     limb.end.quaternion.copy(q1.invert().multiply(hand));
-    for (const [b, q] of grips[k]) {
+    for (const [b, q] of grips[side.id]!) {
       keep(b);
       b.quaternion.slerp(q, w);
     }
@@ -376,11 +392,13 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
       time += dt;
       sway += (Math.min(1, speed / 1.7) - sway) * Math.min(1, dt * 6);
       level.forEach((l, k) => {
-        const { id } = sides[k], a = Math.min(1, dt * 7);
+        const { id, s } = sides[k], a = Math.min(1, dt * 7);
         l.hold += ((on[id] ? 1 : 0) - l.hold) * a;
-        l.use += ((using === id ? 1 : 0) - l.use) * a;
-        if (models[id]) models[id]!.group.visible = l.hold > 0.35;
+        l.use += ((using.has(id) ? 1 : 0) - l.use) * a;
+        for (const t of HAND[s]) if (models[t]) models[t]!.group.visible = t === id && l.hold > 0.35;
       });
+      models.torch?.glow!(using.has('torch') ? 1 : 0);
+      models.tester?.glow!(using.has('tester') ? live : 0);
       if (!root.visible || !level.some((l) => l.hold >= 0.01)) return;
       root.updateMatrixWorld(true);
       level.forEach((_, k) => poseArm(k));
@@ -402,19 +420,39 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
   return {
     on,
     view,
-    get using() { return using; },
     /** หยิบ/สวม หรือเก็บ */
     set(id: ToolId, v: boolean) {
       if (v) build(id);
       on[id] = v;
-      if (!v && using === id) using = null;
+      if (!v) using.delete(id);
+      const hand = sides.find((q) => HAND[q.s].includes(id));
+      if (hand && v) {
+        if (hand.id !== id) level[sides.indexOf(hand)].use = 0;
+        hand.id = id;
+      }
       if (id === 'gloves') gloves?.forEach((g) => { g.cuff.visible = v; g.skins.forEach((m) => { m.visible = v; }); });
-      else if (!sides.some((s) => s.id === id)) {
+      else if (!hand) {
         if (models[id]) models[id]!.group.visible = v;
         if (id === 'goggles') spectacles.forEach((m) => { m.visible = !v; }); // ครอบตาสวมแทนแว่นสายตา
       }
     },
-    use(id: ToolId | null) { using = id; },
+    use(id: ToolId, v: boolean) { if (v) using.add(id); else using.delete(id); },
+    /** มุมก้มของลำแสงไฟฉาย (เรเดียน) ตามทิศที่ผู้เล่นมอง */
+    aim(down: number) { pitch = down; },
+    /** ปลายไขควงวัดไฟแตะส่วนที่มีแรงดันอยู่หรือไม่ */
+    live(v: boolean) { live = v ? 1 : 0; },
+    /** จุดกำเนิดและทิศลำแสงของไฟฉายในพิกัดโลก คืน false เมื่อดับ */
+    beam(from: Vector3, to: Vector3) {
+      const k = sides.findIndex((q) => q.id === 'torch'), model = models.torch as ReturnType<typeof buildTorch> | undefined;
+      if (!model || k < 0 || !using.has('torch') || level[k].hold < 0.35) return false;
+      const tool = view.visible ? arms.torch?.tool : model.group;
+      if (!tool) return false;
+      tool.updateWorldMatrix(true, false);
+      tool.localToWorld(from.copy(model.lens));
+      if (view.visible) to.set(0, 0, -1).applyQuaternion(view.quaternion); // มองจากสายตา: ส่องกลางจอ
+      else to.set(0, 1, 0).transformDirection(tool.matrixWorld);
+      return true;
+    },
     /** ค่าบนจอแคลมป์มิเตอร์ */
     reading(text: string) { (models.clamp as ReturnType<typeof buildClamp> | undefined)?.show(text); },
     /** มุมมองจากสายตา: วางมือและเครื่องมือไว้หน้ากล้อง */
@@ -426,10 +464,8 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
       const narrow = camera.aspect < 1, depth = narrow ? 0.62 : 0.46, half = depth * Math.tan((camera.fov * Math.PI) / 360), wide = half * camera.aspect;
       level.forEach((l, k) => {
         const side = sides[k], x = side.z, model = models[side.id]; // ในกล้อง ขวา = +x
-        if (!model || l.hold < 0.05) {
-          if (arms[k]) arms[k]!.group.visible = false;
-          return;
-        }
+        for (const id of HAND[side.s]) if (arms[id]) arms[id]!.group.visible = false;
+        if (!model || l.hold < 0.05) return;
         const { group } = firstPerson(k), u = l.use * l.use * (3 - 2 * l.use), drop = (1 - l.hold) * 0.3;
         group.visible = true;
         const bob = Math.sin(time * 9 + k) * 0.005 * sway, rest0 = Math.min(wide * 0.56, 0.24);
@@ -437,7 +473,13 @@ export function createGear(rig: AvatarRig, { prepare, release }: { prepare: (m: 
           at: V(x * (rest0 + (Math.min(rest0, 0.07) - rest0) * u), -half * 0.42 + half * 0.2 * u - drop + bob, -depth + 0.05 * u),
           face: V(-x * 0.22 * (1 - u), 0.14, 1), up: V(-x * 0.16 * (1 - u), 1, -0.16),
         };
-        handTurn(h, side.z, group.quaternion);
+        if (model.tilt) {
+          // ชี้ไปข้างหน้าเข้าหากลางจอ
+          h.at.set(x * rest0 * (0.95 - 0.35 * u), -half * 0.55 + half * 0.15 * u - drop + bob, -depth * (0.82 + 0.08 * u));
+          h.up.set(-x * (0.3 - 0.1 * u), 0.42, -1);
+          h.face.set(x * 0.35, 1, 0.3);
+        }
+        handTurn(h, side.z, group.quaternion, model.tilt);
         group.position.copy(h.at).sub(seat(model, side).multiplyScalar(0.01).applyQuaternion(group.quaternion));
       });
     },

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { TR, GEN } from './data';
 import { createCrowd } from '../avatars/crowd';
-import { createGear, TOOL_IDS } from '../avatars/gear';
+import { createGear, HAND, TOOL_IDS } from '../avatars/gear';
 import { createGoods } from './sevenGoods';
 import { createMotorbikes } from './motorbikes';
 import { createCars, carInfo, carLamps } from './cars';
@@ -6873,39 +6873,51 @@ const walker = (() => {
   listen(window, 'keyup', e => w.key(e,false)); listen(window, 'blur', () => held.clear());
   onDispose(() => { w.set(null); near?.geometry.dispose(); nearM.dispose(); });
   return w; })();
-// ══ แถบเครื่องมือระหว่างเดิน: ปุ่ม 1-5 หยิบ/เก็บ  F = ใช้ชิ้นที่ถือล่าสุด (วัดกระแส / กดพูดวิทยุ)
+// ══ แถบเครื่องมือระหว่างเดิน: ปุ่ม 1-7 หยิบ/เก็บ  F = ใช้ชิ้นที่ถือล่าสุด (วัดกระแส / กดพูดวิทยุ / ไขควงวัดไฟ / เปิดไฟฉาย)
 //   ค่าที่แคลมป์อ่านได้คำนวณจากโหลดใน data.js: I = kW / (√3 × 400 V × pf .9)
 belt = (() => {
-  const have=new Set(), slots=Object.fromEntries(TOOL_IDS.map(id => [id, document.querySelector(`[data-tool="${id}"]`)])), HAND=['clamp','radio'], RANGE=2.5, P=V(0,0,0);
-  let open=true, act=null, using=false, tick=0, ac=null, txt='';
+  const have=new Set(), slots=Object.fromEntries(TOOL_IDS.map(id => [id, document.querySelector(`[data-tool="${id}"]`)])), HOLD=[...HAND.R,...HAND.L], USE={clamp:['วัดกระแส','Measure','เลิกวัด','Stop'], radio:['กดพูด','Talk','เลิกพูด','Release'], tester:['แตะวัดไฟ','Test','เลิกวัด','Stop'], torch:['เปิดไฟ','Light on','ปิดไฟ','Light off']}, RANGE=2.5, P=V(0,0,0);
+  const using=new Set(), F0=V(0,0,0), F1=V(0,0,0);
+  const UP=V(0,1,0), ray=new THREE.Mesh(new THREE.CylinderGeometry(1.15,.02,5,32,1,true).translate(0,2.5,0), new THREE.ShaderMaterial({uniforms:{k:{value:0}}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide,   // ลำแสงไฟฉายในอากาศ
+    vertexShader:'varying float vy; varying vec3 vn,vv; void main(){ vy=uv.y; vec4 p=modelViewMatrix*vec4(position,1.); vn=normalize(normalMatrix*normal); vv=normalize(-p.xyz); gl_Position=projectionMatrix*p; }',
+    fragmentShader:'uniform float k; varying float vy; varying vec3 vn,vv; void main(){ float a=k*pow(1.-vy,2.2)*pow(abs(dot(vn,vv)),1.5); gl_FragColor=vec4(vec3(1.,.97,.9)*a,1.); }'}));
+  ray.visible=false; ray.frustumCulled=false; ray.renderOrder=6; ray.userData.noHit=true; scene.add(ray);
+  let open=true, act=null, tick=0, ac=null, txt='';
   const boxes=[...hits.map((o,i)=>({o, name:TR[i].name, load:TR[i].load, tr:true})), ...genHits.map(o=>({o, name:'GEN '+o.userData.k, load:GEN[o.userData.k].load}))]
     .map(q => { q.o.geometry.computeBoundingBox(); return {...q, box:q.o.geometry.boundingBox.clone().applyMatrix4(q.o.matrixWorld)}; });
   const near=()=>{ P.set(goal.x,goal.y-.5,goal.z); let b=null, d=1e9; for(const q of boxes){ const e=q.box.distanceToPoint(P); if(e<d){ d=e; b=q; } } return {b,d}; };
   const beep=(f,at,len)=>{ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; if(!ac){ ac=new C(); onDispose(()=>ac.close()); } if(ac.state==='suspended') ac.resume();
     const t=ac.currentTime+at, o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+.008); g.gain.setValueAtTime(.06,t+len); g.gain.linearRampToValueAtTime(0,t+len+.015); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+len+.03); };
-  const use=v=>{ v=v&&!!act; if(v===using) return; using=v; tick=0; walker.gear?.use(v?act:null); if(act==='radio'){ if(v) beep(1050,0,.07); else { beep(1400,0,.06); beep(900,.08,.07); } } ui(); };
-  const ui=()=>{ for(const id of TOOL_IDS) slots[id].setAttribute('aria-pressed', have.has(id)); const u=$('beltUse'); u.disabled=!act; u.setAttribute('aria-pressed', using);
-    $('beltUseT').textContent = act==='radio' ? (using ? L('เลิกพูด','Release') : L('กดพูด','Talk')) : act ? (using ? L('เลิกวัด','Stop') : L('วัดกระแส','Measure')) : L('ใช้งาน','Use');
+  const use=(v,id=act)=>{ if(!id || v===using.has(id)) return; v?using.add(id):using.delete(id); tick=0; walker.gear?.use(id,v); if(id==='torch') beep(v?2100:1500,0,.008); if(id==='radio'){ if(v) beep(1050,0,.07); else { beep(1400,0,.06); beep(900,.08,.07); } } ui(); };
+  const ui=()=>{ for(const id of TOOL_IDS) slots[id].setAttribute('aria-pressed', have.has(id)); const u=$('beltUse'); u.disabled=!act; u.setAttribute('aria-pressed', using.has(act));
+    $('beltUseT').textContent = act ? L(...USE[act].slice(using.has(act)?2:0)) : L('ใช้งาน','Use');
     shared.quiet = have.has('muffs') && sv.on && walker.rig ? .12 : 1; dirty=true; };
-  const toggle=id=>{ if(!walker.gear) return; const v=!have.has(id); if(HAND.includes(id)) use(false); v?have.add(id):have.delete(id); walker.gear.set(id,v);
-    if(HAND.includes(id)) act = v ? id : HAND.find(q=>have.has(q)) ?? null; tick=0; ui(); };
+  const toggle=id=>{ if(!walker.gear) return; const v=!have.has(id); if(HOLD.includes(id)){ if(!v) use(false,id); else for(const q of HOLD) if(have.has(q)){ if(q!=='torch') use(false,q);   // ไฟฉายเปิดค้างไว้ได้ระหว่างใช้ของอีกมือ
+      if((HAND.R.includes(q))===(HAND.R.includes(id))){ use(false,q); have.delete(q); walker.gear.set(q,false); } } }   // มือละหนึ่งชิ้น: หยิบใหม่ = เก็บชิ้นเดิม
+    v?have.add(id):have.delete(id); walker.gear.set(id,v);
+    if(HOLD.includes(id)) act = v ? id : HOLD.find(q=>have.has(q)) ?? null; tick=0; ui(); };
   const say=(html,warn)=>{ const k=html+!!warn; if(k===txt) return; txt=k; const t=$('beltTip'); t.hidden=!html; t.innerHTML=html; t.classList.toggle('warn',!!warn); };
   for(const id of TOOL_IDS) listen(slots[id], 'click', e => { toggle(id); if(e.detail) canvas.focus(); });
-  listen($('beltUse'), 'click', e => { use(!using); if(e.detail) canvas.focus(); });
+  listen($('beltUse'), 'click', e => { use(!using.has(act)); if(e.detail) canvas.focus(); });
   return {
-    show(){ $('belt').hidden=!(sv.on && walker.rig && open); if(!sv.on) use(false); ui(); },
+    show(){ $('belt').hidden=!(sv.on && walker.rig && open); if(!sv.on) for(const id of [...using]) use(false,id); ui(); },
     menu(){ if(!walker.rig) return false; if(sv.on){ open=!open; svUI(); } else { open=true; startWalk(); } return true; },
-    wear(){ use(false); for(const id of have) walker.gear.set(id,true); ui(); },                  // เปลี่ยนตัวละคร: ถือของชุดเดิมต่อ
-    key(e){ if(e.repeat) return e.code==='KeyF' || /^Digit[1-5]$/.test(e.code); if(e.code==='KeyF'){ if(act) use(!using); return true; } const m=/^(?:Digit|Numpad)([1-5])$/.exec(e.code); if(!m) return false; toggle(TOOL_IDS[m[1]-1]); return true; },
+    wear(){ for(const id of [...using]) use(false,id); for(const id of have) walker.gear.set(id,true); ui(); },                  // เปลี่ยนตัวละคร: ถือของชุดเดิมต่อ
+    key(e){ if(e.repeat) return e.code==='KeyF' || /^Digit[1-7]$/.test(e.code); if(e.code==='KeyF'){ if(act) use(!using.has(act)); return true; } const m=/^(?:Digit|Numpad)([1-7])$/.exec(e.code); if(!m) return false; toggle(TOOL_IDS[m[1]-1]); return true; },
     step(now){ const eye=sv.on && walker.rig && !walker.third() && !fly; $('lens').hidden=!(eye && have.has('goggles'));
+      walker.gear?.aim(clamp(goal.el,-.5,.9));
       if(!sv.on || !walker.rig || now<tick) return; tick=now+700; const {b,d}=near(), hot=b && d<RANGE && (b.tr || genRun.on), loud=genRun.on && b && boxes.some(q=>!q.tr && q.box.distanceToPoint(P)<9);
-      if(using && act==='clamp'){ const A=hot ? b.load*1000/(Math.sqrt(3)*400*.9)*(1+(Math.random()-.5)*.008) : 0; walker.gear.reading(A.toFixed(1)); dirty=true;
-        const miss=[!have.has('gloves')&&L('ถุงมือ Class 0','Class 0 gloves'), !have.has('goggles')&&L('แว่นครอบตา','goggles')].filter(Boolean);
+      const miss=[!have.has('gloves')&&L('ถุงมือ Class 0','Class 0 gloves'), !have.has('goggles')&&L('แว่นครอบตา','goggles')].filter(Boolean), ppe=hot&&miss.length ? `<em>${L('ควรใส่ก่อนวัด: ','Wear before measuring: ')}${miss.join(L(' และ ',' and '))}</em>` : '';
+      walker.gear.live(!!hot);
+      if(using.has('tester')) say(`<b>${hot ? L('มีไฟ','Live') : L('ไม่มีไฟ','No voltage')}</b>` + (d<RANGE ? `${b.name} ${hot ? L('ด้านแรงต่ำ: หลอดนีออนติด (จำลอง)','low-voltage side: neon lamp lit (simulated)') : L('ยังไม่เดินเครื่อง','not running')}` : L('เดินเข้าใกล้หม้อแปลงหรือ Generator เพื่อวัด','Walk up to a transformer or generator to measure')) + ppe, ppe);
+      else if(using.has('clamp')){ const A=hot ? b.load*1000/(Math.sqrt(3)*400*.9)*(1+(Math.random()-.5)*.008) : 0; walker.gear.reading(A.toFixed(1)); dirty=true;
         say(`<b>${A.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})} A</b>` + (d<RANGE ? `${b.name} ${hot ? L('ด้านแรงต่ำ 400 V (ค่าจำลองจากโหลด)','400 V side (simulated from load)') : L('ยังไม่เดินเครื่อง','not running')}` : L('เดินเข้าใกล้หม้อแปลงหรือ Generator เพื่อวัด','Walk up to a transformer or generator to measure'))
-          + (hot&&miss.length ? `<em>${L('ควรใส่ก่อนวัด: ','Wear before measuring: ')}${miss.join(L(' และ ',' and '))}</em>` : ''), hot&&miss.length); }
-      else if(using && act==='radio') say(`<b>246.980 MHz</b>${L('กำลังส่ง ช่อง 160','Transmitting, CH 160')}`);
+          + ppe, ppe); }
+      else if(using.has('radio')) say(`<b>246.980 MHz</b>${L('กำลังส่ง ช่อง 160','Transmitting, CH 160')}`);
       else if(loud && !have.has('muffs')) say(L('เครื่องกำเนิดไฟฟ้ากำลังเดิน ควรใส่ Earmuff','Generator running: wear earmuffs'),true);
-      else say(''); } };
+      else say(''); },
+    light(){ const on=sv.on && walker.gear?.beam(F0,F1); lampU.ftP.value.set(F0.x,F0.y,F0.z,on?LU*1.1:0); if(on) lampU.ftD.value.copy(F1);
+      if(ray.visible=!!on && walker.third()){ ray.position.copy(F0); ray.quaternion.setFromUnitVectors(UP,F1); ray.material.uniforms.k.value=.1+.35*Math.min(1,lampU.lmA.value/1.5); } } };   // ไฟฉายส่องในฉากผ่าน shader ของไฟถนน ไม่เพิ่มดวงไฟจริง
 })();
 // หน้าต่างเลือกตัวละคร: ฉากหลังเป็นมุมมองหน้า TOC-RST  ปิดโดยไม่เลือก = กลับไปยืนที่เดิม (ถ้ากำลังเดินอยู่)
 let pickBack=null;
@@ -6986,7 +6998,7 @@ function sunPos(ms){                                                      // ม
 }
 // ไฟถนนกลางคืน: วาดแผนที่ความสว่างของโคมทุกดวง (มองจากด้านบน) ลง texture เดียว แล้วให้วัสดุทุกชิ้นหยิบไปบวกแสงเอง
 //  ไม่ใช้ไฟจริงของ three.js เพราะมีเกือบร้อยดวง จะช้ามาก  LMAP = พื้นที่ที่แผนที่ครอบคลุม (เมตร)
-const LMAP = {x:-400, z:-200, s:800}, lampU = {lmT:{value:null}, lmA:{value:0}, lmR:{value:new THREE.Vector3(LMAP.x,LMAP.z,LMAP.s)}, lmB:{value:ROOMS.map(([p,a,b,c,d]) => { p.updateWorldMatrix(true,false); const u=p.localToWorld(new THREE.Vector3(a,0,b)), v=p.localToWorld(new THREE.Vector3(c,0,d)); return new THREE.Vector4(u.x,u.z,v.x,v.z); })}};
+const LMAP = {x:-400, z:-200, s:800}, lampU = {lmT:{value:null}, lmA:{value:0}, lmR:{value:new THREE.Vector3(LMAP.x,LMAP.z,LMAP.s)}, ftP:{value:new THREE.Vector4()}, ftD:{value:new THREE.Vector3(0,0,1)}, lmB:{value:ROOMS.map(([p,a,b,c,d]) => { p.updateWorldMatrix(true,false); const u=p.localToWorld(new THREE.Vector3(a,0,b)), v=p.localToWorld(new THREE.Vector3(c,0,d)); return new THREE.Vector4(u.x,u.z,v.x,v.z); })}};
 // ── รถ 4 คันวิ่งบนถนน (ขับชิดซ้าย เลี้ยวซ้ายตลอด เส้นทางไม่ตัดกัน) ──
 //  วง 1: ถนนสายหลัก → สะพานฝั่งตะวันตก → ถนนเลียบคลองผ่านหน้าโครงการ → สะพานทางเข้าหมู่บ้าน → ถนนสายหลัก
 //  วง 2: ในหมู่บ้านด้านใต้ ถนนด้านใต้ → ซอย P → ซอย E → ซอยข้างกำแพง
@@ -7368,10 +7380,12 @@ const lampGlow = (() => {
         vWin=win;
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[8]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
+      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[8]; uniform vec4 hlP[15]; uniform vec2 hlD[15]; uniform vec4 ftP; uniform vec3 ftD;
       #ifdef USE_WIN
         varying vec3 vWin;
       #endif`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      if(ftP.w>0.){ vec3 fd=vLm-ftP.xyz; float fr=length(fd); fd/=max(fr,.001); float fc=dot(fd,ftD);                     // ไฟฉายของผู้เล่น: กลางลำสว่างจ้า ขอบจาง
+        if(fc>.84 && fr<45.){ vec3 fn=(vec4(normal,0.)*viewMatrix).xyz; totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.97,.9)*ftP.w*(smoothstep(.955,.992,fc)+.16*smoothstep(.84,.95,fc))*smoothstep(0.,.35,fr)/(1.+fr*fr*.012)*(1.-smoothstep(30.,45.,fr))*(.3+.7*max(0.,dot(fn,-fd))); } }
       if(vLm.y>${(MSC.fl-.02).toFixed(2)} && vLm.y<${(MSC.top+.02).toFixed(2)} && vLm.x>lmB[7].x && vLm.x<lmB[7].z && vLm.z>lmB[7].y && vLm.z<lmB[7].w){   // ห้อง GEN No.1–No.4: โคมฟลูออเรสเซนต์เปิดทั้งวัน (มุมมองตัดอาคารตอนกลางวันสว่างอยู่แล้ว)
         vec3 gn=(vec4(normal,0.)*viewMatrix).xyz; float gk=max(.25*(1.-lmI),lmA*.28); totalEmissiveRadiance+=diffuseColor.rgb*vec3(.97,1.,.96)*gk*(.8+.35*gn.y+.25*abs(gn.z));
         #ifdef USE_TUBE
@@ -7628,7 +7642,7 @@ function frame(now){
   { const c=camera.position, v=genCut.R===F2.R || Math.abs(c.y-F2.fl-1.5)<3 && Math.hypot(c.x-DX+16.4, c.z-DZ-62.4)<16; if(TEAM[0].visible!==v){ TEAM.forEach(n => n.visible=v); dirty=true; } }
   crowd.step(clamp(now-crowdT,0,100)/1000, camera, !still); crowdT=now;
   if(!dirty) return; dirty=false;
-  aimCamera(); walker.gear?.look(camera, sv.on && !walker.third() && !fly);
+  aimCamera(); walker.gear?.look(camera, sv.on && !walker.third() && !fly); belt.light();
   compass(cam.az); if([motos,carKit].filter(q => q.update(camera.position)).length) renderer.shadowMap.needsUpdate = true;
   SEVGOODS.g.visible = Math.hypot(camera.position.x-SEVGOODS.x, camera.position.y, camera.position.z-SEVGOODS.z) < SEVGOODS.near;
   // ถ้าอาคารบังจุดที่กำลังดู ให้ซ่อนอาคารชั่วคราว

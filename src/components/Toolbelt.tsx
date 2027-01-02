@@ -6,9 +6,11 @@ const TOOLS = [
   ['gloves', 'ถุงมือ Class 0', 'Class 0 gloves'],
   ['goggles', 'แว่นครอบตา', 'Goggles'],
   ['muffs', 'Earmuff', 'Earmuffs'],
+  ['tester', 'ไขควงวัดไฟ', 'Voltage tester'],
+  ['torch', 'ไฟฉาย', 'Flashlight'],
 ];
 
-/** แถบเครื่องมือระหว่างเดิน: กดช่อง (หรือปุ่ม 1–5) เพื่อหยิบ/เก็บ createSimulation ผูกปุ่มผ่าน id */
+/** แถบเครื่องมือระหว่างเดิน: กดช่อง (หรือปุ่ม 1–7) เพื่อหยิบ/เก็บ createSimulation ผูกปุ่มผ่าน id */
 export function Toolbelt() {
   return (
     <>

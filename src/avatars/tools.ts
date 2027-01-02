@@ -10,7 +10,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * ของถือ: จุดกำเนิด = กลางตัวเครื่องตรงที่มือกำ  +y = ขึ้น  +z = ด้านหน้าจอ
  * ของสวมศีรษะ: จุดกำเนิด = กึ่งกลางระหว่างตา  +y = ขึ้น  +z = ออกไปข้างหน้า
  */
-export type ToolModel = { group: Group; materials: MeshStandardMaterial[]; /** ความหนาของตัวเครื่องตรงที่มือกำ */ depth: number; /** ครึ่งความกว้าง */ half: number };
+export type ToolModel = { group: Group; materials: MeshStandardMaterial[]; /** ความหนาของตัวเครื่องตรงที่มือกำ */ depth: number; /** ครึ่งความกว้าง */ half: number;
+  /** ของทรงแท่งที่ชี้ไปข้างหน้า: มุมที่เอียงในกำมือ (เรเดียน) */ tilt?: number;
+  /** หลอดไฟในเครื่องมือ 0..1 */ glow?(k: number): void };
 
 /** สีในฉากเป็น linear เอง (ปิด ColorManagement) จึงแปลงจาก sRGB ตรงนี้ */
 export const paint = (hex: number, roughness: number, metalness = 0, more: MeshStandardMaterialParameters = {}) =>
@@ -201,6 +203,77 @@ function planar(group: Group, material: MeshStandardMaterial, x0: number, y0: nu
     const p = o.geometry.attributes.position, uv = o.geometry.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / w, 1 - (y0 - p.getY(i)) / h);
   }
+}
+
+/** ไขควงวัดไฟ: ด้ามใสเห็นหลอดนีออน ฝาโลหะมีคลิปที่ท้าย ก้านหุ้มฉนวนแดง ปลายแบน  +y = ปลายไขควง */
+export function buildTester(): ToolModel {
+  const m = {
+    clear: paint(0xf3b53a, 0.12, 0, { transparent: true, opacity: 0.42, depthWrite: false, side: DoubleSide }),
+    core: paint(0xd8d2c4, 0.5),
+    neon: paint(0xa8603c, 0.25, 0, { emissive: new Color(1, 0.13, 0), emissiveIntensity: 0 }),
+    steel: paint(0xc6cacd, 0.22, 0.95),
+    sleeve: paint(0xb5161c, 0.45),
+  };
+  const k = kit(m), B = -0.042, T = 0.056; // ท้ายด้าม / ปลายด้าม
+  k.add('clear', rod(0.0078, 0.078, 0.0078, 8), 0, (B + T) / 2 - 0.004, 0);
+  k.add('clear', rod(0.0078, 0.014, 0.0052, 8), 0, T - 0.001, 0);
+  // ข้างใน: ตัวต้านทาน หลอดนีออน สปริง
+  k.add('core', rod(0.0026, 0.022), 0, B + 0.03, 0);
+  k.add('sleeve', rod(0.0027, 0.0025), 0, B + 0.026, 0);
+  k.add('sleeve', rod(0.0027, 0.0025), 0, B + 0.034, 0);
+  k.add('neon', rod(0.0042, 0.022, 0.0036, 16), 0, T - 0.022, 0);
+  k.add('steel', rod(0.0036, 0.003), 0, T - 0.0095, 0);
+  for (let i = 0; i < 7; i++) k.add('steel', new TorusGeometry(0.003, 0.0005, 6, 14), 0, B + 0.006 + i * 0.0018, 0, Math.PI / 2);
+  // ฝาโลหะที่นิ้วแตะ และคลิปเสียบกระเป๋า
+  k.add('steel', rod(0.0084, 0.009, 0.0084, 24), 0, B + 0.001, 0);
+  k.add('steel', rod(0.0055, 0.004, 0.0078, 24), 0, B - 0.0055, 0);
+  k.add('steel', new BoxGeometry(0.004, 0.036, 0.0009), 0, B + 0.018, 0.0108);
+  k.add('steel', new BoxGeometry(0.004, 0.001, 0.004), 0, B + 0.001, 0.009);
+  k.add('sleeve', rod(0.0031, 0.072, 0.0028), 0, T + 0.041, 0);
+  k.add('steel', rod(0.0021, 0.03), 0, T + 0.087, 0);
+  k.add('steel', block(0.0052, 0.012, 0.0013, 0.0005), 0, T + 0.104, 0);
+  const group = k.done();
+  for (const o of group.children as Mesh[]) {
+    o.position.y = 0.02; // กำค่อนท้ายด้าม ให้เห็นหลอดนีออนพ้นนิ้ว
+    if (o.material === m.clear) o.renderOrder = 6;
+  }
+  return { group, materials: Object.values(m), depth: 0.016, half: 0.008, tilt: 0.5, glow(v) { m.neon.emissiveIntensity = v * 1.15; } };
+}
+
+/** ไฟฉาย LED อะลูมิเนียมดำ: ลำตัวกันลื่น หัวโคมมีครีบ สวิตช์ยาง  +y = ทิศที่ส่อง */
+export function buildTorch(): ToolModel & { /** ตำแหน่งหน้าเลนส์ */ lens: Vector3 } {
+  const m = {
+    body: paint(0x4a5058, 0.4, 0.35),
+    grip: paint(0x23262a, 0.6, 0.2),
+    ring: paint(0xa9aeb3, 0.28, 0.9),
+    dish: paint(0xe4e7ea, 0.12, 0.95, { side: DoubleSide, emissive: new Color(1, 0.95, 0.84), emissiveIntensity: 0 }),
+    glass: paint(0xf6fbff, 0.05, 0, { transparent: true, opacity: 0.28, depthWrite: false, emissive: new Color(1, 0.96, 0.86), emissiveIntensity: 0 }),
+    button: paint(0xc8571a, 0.7),
+  };
+  const k = kit(m), R = 0.0135, L0 = -0.058, L1 = 0.05;
+  k.add('body', rod(R, L1 - L0, R, 32), 0, (L0 + L1) / 2, 0);
+  // ลายกันลื่น
+  for (let i = 0; i < 12; i++) k.add('grip', new TorusGeometry(R + 0.0001, 0.0009, 6, 32), 0, L0 + 0.016 + i * 0.0056, 0, Math.PI / 2);
+  for (let i = 0; i < 20; i++) k.add('grip', new BoxGeometry(0.0016, 0.064, 0.0012), Math.cos(i * 0.31416) * R, L0 + 0.047, Math.sin(i * 0.31416) * R, 0, -i * 0.31416 + Math.PI / 2);
+  k.add('body', rod(R + 0.0012, 0.012, R + 0.0012, 32), 0, L0 - 0.002, 0);
+  k.add('grip', rod(R - 0.003, 0.003, R - 0.001, 24), 0, L0 - 0.0092, 0);
+  // หัวโคม: คอผาย ครีบระบายความร้อน ขอบหยัก
+  k.add('body', rod(R, 0.018, 0.0195, 32), 0, L1 + 0.009, 0);
+  for (let i = 0; i < 4; i++) k.add('body', rod(0.0205, 0.0022, 0.0205, 32), 0, L1 + 0.0195 + i * 0.0042, 0);
+  k.add('body', rod(0.0185, 0.018, 0.0185, 32), 0, L1 + 0.026, 0);
+  k.add('body', new CylinderGeometry(0.0215, 0.0205, 0.016, 32, 1, true), 0, L1 + 0.043, 0);
+  for (let i = 0; i < 10; i++) k.add('grip', new BoxGeometry(0.005, 0.012, 0.0022), Math.cos(i * 0.6283) * 0.0212, L1 + 0.042, Math.sin(i * 0.6283) * 0.0212, 0, -i * 0.6283 + Math.PI / 2);
+  k.add('ring', new TorusGeometry(0.0205, 0.0012, 8, 36), 0, L1 + 0.051, 0, Math.PI / 2);
+  k.add('dish', new CylinderGeometry(0.0195, 0.005, 0.014, 32, 1, true), 0, L1 + 0.043, 0);
+  k.add('dish', rod(0.005, 0.001), 0, L1 + 0.0365, 0);
+  k.add('glass', rod(0.0195, 0.0008, 0.0195, 32), 0, L1 + 0.0495, 0);
+  k.add('button', block(0.009, 0.013, 0.004, 0.0016), 0, L1 - 0.004, -R - 0.0005);
+  const group = k.done();
+  for (const o of group.children as Mesh[]) if (o.material === m.glass) o.renderOrder = 6;
+  return {
+    group, materials: Object.values(m), depth: R * 2, half: R, tilt: 0.55, lens: new Vector3(0, L1 + 0.055, 0),
+    glow(v) { m.dish.emissiveIntensity = v * 2.2; m.glass.emissiveIntensity = v * 2.4; m.glass.opacity = 0.28 + v * 0.5; },
+  };
 }
 
 /** แคลมป์มิเตอร์ 2000 A: ก้ามปูเปิดได้ จอแสดงค่าที่วัด (show) */
