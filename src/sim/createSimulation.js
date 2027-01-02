@@ -33,7 +33,7 @@ import { MP, BIKES, buildMotoPark, zincCanvas, meshCanvas, grateCanvas, fadeCanv
 import { dressPaving } from './pave';
 import { ASM, WALK, buildAssembly, buildWalkRoof, buildWalkPost, buildWalkFloor, buildAssemblySign, floorCanvas, ribCanvas, pailCanvas, slotCanvas, cartonCanvas as parcelCanvas, paverCanvas as walkCanvas, signCanvas as assemblyCanvas } from './assembly';
 import { buildEntrance, doorNotices, graniteCanvas, paverCanvas, noticeCanvas, cartonCanvas, smokeSign } from './frontDoor';
-import { buildGb11, GB11H, panel11Canvas, buildGdb, GDB, buildGb17, GB17, panel17Canvas, buildGb18, GB18, panel18Canvas, hexVentCanvas, haloCanvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
+import { buildGb11, GB11H, epoxyCanvas, panel11Canvas, buildGdb, GDB, buildGb17, GB17, panel17Canvas, buildGb18, GB18, panel18Canvas, hexVentCanvas, haloCanvas, holeCanvas, trayCanvas, stencilCanvas, glareCanvas, panelCanvas } from './switchgear';
 import { buildFacade, plasterCanvas, dripCanvas, skyGlassCanvas, netCanvas, recessCanvas, shadeCanvas } from './facade';
 import { buildGenFront, lichenCanvas } from './genFront';
 import { buildWest, moldCanvas } from './westSide';
@@ -594,7 +594,7 @@ Object.assign(TFM, {soB:M.bldg, soL:std(0x8b9196,.5,.25), soF:std(0xffffff,.3,.1
   Object.assign(TFM, {gbC:std(0xb2af9d,.5,.05,gSoft,3), gbI:std(0x86867a,.65,.05), gbP:std(0xb2af9d,.55,.05,tex(holeCanvas(cv),true)), gbK:std(0x17191b,.6,.1), gbB:std(0x3b4247,.55,.1), gbG:gl, gbW:wr, gbA:std(0xffffff,.45,0,tex(panelCanvas(cv))), gbR:std(0x9e0f18,.5,0),
     gbT:std(0xffffff,.42,.45,tex(trayCanvas(cv),true),0,{side:THREE.DoubleSide}), gbS:std(0x9ba1a4,.42,.55,null,0,{side:THREE.DoubleSide}), gbF:std(0x3f9e3c,.3,0,gSoft,2), gbg:std(0x1f7a3c,.3,0), gbr:std(0x9c1c22,.3,0), gby:std(0xc79a1e,.3,0), gbGL:lit(0x003008,0x00c81e), gbRL:lit(0x3c0000,0xf00004), gbYL:lit(0x3c2a00,0xd89000),
     gcC:std(0x8e907d,.5,.05,gSoft,3), gcK:std(0x1c1f23,.5,.1), gcP:std(0x83856f,.55,.05,tex(holeCanvas(cv),true)), gcQ:std(0x24282d,.55,.1,tex(holeCanvas(cv),true)), gcR:std(0x5e1712,.5,0), gcB:std(0x1d2a55,.3,0), gcD:std(0x83898b,.45,.5,gSoft,.7), gcA:std(0xffffff,.45,0,tex(panel17Canvas(cv))),
-    geA:std(0xffffff,.45,0,tex(panel11Canvas(cv))), geS:std(0x8b979f,.5,.2,gSoft,3), geF:std(0x8cc78e,.35,0,gSoft,2),
+    gqA:std(0xffffff,.45,0,tex(panel11Canvas(cv))), gqS:std(0x8b979f,.5,.2,gSoft,3), gqF:std(0x8ccb8b,.4,0,gSoft,2),
     gdC:std(0xa7a294,.5,.05,gSoft,3), gdI:std(0x84877a,.65,.05), gdB:std(0xdfe1dc,.3,0,null,0,{transparent:true,opacity:.45,depthWrite:false}), gdL:new THREE.MeshBasicMaterial({map:tex(haloCanvas(cv)),transparent:true,depthWrite:false}), gdH:std(0xffffff,.55,.1,tex(hexVentCanvas(cv),true)), gdA:std(0xffffff,.45,0,tex(panel18Canvas(cv)),0,{emissive:0xffffff,emissiveMap:tex(panel18Canvas(cv,true)),emissiveIntensity:.55})}); }
 // ศาลพระพรหม (shrine.js): ปูนปั้นปิดทอง หินขัด กรวดล้าง ดอกไม้ และเครื่องบูชา
 { const rel=([a,b],rep,sc)=>[tex(a,rep), {bumpMap:tex(b,rep), bumpScale:sc}], G=(m,k=.22)=>glow(m,k), carve=(pr,rep,sc)=>{ const [m,o]=rel(pr,rep,sc); return G(std(0xffffff,.36,.22,m,0,o)); }, two=m=>{ m.side=THREE.DoubleSide; return m; }, see=(m,o)=>{ m.transparent=true; m.opacity=o; m.depthWrite=false; m.userData.noCast=true; return m; }, pt=petalCanvas(cv), ruf=tex(ruffCanvas(cv),true);
@@ -2759,6 +2759,7 @@ function building(p){
 //    พิกัดในข้อมูลทุกจุดเป็น pixel ของภาพแบบ RST-2-01 (เดิม assets/img/msc_1f_ground.png ลบออกแล้ว) (4400×3400)  ภาพ: ด้านบน = ทิศตะวันออก (-x), ด้านขวา = ทิศใต้ (-z)
 //    mz(ix) → z, mx(iy) → x  (ขอบผนังนอกในภาพ ix 1491–3918, iy 551–2561 ตรงกับผนังนอกโมเดล)
 //    fl = ระดับพื้นชั้น 1, rf = พื้นยก (+0.80 ตามแบบ) ในห้อง MDB/UPS, top = ใต้พื้นชั้น 2, cut = ระดับที่ตัดอาคารออกตอนดูภายใน
+const GR14 = {ix:[3690,3490,3305,3155,2900,2700], a:1.9, p:2.5, n:4, L:.6};   // โคมห้อง GEN No.1–No.4: แนวแถว (px ในแบบ) ระยะดวงแรก ระยะห่าง จำนวนต่อแถว ครึ่งความยาวหลอด
 const MSC = {fl:.15+UP, rf:.8, top:4.0+UP, cut:3.4+UP, gens:[], k:-1, R:null};
 const mz = ix => ZN-(ix-1486)/55.22, mx = iy => BLD.x0+(iy-547)/55.89;
 // พื้นที่ภายในชั้น 1 ที่ต้องเจาะกล่องอาคารทึบให้กลวง [x0,x1,z0,z1] (เว้นผนังนอก .3, ช่องเว้า/ห้อง รปภ., ช่องบันไดมุม TR8, ผนังร่น)
@@ -3450,7 +3451,7 @@ function mscGround(p){
   const G=new THREE.Group(); p.add(G); MSC.G=G;
   const {fl,rf,top}=MSC, fr=fl+rf, R=(a0,b0,a1,b1)=>[mx(b0),mx(b1),mz(a1),mz(a0)];   // R(ix0,iy0,ix1,iy1) → [x0,x1,z0,z1]
   const WM=std(0xe9ebe6,.85,0), RF=std(0xd3d7d2,.6,.05, tex(cv(64,64,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.strokeStyle='#9aa09c'; g.lineWidth=3; g.strokeRect(0,0,w,h); }), true), .6),
-    EP=std(0x8b968c,.55,0), GY=std(0xa9aeaa,.7,0), WC=std(0xdfe4e6,.45,0), D=std(0x33383c,.55,.35), UP=std(0x2b2f34,.5,.3), PA=std(0xeef0ec,.5,.1),
+    GY=std(0xa9aeaa,.7,0), WC=std(0xdfe4e6,.45,0), D=std(0x33383c,.55,.35), UP=std(0x2b2f34,.5,.3), PA=std(0xeef0ec,.5,.1),
     BR=std(0x1e2124,.6,.3), BC=std(0x59616a,.5,.1), IS=std(0x9aa1a7,.5,.3), sk=std(0x1c1f22,.6,.3), fan=std(0x2a2d30,.5,.4), fanY=std(0xe3b324,.5,.1);
   // ป้ายชื่อ (ตัวหนังสือรวมในภาพเดียว ลดจำนวนวัสดุ): วางราบบนหลังตู้/พื้น อ่านตามทิศของแบบ (บน = ตะวันออก)
   const LC=document.createElement('canvas'); LC.width=LC.height=2048; const lg=LC.getContext('2d'), LT=tex(LC);
@@ -3469,7 +3470,13 @@ function mscGround(p){
   // พื้น: พื้นปูนทั้งชั้น แล้วปูวัสดุตามห้อง  พื้นยก (raised floor) ในห้อง MDB/UPS สูง rf
   for(const r of MSC_IN) span(G, M.conc, r[0],r[1], 0,fl, r[2],r[3]);
   for(const [m,a0,b0,a1,b1] of [[M.tileG,1503,873,2010,1552],[M.tileG,1813,1552,2010,2549],[WC,1503,1838,1813,2356],[M.tileG,1503,1552,1813,1838],[M.tileG,2010,1195,2483,1454],
-      [EP,2653,564,3782,1195],[GY,3782,564,3899,1195],[M.tileG,2653,1195,3899,1364],[GY,2653,1364,3269,1623],[GY,3269,1364,3899,2025],[GY,2010,2025,3899,2549]]){ const q=R(a0,b0,a1,b1); span(G, m, q[0],q[1], fl,fl+.01, q[2],q[3]); }
+      [GY,3782,564,3899,1195],[M.tileG,2653,1195,3899,1364],[GY,2653,1364,3269,1623],[GY,3269,1364,3899,2025],[GY,2010,2025,3899,2549]]){ const q=R(a0,b0,a1,b1); span(G, m, q[0],q[1], fl,fl+.01, q[2],q[3]); }
+  // ห้อง GEN No.1–No.4: พื้นอีพ็อกซี่เขียวเงา และโคมฟลูออเรสเซนต์แขวนใต้ฝ้า (เหนือระดับตัด จึงไม่บังมุมมองชั้น 1)  แสงห้องและเงาโคมบนพื้นอยู่ใน GR14 ของ patch
+  { const [x0,x1,z0,z1]=R(2653,564,3782,1195), yl=fl+3.42, nz=GR14.ix.map(mz), E=std(0xffffff,.3,0,tex(epoxyCanvas(cv,z1-z0,x1-x0))); E.envMapIntensity=.3; E.defines=Object.assign({},E.defines,{USE_TUBE:1});
+    const f=new THREE.PlaneGeometry(x1-x0,z1-z0), U=f.attributes.uv; for(let i=0;i<4;i++) U.setXY(i,U.getY(i),U.getX(i)); f.rotateX(-Math.PI/2); mesh(G, f, E, (x0+x1)/2,fl+.01,(z0+z1)/2);
+    const tube=std(0xffffff,.4,0,null,0,{emissive:0xf4fbff,emissiveIntensity:1.5}), q=TF.begin(); tube.userData.noCast=true; TFM.gqL=tube;
+    GR14.nz=nz; GR14.x0=x0+GR14.a; GR14.y=yl; for(const z of nz) for(let i=0;i<GR14.n;i++){ const x=GR14.x0+i*GR14.p; q.span('white',x-.64,x+.64,yl+.03,yl+.085,z-.06,z+.06); for(const s of [-1,1]) q.span('white',x-.64,x+.64,yl+.022,yl+.03,z+s*.06,z+s*.115), q.rod('zinc',V(x+s*.5,yl+.085,z),V(x+s*.5,top,z),.006,6), q.rod('gqL',V(x-.6,yl,z+s*.045),V(x+.6,yl,z+s*.045),.016,10), q.span('ivory',x+s*.61-.012,x+s*.61+.012,yl-.022,yl+.03,z-.07,z+.07); }
+    q.end(G); ROOMS[7]=[p, x0-.02,z0,x1,z1]; }
   for(const [m,a,b,c] of [[M.tileG,WW.n,mz(2010),mz(1813)],[GY,WW.n,WW.zr,mz(2010)],[GY,WW.s,27.7,WW.zr]]) span(G, m, mx(2549),a, fl,fl+.01, b,c);   // ส่วนขยายฝั่งตะวันตกถึงผนังใหม่
   for(const ix of [2010,1813]) span(G, WM, mx(2561),WW.n, fl,top, mz(ix)-.075,mz(ix)+.075);
   for(const [a0,b0,a1,b1] of [[2010,564,2653,1195],[2483,1195,2653,1623],[2055,1454,2483,2025],[2010,1454,2055,1502],[2010,1558,2055,2025],[2483,1623,3269,2025]]){ const q=R(a0,b0,a1,b1); span(G, RF, q[0],q[1], fl,fr, q[2],q[3]); }   // UPS 15 เว้นช่องบันได ix 2010–2055 iy 1502–1558
@@ -3865,7 +3872,7 @@ function mscGround(p){
       ['Gen3 MTU','GEN No.3\n1500 kVA',3031,740,1080,2.0,MT,0],['Gen4 Cummins 1500kVA','GEN No.4\n1500 kVA',2765,740,1080,2.0,CU,0]]){
     const q=new THREE.Group(); q.position.y=fl; G.add(q); const v=new THREE.Group(); q.add(v);   // v = ส่วนที่สั่นตอนเดินเครื่อง (หม้อน้ำ เครื่องยนต์ ไดชาร์จ)
     const cz=mz(ic), x0=mx(i0)+.2, L=mx(i1)-mx(i0)-.4, x1=x0+L, w=W/2, H=2.6, E=B.E;
-    span(q, M.conc, x0-.3,x1+.3, -.02,.15, cz-w-.35,cz+w+.35);                                              // แท่นปูน
+    span(q, TFM.gqF, x0-.3,x1+.3, -.02,.15, cz-w-.35,cz+w+.35);                                              // แท่นปูน
     const rf_=Math.min(w-.25,.8), fy=.42+(H-.42)/2+.05, fx=x0+.76, e0=x0+1.25, e1=e0+L*.47, a0=e1+.28, a1=x1-.15, g4=n[3]==='4', xt=e0+.25;   // e = เครื่องยนต์, a = ไดชาร์จ, xt = แนวท่อไอเสีย (ตัวเครื่องอยู่ใน cummins.js)
     buildSkid(B.kit, q, {x0:x0-.05,x1,cz,w}, B===MT?'rad':'cu');
     const f=new THREE.Group(); f.position.set(fx,fy,cz); v.add(f); buildFan(B.kit, f, rf_); GENS.push({q:v,f});   // สั่น/หมุนตอนกด เดินเครื่อง Generator (ดู genMov)
@@ -3881,7 +3888,7 @@ function mscGround(p){
     else { frust(q, M.duct, xw,[.3,2.9,cz-1.2,cz+1.2], x0-.02,[.45,H-.05,cz-w,cz+w]); lab(t, xw+.1,x0-.6,cz-1.1,cz+1.1, fl+2.92, true); }
     MSC.gens.push({n, no:+n[3], x:(x0+x1)/2, z:cz, l:x1-x0, w:w*2, ...(att?{px:a0+.35, pz:cz+w+.4}:g4?{px:a1+.1, pz:cz+.1, py, da:-.12}:{px:a0+.76, pz:cz+w+.4, py:1.3})}); }   // no: เลขเครื่อง ใช้ดึงข้อมูลการ์ดจาก GEN
   // แถวตู้ GB11 / TIE / GB12 / GB13 / TIE / GB14 (switchgear.js): หน้าตู้หันทิศเหนือ หลังตู้เข้าหา GEN No.2 เรียง GB11 จากทิศตะวันออก บนแท่นปูนทาสีเขียว
-  { const ed=[[718,766,804,851,900],[903,956,1011,1063,1115]], zf=mz(3215), D=zf-mz(3268), up=.1, xe=mx(718), g=spotAt(G, xe,fl+up,zf); span(G, TFM.geF, xe-.07,mx(1115)+.14, fl,fl+up, zf-D-.06,zf+.16);
+  { const ed=[[718,766,804,851,900],[903,956,1011,1063,1115]], zf=mz(3215), D=zf-mz(3268), up=.1, xe=mx(718), g=spotAt(G, xe,fl+up,zf); span(G, TFM.gqF, xe-.07,mx(1115)+.14, fl,fl+up, zf-D-.06,zf+.16);
     buildGb11({TF}, g, {sets:ed.map(e=>e.map(v=>mx(v)-xe)), D, top:top-fl-up});
     [['GB11',0,0],['TIE',0,2],['GB12',0,3],['GB13',1,0],['TIE',1,2],['GB14',1,3]].forEach(([t,a,b])=>{ lab(t, mx(ed[a][b]),mx(ed[a][b+1]), zf-.4,zf-.04, fl+up+GB11H+.02, false, true); G.children[G.children.length-1].rotation.y=Math.PI; }); }   // ป้ายบนหลังตู้ อ่านจากหน้าตู้
   // ตู้ควบคุมชิดผนัง / ถังน้ำมัน / MTS ตามแบบ
@@ -5813,7 +5820,7 @@ const INM = new Set(), IN_U = {value:0};   // IN_U = 1 ตอนดูภาย�
 const INSH = sh => { sh.uniforms.uIn=IN_U; sh.fragmentShader = 'uniform float uIn;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>',
   THREE.ShaderChunk.lights_fragment_begin.split(RE_DIRECT).join('if(uIn>.5){ directLight.direction=geometryNormal; directLight.color*=.55; } '+RE_DIRECT)); };
 { const cp=new Map(), sw=o=>{ if(!o.isMesh) return; let c=cp.get(o.material);
-    if(!c){ const m=o.material; c=m.clone(); const f=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')?m.onBeforeCompile:null;
+    if(!c){ const m=o.material; c=m.clone(); if(m.defines?.USE_TUBE) c.defines.USE_TUBE=1;   /* clone() ไม่คัดลอก defines */ const f=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')?m.onBeforeCompile:null;
       if(f) c.customProgramCacheKey=()=>m.customProgramCacheKey()+'|in';
       if(c.isMeshStandardMaterial) c.onBeforeCompile=(sh,r)=>{ if(f) f(sh,r); INSH(sh); }; else if(f) c.onBeforeCompile=f;
       cp.set(m,c); INM.add(c); } o.material=c; };
@@ -7342,10 +7349,19 @@ const lampGlow = (() => {
         vWin=win;
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[7]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
+      varying vec3 vLm; uniform sampler2D lmT; uniform float lmA, lmI; uniform vec3 lmR; uniform vec4 lmB[8]; uniform vec4 hlP[15]; uniform vec2 hlD[15];
       #ifdef USE_WIN
         varying vec3 vWin;
       #endif`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      if(vLm.y>${(MSC.fl-.02).toFixed(2)} && vLm.y<${(MSC.top+.02).toFixed(2)} && vLm.x>lmB[7].x && vLm.x<lmB[7].z && vLm.z>lmB[7].y && vLm.z<lmB[7].w){   // ห้อง GEN No.1–No.4: โคมฟลูออเรสเซนต์เปิดทั้งวัน (มุมมองตัดอาคารตอนกลางวันสว่างอยู่แล้ว)
+        vec3 gn=(vec4(normal,0.)*viewMatrix).xyz; float gk=max(.25*(1.-lmI),lmA*.28); totalEmissiveRadiance+=diffuseColor.rgb*vec3(.97,1.,.96)*gk*(.8+.35*gn.y+.25*abs(gn.z));
+        #ifdef USE_TUBE
+          vec3 gr=reflect(normalize(vLm-cameraPosition),vec3(0.,1.,0.)); float gh=(${GR14.y.toFixed(3)}-vLm.y)/max(gr.y,.05), gs=0.; vec2 gp=vLm.xz+gr.xz*gh-vec2(${(GR14.x0+DX).toFixed(3)},0.);   // เงาสะท้อนหลอดไฟบนพื้นเงา
+          float gx=max(abs(gp.x-${GR14.p.toFixed(2)}*clamp(floor(gp.x/${GR14.p.toFixed(2)}+.5),0.,${(GR14.n-1).toFixed(1)}))-${GR14.L.toFixed(2)},0.); gx*=gx;
+          ${GR14.nz.map(z=>`{ float d=gp.y-(${(z+DZ).toFixed(3)}); gs+=exp(-(d*d+gx)*16.)*.55+exp(-(d*d+gx)*1.6)*.16; }`).join(' ')}
+          totalEmissiveRadiance+=vec3(.93,1.,.95)*gs*(.16+.84*pow(1.-gr.y,3.))*max(1.-lmI,0.)*(.75+.25*texture2D(map,vMapUv).g);
+        #endif
+      }
       if(lmA>0.){ vec2 q=(vLm.xz-lmR.xy)/lmR.z; if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float up=(vec4(normal,0.)*viewMatrix).y;
         totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.80,.52)*lmA*(.3+.7*max(up,0.))*texture2D(lmT,q).r*(1.-smoothstep(4.,9.,vLm.y));
         totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.80)*lmA*texture2D(lmT,q).g*(vLm.y<2.98?.3+.7*max(up,0.):vLm.y<3.6&&up<-.3?.35:0.); }

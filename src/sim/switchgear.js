@@ -116,7 +116,7 @@ export const hexVentCanvas = (cv) => cv(256, 144, (c, w, h) => { c.fillStyle = '
 const rr = (S, x0, x1, y0, y1, r) => { S.moveTo(x0 + r, y0); S.lineTo(x1 - r, y0); S.absarc(x1 - r, y0 + r, r, -PI / 2, 0); S.lineTo(x1, y1 - r); S.absarc(x1 - r, y1 - r, r, 0, PI / 2); S.lineTo(x0 + r, y1); S.absarc(x0 + r, y1 - r, r, PI / 2, PI); S.lineTo(x0, y0 + r); S.absarc(x0 + r, y0 + r, r, PI, PI * 1.5); return S; };
 const plate = (S, t) => new THREE.ExtrudeGeometry(S, { depth: t, bevelEnabled: false, curveSegments: 5 });
 /** แผ่นลายจาก ART กว้าง w สูง h กลางที่ (x, y, z) หันไป +z */
-function art(q, k, w, h, x, y, z){ const n = ART11[k], o = ART17[k], e = ART18[k], [a, b, c, d] = n || e || o || ART[k], S = n ? 512 : 1024, g = new THREE.PlaneGeometry(w, h), U = g.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, (a + c * U.getX(i)) / S, 1 - (b + d * (1 - U.getY(i))) / S); q.put(n ? 'geA' : e ? 'gdA' : o ? 'gcA' : 'gbA', g, V(x, y, z)); }
+function art(q, k, w, h, x, y, z){ const n = ART11[k], o = ART17[k], e = ART18[k], [a, b, c, d] = n || e || o || ART[k], S = n ? 512 : 1024, g = new THREE.PlaneGeometry(w, h), U = g.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, (a + c * U.getX(i)) / S, 1 - (b + d * (1 - U.getY(i))) / S); q.put(n ? 'gqA' : e ? 'gdA' : o ? 'gcA' : 'gbA', g, V(x, y, z)); }
 /** แถบเจาะรูระยะ p */
 function perf(q, x0, x1, y0, y1, z, p = .0255, m17 = 'gbP'){ const n = Math.max(1, Math.round((x1 - x0) / p)), m = Math.max(1, Math.round((y1 - y0) / p)), g = new THREE.PlaneGeometry(x1 - x0, y1 - y0), U = g.attributes.uv; for(let i = 0; i < 4; i++) U.setXY(i, U.getX(i) * n, U.getY(i) * m); q.put(m17, g, V((x0 + x1) / 2, (y0 + y1) / 2, z)); }
 /** ผิวตามแนวเส้น P = [z, y][] : จุดซ้าย-ขวาจาก f(i, จุด, ทิศตั้งฉาก) */
@@ -297,12 +297,23 @@ export function buildGb11({ TF }, root, { sets, D, top }){
     // ข้างตู้: ร่องลม มือจับฝังดำ แนวต่อแผ่น เอกสารติดข้าง
     for(const [x, s] of g ? [[x1, 1]] : [[x0, -1]]){ slots(x, s, -D * .55, 1.84, 11, .036); slots(x, s, -D * .55, .24, 11, .036); q.span('dark', x - .001, x + .001, 1.155, 1.159, -D + .01, -.01);
       for(const [y, zz] of [[1.62, -.13], [1.62, -D + .1], [.55, -.13], [.55, -D + .1]]){ q.span('gbK', x - .004, x + .004, y - .065, y + .065, zz - .022, zz + .022); q.span('chrome', x - .005, x + .0055, y - .045, y - .02, zz - .01, zz + .01); }
-      const o = new THREE.PlaneGeometry(.15, .2), U = o.attributes.uv, [pa, pb, pc, pd] = ART11.paper; for(let i = 0; i < 4; i++) U.setXY(i, (pa + pc * U.getX(i)) / 512, 1 - (pb + pd * (1 - U.getY(i))) / 512); q.put('geA', o, V(x + s * .003, 1.38, -D * .6), Q(0, s * PI / 2, 0)); }
+      const o = new THREE.PlaneGeometry(.15, .2), U = o.attributes.uv, [pa, pb, pc, pd] = ART11.paper; for(let i = 0; i < 4; i++) U.setXY(i, (pa + pc * U.getX(i)) / 512, 1 - (pb + pd * (1 - U.getY(i))) / 512); q.put('gqA', o, V(x + s * .003, 1.38, -D * .6), Q(0, s * PI / 2, 0)); }
     // รางสายเจาะรูและกล่องสังกะสีจากหลังคาตู้ขึ้นฝ้า เสาเหล็กรับราง
     const zb = -D + .34, W = x1 - x0; [[.05, .2, 1], [.27, .44, 0], [.5, .67, 1], [.74, .95, 0]].forEach(([a, b, box]) => { const A = x0 + W * a, E = x0 + W * b;
       if(box){ q.span('gcD', A, E, H + .01, top, zb - .22, zb); for(let y = H + .3; y < top - .1; y += .6) q.rbox('gcD', A - .016, E + .016, y, y + .035, zb - .236, zb + .016, .003); return; }
       q.put('gbT', ribbon([[zb, H], [zb, top]], (p) => [[A, p[1], p[0]], [E, p[1], p[0]]], Math.max(1, Math.round((E - A) / .3)), .2)); for(const x of [A, E]) q.span('gbS', x - .002, x + .002, H, top, zb - .1, zb + .02); for(let i = 0, n = Math.floor((E - A) / .07); i < n; i++) q.rod('gbK', V(A + .04 + i * .07, H - .01, zb - .05), V(A + .04 + i * .07, top, zb - .05), .022, 8); });
-    for(const u of [.235, .705]){ const x = x0 + W * u; q.span('geS', x - .05, x + .05, H + .01, top, zb + .06, zb + .066); for(const k of [-.05, .044]) q.span('geS', x + k, x + k + .006, H + .01, top, zb, zb + .066); q.span('geS', x - .08, x + .08, H + .012, H + .02, zb - .03, zb + .1); }
+    for(const u of [.235, .705]){ const x = x0 + W * u; q.span('gqS', x - .05, x + .05, H + .01, top, zb + .06, zb + .066); for(const k of [-.05, .044]) q.span('gqS', x + k, x + k + .006, H + .01, top, zb, zb + .066); q.span('gqS', x - .08, x + .08, H + .012, H + .02, zb - .03, zb + .1); }
   });
   q.end(root);
 }
+
+/** พื้นอีพ็อกซี่สีเขียวของห้อง GEN No.1–No.4 (ทั้งห้องในภาพเดียว 2048×1024 = ยาว×กว้าง เมตร): เงา ลายลูกกลิ้ง รอยถลอกเห็นพื้นปูน คราบ และรอยขีด */
+export const epoxyCanvas = (cv, W, H) => cv(2048, 1024, (c, w, h) => { const r = seq(4711), S = w / W, blob = (x, y, q, f, n = 11) => { c.fillStyle = f; c.beginPath(); const P = []; for(let i = 0; i < n; i++){ const a = i / n * PI * 2, k = q * (.55 + r() * .6); P.push([x + Math.cos(a) * k * 1.5, y + Math.sin(a) * k]); } P.forEach((v, i) => { const u = P[(i + 1) % n], m = [(v[0] + u[0]) / 2, (v[1] + u[1]) / 2]; i ? c.quadraticCurveTo(...v, ...m) : c.moveTo(...m); }); const u = P[1]; c.quadraticCurveTo(...P[0], (P[0][0] + u[0]) / 2, (P[0][1] + u[1]) / 2); c.closePath(); c.fill(); };
+  const soft = (x, y, q, a, k) => { const g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, `rgba(${a},${k})`); g.addColorStop(1, `rgba(${a},0)`); c.fillStyle = g; c.fillRect(x - q, y - q, q * 2, q * 2); };
+  c.fillStyle = '#8ccb8b'; c.fillRect(0, 0, w, h);
+  for(let i = 0; i < 90; i++) soft(r() * w, r() * h, 60 + r() * 190, r() < .5 ? '178,226,168' : '84,148,98', .14 + r() * .2);
+  for(let i = 0; i < 120; i++){ c.fillStyle = `rgba(${r() < .5 ? '190,232,182' : '98,166,108'},${.03 + r() * .06})`; c.fillRect(r() * w, r() * h, S * (1 + r() * 3), S * .25); }        // แนวลูกกลิ้ง
+  for(let i = 0; i < 26; i++) soft(r() * w, r() * h, 20 + r() * 60, '70,92,72', .12 + r() * .14);                                                                                      // คราบ
+  for(let i = 0; i < 64; i++){ const x = r() * w, y = r() * h; for(let k = 0, n = 1 + r() * 5; k < n; k++){ const a = x + (r() - .5) * S * 1.1, b = y + (r() - .5) * S * .5, q = S * (.012 + r() * r() * .075); blob(a, b, q * 1.16, 'rgba(198,234,190,.75)'); blob(a, b, q, r() < .7 ? '#8b7f80' : '#a39a90'); } }   // สีลอกเห็นปูน
+  for(let i = 0; i < 900; i++){ c.fillStyle = r() < .6 ? 'rgba(96,104,92,.45)' : 'rgba(214,240,206,.5)'; c.beginPath(); c.arc(r() * w, r() * h, .4 + r() * 1.1, 0, 7); c.fill(); }
+  c.lineCap = 'round'; for(let i = 0; i < 150; i++){ c.strokeStyle = `rgba(${r() < .5 ? '206,238,200' : '78,112,84'},${.15 + r() * .3})`; c.lineWidth = .6 + r() * 1.3; let x = r() * w, y = r() * h; const a = r() * 6.28, l = S * (.1 + r() * .6); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * l * .5 + r() * 9, y + Math.sin(a) * l * .5 + r() * 9, x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } });
